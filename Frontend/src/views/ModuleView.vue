@@ -41,8 +41,9 @@ const showPaymentForm = ref(false)
 const categoryDraft = reactive({ categoryName: '', categoryType: 'Expense' })
 const paymentDraft = reactive({ paymentMethodName: '' })
 
-const today = new Date().toISOString().slice(0, 10)
-const nowTime = new Date().toTimeString().slice(0, 5)
+const currentDate = new Date()
+const today = [currentDate.getFullYear(), String(currentDate.getMonth() + 1).padStart(2, '0'), String(currentDate.getDate()).padStart(2, '0')].join('-')
+const nowTime = currentDate.toTimeString().slice(0, 5)
 const transactionDraft = reactive({ amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
 const budgetDraft = reactive({ allocatedAmount: '', periodType: 'Monthly', startDate: today.slice(0, 8) + '01', endDate: today, categoryId: '' })
 const goalDraft = reactive({ goalName: '', targetAmount: '', targetDate: '', description: '' })
@@ -165,7 +166,7 @@ async function submitTransaction() {
   if (!transactionDraft.categoryId || !transactionDraft.paymentMethodId) { errorMessage.value = 'Please choose a category and payment method.'; return }
   saving.value = true
   try {
-    await api('/api/finance/transactions', { method: 'POST', body: JSON.stringify({ ...transactionDraft, amount: Number(transactionDraft.amount), userId }) })
+    await api('/api/finance/transactions', { method: 'POST', body: JSON.stringify({ ...transactionDraft, amount: Number(transactionDraft.amount), transactionTime: transactionDraft.transactionTime.length === 5 ? transactionDraft.transactionTime + ':00' : transactionDraft.transactionTime, userId }) })
     successMessage.value = 'Transaction added successfully.'
     Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
     showForm.value = false
