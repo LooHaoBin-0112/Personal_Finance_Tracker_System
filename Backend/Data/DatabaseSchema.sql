@@ -1,11 +1,11 @@
 -- EasyFin database schema (PostgreSQL)
 -- 11 core tables based on the approved Attribute Table.
--- Password stores a one-way password hash, never a plain-text password.
+-- Password is stored as entered to match the current academic project specification.
 
 CREATE TABLE IF NOT EXISTS "User" (
     "User_ID" VARCHAR(10) PRIMARY KEY CHECK ("User_ID" ~ '^CUS[0-9]{4}$'),
     "Email" VARCHAR(254) NOT NULL,
-    "Password" VARCHAR(255) NOT NULL,
+    "Password" VARCHAR(20) NOT NULL,
     "First_Name" VARCHAR(30) NOT NULL CHECK (char_length("First_Name") BETWEEN 1 AND 30),
     "Last_Name" VARCHAR(30) NOT NULL CHECK (char_length("Last_Name") BETWEEN 1 AND 30),
     "Gender" VARCHAR(10),
