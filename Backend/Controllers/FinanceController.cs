@@ -1,0 +1,294 @@
+using Backend.Data;
+using Backend.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/finance")]
+public class FinanceController : ControllerBase
+{
+    private readonly ApplicationDbContext _db;
+
+    public FinanceController(ApplicationDbContext db) => _db = db;
+
+    // The user ID is supplied by the current demo session until authentication is connected.
+    private static string RequireUser(string? userId) => string.IsNullOrWhiteSpace(userId)
+        ? throw new ArgumentException("User_ID is required.")
+        : userId;
+
+    private async Task<string> NextIdAsync<TEntity>(IQueryable<TEntity> query, string property, string prefix, int digits)
+        where TEntity : class
+    {
+        var ids = await query.Select(x => EF.Property<string>(x, property)).ToListAsync();
+        var max = ids.Select(id => int.TryParse(id[prefix.Length..], out var n) ? n : 0).DefaultIfEmpty(0).Max();
+        return prefix + (max + 1).ToString($"D{digits}");
+    }
+
+    [HttpGet("categories")]
+    public async Task<IActionResult> GetCategories([FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        return Ok(await _db.Categories.Where(x => x.UserId == id).OrderBy(x => x.CategoryName).ToListAsync());
+    }
+
+    [HttpPost("categories")]
+    public async Task<IActionResult> CreateCategory(Category input)
+    {
+        if (string.IsNullOrWhiteSpace(input.UserId) || string.IsNullOrWhiteSpace(input.CategoryName))
+            return BadRequest("User_ID and Category_Name are required.");
+        if (input.CategoryName.Length > 30 || input.CategoryType is not ("Income" or "Expense"))
+            return BadRequest("Invalid category name or type.");
+        if (await _db.Categories.AnyAsync(x => x.UserId == input.UserId && x.CategoryName == input.CategoryName && x.CategoryType == input.CategoryType))
+            return Conflict("This category already exists.");
+        input.CategoryId = await NextIdAsync(_db.Categories, nameof(Category.CategoryId), "CAT", 4);
+        input.Status = "Active";
+        _db.Categories.Add(input);
+        await _db.SaveChangesAsync();
+        return Ok(input);
+    }
+
+    [HttpGet("payment-methods")]
+    public async Task<IActionResult> GetPaymentMethods([FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        return Ok(await _db.PaymentMethods.Where(x => x.UserId == id).OrderBy(x => x.PaymentMethodName).ToListAsync());
+    }
+
+    [HttpPost("payment-methods")]
+    public async Task<IActionResult> CreatePaymentMethod(PaymentMethod input)
+    {
+        if (string.IsNullOrWhiteSpace(input.UserId) || string.IsNullOrWhiteSpace(input.PaymentMethodName))
+            return BadRequest("User_ID and Payment_Method_Name are required.");
+        if (input.PaymentMethodName.Length > 30) return BadRequest("Payment method name is too long.");
+        if (await _db.PaymentMethods.AnyAsync(x => x.UserId == input.UserId && x.PaymentMethodName == input.PaymentMethodName))
+            return Conflict("This payment method already exists.");
+        input.PaymentMethodId = await NextIdAsync(_db.PaymentMethods, nameof(PaymentMethod.PaymentMethodId), "PMT", 4);
+        input.Status = "Active";
+        _db.PaymentMethods.Add(input);
+        await _db.SaveChangesAsync();
+        return Ok(input);
+    }
+
+    [HttpGet("transactions")]
+    public async Task<IActionResult> GetTransactions([FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        return Ok(await _db.Transactions.Where(x => x.UserId == id).OrderByDescending(x => x.TransactionDate).ThenByDescending(x => x.TransactionTime).ToListAsync());
+    }
+
+    [HttpPost("transactions")]
+    public async Task<IActionResult> CreateTransaction(FinanceTransaction input)
+    {
+        if (string.IsNullOrWhiteSpace(input.UserId) || input.Amount <= 0 || input.TransactionType is not ("Income" or "Expense"))
+            return BadRequest("Please provide a valid user, amount and transaction type.");
+        var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == input.UserId && x.Status == "Active");
+        var method = await _db.PaymentMethods.SingleOrDefaultAsync(x => x.PaymentMethodId == input.PaymentMethodId && x.UserId == input.UserId && x.Status == "Active");
+        if (category is null || method is null) return BadRequest("Choose an active category and payment method belonging to your account.");
+        if (category.CategoryType != input.TransactionType) return BadRequest("Transaction type must match the selected category type.");
+        input.TransactionId = await NextIdAsync(_db.Transactions, nameof(FinanceTransaction.TransactionId), "TRN", 6);
+        _db.Transactions.Add(input);
+        await _db.SaveChangesAsync();
+        return Ok(input);
+    }
+
+    [HttpGet("budgets")]
+    public async Task<IActionResult> GetBudgets([FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        return Ok(await _db.Budgets.Where(x => x.UserId == id).OrderByDescending(x => x.StartDate).ToListAsync());
+    }
+
+    [HttpPost("budgets")]
+    public async Task<IActionResult> CreateBudget(Budget input)
+    {
+        if (string.IsNullOrWhiteSpace(input.UserId) || input.AllocatedAmount <= 0 || input.EndDate < input.StartDate)
+            return BadRequest("Please check the budget amount and date range.");
+        var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == input.UserId && x.Status == "Active" && x.CategoryType == "Expense");
+        if (category is null) return BadRequest("A budget must use one of your active expense categories.");
+        if (input.Status == "Active" && await _db.Budgets.AnyAsync(x => x.UserId == input.UserId && x.CategoryId == input.CategoryId && x.Status == "Active" && x.StartDate <= input.EndDate && input.StartDate <= x.EndDate))
+            return Conflict("An active budget for this category already overlaps the selected date range.");
+        input.BudgetId = await NextIdAsync(_db.Budgets, nameof(Budget.BudgetId), "BDG", 4);
+        _db.Budgets.Add(input);
+        await _db.SaveChangesAsync();
+        return Ok(input);
+    }
+
+    [HttpGet("savings-goals")]
+    public async Task<IActionResult> GetSavingsGoals([FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        var goals = await _db.SavingsGoals.Where(x => x.UserId == id).OrderBy(x => x.TargetDate).ToListAsync();
+        var contributions = await _db.SavingsContributions.Where(x => x.UserId == id).ToListAsync();
+        return Ok(goals.Select(g => new { g.GoalId, g.GoalName, g.TargetAmount, g.TargetDate, g.Description, SavedAmount = contributions.Where(c => c.GoalId == g.GoalId).Sum(c => c.Amount) }));
+    }
+
+    [HttpPost("savings-goals")]
+    public async Task<IActionResult> CreateSavingsGoal(SavingsGoal input)
+    {
+        if (string.IsNullOrWhiteSpace(input.UserId) || string.IsNullOrWhiteSpace(input.GoalName) || input.TargetAmount <= 0)
+            return BadRequest("Goal name and a positive target amount are required.");
+        input.GoalId = await NextIdAsync(_db.SavingsGoals, nameof(SavingsGoal.GoalId), "GOL", 4);
+        _db.SavingsGoals.Add(input);
+        await _db.SaveChangesAsync();
+        return Ok(input);
+    }
+
+    [HttpGet("savings-goals/{goalId}/contributions")]
+    public async Task<IActionResult> GetContributions(string goalId, [FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        return Ok(await _db.SavingsContributions.Where(x => x.GoalId == goalId && x.UserId == id).OrderByDescending(x => x.ContributionDate).ToListAsync());
+    }
+
+    [HttpPost("savings-contributions")]
+    public async Task<IActionResult> CreateContribution(SavingsContribution input)
+    {
+        if (string.IsNullOrWhiteSpace(input.UserId) || input.Amount <= 0) return BadRequest("A positive contribution amount is required.");
+        var goal = await _db.SavingsGoals.SingleOrDefaultAsync(x => x.GoalId == input.GoalId && x.UserId == input.UserId);
+        if (goal is null) return NotFound("Savings goal not found.");
+        var saved = await _db.SavingsContributions.Where(x => x.GoalId == input.GoalId && x.UserId == input.UserId).SumAsync(x => (decimal?)x.Amount) ?? 0m;
+        if (saved >= goal.TargetAmount) return Conflict("This goal is already completed and locked.");
+        input.ContributionId = await NextIdAsync(_db.SavingsContributions, nameof(SavingsContribution.ContributionId), "CON", 4);
+        _db.SavingsContributions.Add(input);
+        await _db.SaveChangesAsync();
+        return Ok(input);
+    }
+
+    [HttpGet("recurring-schedules")]
+    public async Task<IActionResult> GetRecurringSchedules([FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        return Ok(await _db.RecurringSchedules.Where(x => x.UserId == id).OrderBy(x => x.NextDueDate).ToListAsync());
+    }
+
+    [HttpPost("recurring-schedules")]
+    public async Task<IActionResult> CreateRecurringSchedule(RecurringSchedule input)
+    {
+        if (string.IsNullOrWhiteSpace(input.UserId) || input.Amount <= 0 || input.ScheduleType is not ("Income" or "Expense"))
+            return BadRequest("Please provide a valid recurring schedule.");
+        var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == input.UserId && x.Status == "Active");
+        if (category is null || category.CategoryType != input.ScheduleType) return BadRequest("Choose an active category matching the schedule type.");
+        input.ScheduleId = await NextIdAsync(_db.RecurringSchedules, nameof(RecurringSchedule.ScheduleId), "SCH", 4);
+        input.Status = "Active";
+        _db.RecurringSchedules.Add(input);
+        var occurrence = new RecurringOccurrence
+        {
+            OccurrenceId = await NextIdAsync(_db.RecurringOccurrences, nameof(RecurringOccurrence.OccurrenceId), "OCC", 4),
+            DueDate = input.NextDueDate,
+            ScheduledAmount = input.Amount,
+            Status = "Pending",
+            UserId = input.UserId,
+            ScheduleId = input.ScheduleId
+        };
+        _db.RecurringOccurrences.Add(occurrence);
+        await _db.SaveChangesAsync();
+        return Ok(new { Schedule = input, FirstOccurrence = occurrence });
+    }
+
+    [HttpGet("recurring-occurrences")]
+    public async Task<IActionResult> GetOccurrences([FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        return Ok(await _db.RecurringOccurrences.Where(x => x.UserId == id).OrderBy(x => x.DueDate).ToListAsync());
+    }
+
+    [HttpPost("recurring-occurrences/{occurrenceId}/complete")]
+    public async Task<IActionResult> CompleteOccurrence(string occurrenceId, [FromQuery] string userId, [FromBody] CompleteOccurrenceRequest request)
+    {
+        var id = RequireUser(userId);
+        var occurrence = await _db.RecurringOccurrences.SingleOrDefaultAsync(x => x.OccurrenceId == occurrenceId && x.UserId == id);
+        if (occurrence is null) return NotFound("Occurrence not found.");
+        if (occurrence.Status != "Pending" && occurrence.Status != "Overdue") return Conflict("This occurrence has already been processed.");
+        var schedule = await _db.RecurringSchedules.SingleOrDefaultAsync(x => x.ScheduleId == occurrence.ScheduleId && x.UserId == id);
+        if (schedule is null) return NotFound("Recurring schedule not found.");
+        var method = await _db.PaymentMethods.SingleOrDefaultAsync(x => x.PaymentMethodId == request.PaymentMethodId && x.UserId == id && x.Status == "Active");
+        if (method is null) return BadRequest("Choose an active payment method.");
+        var transaction = new FinanceTransaction
+        {
+            TransactionId = await NextIdAsync(_db.Transactions, nameof(FinanceTransaction.TransactionId), "TRN", 6),
+            Amount = occurrence.ScheduledAmount,
+            TransactionDate = occurrence.DueDate,
+            TransactionTime = TimeOnly.FromDateTime(DateTime.Now),
+            TransactionType = schedule.ScheduleType,
+            Description = request.Description ?? schedule.ScheduleTitle,
+            OccurrenceId = occurrence.OccurrenceId,
+            UserId = id,
+            CategoryId = schedule.CategoryId,
+            PaymentMethodId = method.PaymentMethodId
+        };
+        occurrence.Status = "Completed";
+        _db.Transactions.Add(transaction);
+        schedule.NextDueDate = schedule.Frequency switch
+        {
+            "Daily" => occurrence.DueDate.AddDays(1),
+            "Weekly" => occurrence.DueDate.AddDays(7),
+            "Monthly" => occurrence.DueDate.AddMonths(1),
+            "Yearly" => occurrence.DueDate.AddYears(1),
+            _ => occurrence.DueDate.AddMonths(1)
+        };
+        var next = new RecurringOccurrence
+        {
+            OccurrenceId = await NextIdAsync(_db.RecurringOccurrences, nameof(RecurringOccurrence.OccurrenceId), "OCC", 4),
+            DueDate = schedule.NextDueDate,
+            ScheduledAmount = schedule.Amount,
+            Status = "Pending",
+            UserId = id,
+            ScheduleId = schedule.ScheduleId
+        };
+        _db.RecurringOccurrences.Add(next);
+        await _db.SaveChangesAsync();
+        return Ok(new { Transaction = transaction, NextOccurrence = next });
+    }
+
+    [HttpGet("debts")]
+    public async Task<IActionResult> GetDebts([FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        var debts = await _db.DebtRecords.Where(x => x.UserId == id).OrderByDescending(x => x.DebtDate).ToListAsync();
+        var repayments = await _db.DebtRepayments.Where(x => x.UserId == id).ToListAsync();
+        return Ok(debts.Select(d => new { Debt = d, RepaidAmount = repayments.Where(r => r.DebtId == d.DebtId).Sum(r => r.Amount), OutstandingAmount = Math.Max(0, d.PrincipalAmount - repayments.Where(r => r.DebtId == d.DebtId).Sum(r => r.Amount)) }));
+    }
+
+    [HttpPost("debts")]
+    public async Task<IActionResult> CreateDebt(DebtRecord input)
+    {
+        if (string.IsNullOrWhiteSpace(input.UserId) || input.PrincipalAmount <= 0 || input.DebtType is not ("Borrowed" or "Lent") || string.IsNullOrWhiteSpace(input.PersonName))
+            return BadRequest("Please provide a valid Borrowed or Lent record.");
+        input.DebtId = await NextIdAsync(_db.DebtRecords, nameof(DebtRecord.DebtId), "DBT", 4);
+        input.Status = "Active";
+        _db.DebtRecords.Add(input);
+        await _db.SaveChangesAsync();
+        return Ok(input);
+    }
+
+    [HttpGet("debts/{debtId}/repayments")]
+    public async Task<IActionResult> GetRepayments(string debtId, [FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        return Ok(await _db.DebtRepayments.Where(x => x.DebtId == debtId && x.UserId == id).OrderByDescending(x => x.RepaymentDate).ToListAsync());
+    }
+
+    [HttpPost("debt-repayments")]
+    public async Task<IActionResult> CreateRepayment(DebtRepayment input)
+    {
+        if (string.IsNullOrWhiteSpace(input.UserId) || input.Amount <= 0) return BadRequest("A positive repayment amount is required.");
+        var debt = await _db.DebtRecords.SingleOrDefaultAsync(x => x.DebtId == input.DebtId && x.UserId == input.UserId);
+        if (debt is null) return NotFound("Borrow & Lend record not found.");
+        var total = await _db.DebtRepayments.Where(x => x.DebtId == input.DebtId && x.UserId == input.UserId).SumAsync(x => (decimal?)x.Amount) ?? 0m;
+        if (total >= debt.PrincipalAmount) return Conflict("This record is already settled.");
+        if (input.Amount > debt.PrincipalAmount - total) return BadRequest("Repayment cannot exceed the outstanding amount.");
+        input.RepaymentId = await NextIdAsync(_db.DebtRepayments, nameof(DebtRepayment.RepaymentId), "RPT", 4);
+        _db.DebtRepayments.Add(input);
+        if (total + input.Amount >= debt.PrincipalAmount) debt.Status = "Settled";
+        await _db.SaveChangesAsync();
+        return Ok(input);
+    }
+}
+
+public sealed class CompleteOccurrenceRequest
+{
+    public string PaymentMethodId { get; set; } = null!;
+    public string? Description { get; set; }
+}
