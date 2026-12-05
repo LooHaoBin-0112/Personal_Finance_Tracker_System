@@ -14,7 +14,7 @@
   min-height: 36px;
   align-items: center;
   gap: 11px;
-  margin: 0 8px 42px;
+  margin: 0 8px 22px;
   color: #172033;
   font-size: 20px;
   font-weight: 750;
@@ -112,39 +112,61 @@
   bottom: calc(100% + 8px);
   left: 0;
   display: grid;
+  gap: 4px;
   padding: 6px;
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   box-shadow: 0 12px 32px #0f172a1a;
 }
-.account-popover button {
+.account-popover .account-menu-link {
   display: flex;
-  min-height: 39px;
+  min-height: 43px;
   align-items: center;
-  gap: 10px;
-  padding: 0 10px;
-  color: #475569;
+  gap: 12px;
+  padding: 0 11px;
+  color: #64748b;
   text-align: left;
   background: transparent;
   border: 0;
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 550;
+  transition: color .15s ease, background-color .15s ease;
 }
-.account-popover button:hover { background: #f1f5f9; }
+.account-popover .account-menu-link:hover {
+  color: var(--color-primary);
+  background: #eef2ff;
+}
 .account-menu-icon {
-  width: 17px;
-  color: #94a3b8;
+  display: inline-grid;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  place-items: center;
+  color: #64748b;
   text-align: center;
-  font-size: 14px;
+  font-size: 17px;
 }
+.account-menu-avatar {
+  color: #4338ca;
+  background: #e0e7ff;
+  border-radius: 50%;
+  font-size: 8px;
+  font-weight: 750;
+}
+.account-menu-svg { width: 18px; height: 18px; }
 .account-menu-divider {
   height: 1px;
-  margin: 5px 3px;
+  margin: 3px 3px;
   background: #e5e7eb;
 }
-.account-popover button.logout-option,
-.account-popover button.logout-option .account-menu-icon { color: #dc525e; }
+.account-popover .account-menu-link.logout-option,
+.account-popover .account-menu-link.logout-option .account-menu-icon { color: #dc2626; }
+.account-popover .account-menu-link.logout-option:hover {
+  color: #b91c1c;
+  background: #fef2f2;
+}
 .workspace {
   min-height: 100vh;
   margin-left: var(--sidebar-width);
