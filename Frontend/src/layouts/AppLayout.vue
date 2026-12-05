@@ -10,10 +10,10 @@ const accountMenuOpen = ref(false)
 const navigationItems = [
   { label: 'Dashboard', path: '/', icon: '▦' },
   { label: 'Transactions', path: '/transactions', icon: '⇄' },
-  { label: 'Budget', path: '/budget', icon: '▤' },
+  { label: 'Budgets', path: '/budget', icon: '▤' },
   { label: 'Savings Goals', path: '/savings', icon: '◎' },
-  { label: 'Recurring', path: '/recurring', icon: '↻' },
-  { label: 'Debt & Lending', path: '/debt', icon: '⇆' },
+  { label: 'Bills & Recurring', path: '/recurring', icon: '↻' },
+  { label: 'Borrow & Lend', path: '/debt', icon: '⇆' },
 ]
 
 function addTransaction() {
