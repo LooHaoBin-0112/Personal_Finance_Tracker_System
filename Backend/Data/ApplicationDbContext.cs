@@ -64,7 +64,7 @@ public class ApplicationDbContext : DbContext
             e.HasOne<User>().WithMany(x => x.PaymentMethods).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        ConfigureId<FinanceTransaction>(modelBuilder, "Transaction", x => x.TransactionId, "Transaction_ID");
+        ConfigureId<FinanceTransaction>(modelBuilder, "Transaction", nameof(FinanceTransaction.TransactionId), "Transaction_ID");
         modelBuilder.Entity<FinanceTransaction>(e =>
         {
             e.Property(x => x.Amount).HasColumnName("Amount").HasPrecision(10, 2);
@@ -184,11 +184,11 @@ public class ApplicationDbContext : DbContext
         });
     }
 
-    private static void ConfigureId<TEntity>(ModelBuilder modelBuilder, string table, System.Linq.Expressions.Expression<Func<TEntity, string>> key, string column) where TEntity : class
+    private static void ConfigureId<TEntity>(ModelBuilder modelBuilder, string table, string keyProperty, string column) where TEntity : class
     {
         var entity = modelBuilder.Entity<TEntity>();
         entity.ToTable(table);
-        entity.HasKey(key);
-        entity.Property(key).HasColumnName(column).HasMaxLength(10);
+        entity.HasKey(keyProperty);
+        entity.Property<string>(keyProperty).HasColumnName(column).HasMaxLength(10);
     }
 }
