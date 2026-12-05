@@ -1,18 +1,18 @@
 :root {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #202637;
-  background: #f7f8fb;
+  background: #f8fafc;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
-  --color-primary: #5878e7;
-  --color-primary-dark: #4264d5;
-  --color-text: #202637;
-  --color-muted: #8991a2;
-  --color-border: #e9ecf2;
+  --color-primary: #4f46e5;
+  --color-primary-dark: #4338ca;
+  --color-text: #1e293b;
+  --color-muted: #64748b;
+  --color-border: #e5e7eb;
   --color-surface: #ffffff;
-  --color-page: #f7f8fb;
+  --color-page: #f8fafc;
   --color-positive: #159b72;
   --color-negative: #e05b64;
-  --sidebar-width: 224px;
+  --sidebar-width: 250px;
 }
