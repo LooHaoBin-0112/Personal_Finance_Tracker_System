@@ -43,17 +43,6 @@ const phoneChangeHint = computed(() => {
   return `Phone number was recently updated. You can change it again on ${availableDate}.`
 })
 
-function getPhoneDigits(value) {
-  let digits = String(value || '').replace(/\D/g, '')
-  if (digits.startsWith('60')) digits = digits.slice(2)
-  if (digits.startsWith('0')) digits = digits.slice(1)
-  return digits.slice(0, 10)
-}
-
-function updatePhoneDigits(event) {
-  profile.phoneNumber = event.target.value.replace(/\D/g, '').slice(0, 10)
-}
-
 function copyProfileValues(source) {
   Object.keys(profile).forEach((fieldName) => {
     profile[fieldName] = source[fieldName] ?? ''
@@ -87,7 +76,7 @@ async function loadProfile() {
       email: profileData.email || '',
       birthday: profileData.dateOfBirth || '',
       gender: profileData.gender || '',
-      phoneNumber: getPhoneDigits(profileData.phoneNumber),
+      phoneNumber: profileData.phoneNumber || '',
       address: profileData.address || '',
     }
 
@@ -121,7 +110,7 @@ async function saveProfile() {
         email: profile.email,
         dateOfBirth: profile.birthday || null,
         gender: profile.gender || null,
-        phoneNumber: profile.phoneNumber ? `+60${profile.phoneNumber}` : null,
+        phoneNumber: profile.phoneNumber || null,
         address: profile.address || null,
       }),
     })
@@ -135,7 +124,7 @@ async function saveProfile() {
       email: updatedProfile.email || '',
       birthday: updatedProfile.dateOfBirth || '',
       gender: updatedProfile.gender || '',
-      phoneNumber: getPhoneDigits(updatedProfile.phoneNumber),
+      phoneNumber: updatedProfile.phoneNumber || '',
       address: updatedProfile.address || '',
     }
 
@@ -233,25 +222,18 @@ onMounted(loadProfile)
 
         <div class="profile-field profile-field-wide">
           <label for="phone-number">Phone Number</label>
-          <div class="profile-phone-input">
-            <span class="profile-phone-prefix" aria-label="Country code +60">+60</span>
-            <input
-              id="phone-number"
-              :value="profile.phoneNumber"
-              @input="updatePhoneDigits"
-              type="text"
-              inputmode="numeric"
-              pattern="[0-9]{9,10}"
-              minlength="9"
-              maxlength="10"
-              autocomplete="tel-national"
-              aria-label="Malaysian phone number without country code"
-              placeholder=""
-              :disabled="!phoneChangeAvailable"
-            >
-            <span v-if="!phoneChangeAvailable" class="profile-phone-lock" aria-label="Phone number locked" title="Phone number is temporarily locked">🔒</span>
-          </div>
-          <small class="profile-phone-hint" :class="{ 'profile-phone-locked-hint': !phoneChangeAvailable }">{{ phoneChangeHint }}</small>
+          <input
+            id="phone-number"
+            v-model.trim="profile.phoneNumber"
+            type="tel"
+            maxlength="20"
+            autocomplete="tel"
+            placeholder="Enter your phone number"
+            :disabled="!phoneChangeAvailable"
+          >
+          <small class="profile-phone-hint" :class="{ 'profile-phone-locked-hint': !phoneChangeAvailable }">
+            <span v-if="!phoneChangeAvailable" aria-hidden="true">🔒 </span>{{ phoneChangeHint }}
+          </small>
         </div>
 
         <div class="profile-field profile-field-wide">
