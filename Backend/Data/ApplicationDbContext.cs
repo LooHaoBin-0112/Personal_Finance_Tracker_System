@@ -29,7 +29,7 @@ public class ApplicationDbContext : DbContext
             e.HasKey(x => x.UserId);
             e.Property(x => x.UserId).HasColumnName("User_ID").HasMaxLength(10);
             e.Property(x => x.Email).HasColumnName("Email").HasMaxLength(254).IsRequired();
-            e.Property(x => x.Password).HasColumnName("Password").HasMaxLength(255).IsRequired();
+            e.Property(x => x.Password).HasColumnName("Password").HasMaxLength(20).IsRequired();
             e.Property(x => x.FirstName).HasColumnName("First_Name").HasMaxLength(30).IsRequired();
             e.Property(x => x.LastName).HasColumnName("Last_Name").HasMaxLength(30).IsRequired();
             e.Property(x => x.Gender).HasColumnName("Gender").HasMaxLength(10);
