@@ -8,6 +8,7 @@ const initialProfile = {
   birthday: '',
   gender: '',
   phoneNumber: '',
+  address: '',
 }
 
 const profile = reactive({ ...initialProfile })
@@ -73,6 +74,11 @@ function confirmReset() {
         <div class="profile-field profile-field-wide">
           <label for="phone-number">Phone Number <span class="required-mark">*</span></label>
           <input id="phone-number" v-model.trim="profile.phoneNumber" type="tel" maxlength="25" autocomplete="tel" placeholder="Enter your phone number (e.g., +60 12-345 6789)" required>
+        </div>
+
+        <div class="profile-field profile-field-wide">
+          <label for="address">Address</label>
+          <input id="address" v-model.trim="profile.address" type="text" maxlength="255" autocomplete="street-address" placeholder="Enter your address (optional)">
         </div>
 
         <div class="profile-form-footer">
