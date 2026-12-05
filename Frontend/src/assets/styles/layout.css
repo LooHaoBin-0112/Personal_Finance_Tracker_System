@@ -72,24 +72,26 @@
 .account-button {
   display: flex;
   width: 100%;
+  min-height: 43px;
   align-items: center;
-  gap: 10px;
-  padding: 9px 7px;
+  gap: 12px;
+  padding: 0 11px;
   text-align: left;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 9px;
+  transition: color .15s ease, background-color .15s ease;
 }
 .account-button:hover,
 .account-button-active {
-  background: #f5f7ff;
-  border-color: #e0e7ff;
+  background: #eef2ff;
+  border-color: transparent;
 }
 .avatar {
   display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
   place-items: center;
   color: #4338ca;
   background: #e0e7ff;
@@ -187,9 +189,13 @@
 .breadcrumb,
 .top-actions { display: flex; align-items: center; }
 .breadcrumb {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   gap: 10px;
   color: #64748b;
   font-size: 13px;
+  white-space: nowrap;
 }
 .breadcrumb-home { display: inline-flex; align-items: center; gap: 6px; }
 .breadcrumb-home > span {
