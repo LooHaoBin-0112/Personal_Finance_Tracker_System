@@ -40,3 +40,28 @@ jobs:
         run: dotnet restore Backend/Backend.csproj
       - name: Build ASP.NET Core API
         run: dotnet build Backend/Backend.csproj --configuration Release --no-restore
+
+  database-schema-validation:
+    name: PostgreSQL schema validation
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: easyfin
+          POSTGRES_PASSWORD: easyfin_test_password
+          POSTGRES_DB: easyfin_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U easyfin -d easyfin_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Validate database schema
+        env:
+          PGPASSWORD: easyfin_test_password
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U easyfin -d easyfin_test -f Backend/Data/DatabaseSchema.sql
