@@ -82,12 +82,6 @@ function addTransaction() {
         </div>
 
         <div class="top-actions">
-          <button class="date-control" type="button" aria-label="Selected period: December 2026">
-            <span class="calendar-icon" aria-hidden="true">▦</span>
-            <span>Dec 2026</span>
-            <span class="date-chevron" aria-hidden="true">⌄</span>
-          </button>
-
           <button
             class="eye-button"
             type="button"
