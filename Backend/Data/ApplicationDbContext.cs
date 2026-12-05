@@ -35,6 +35,7 @@ public class ApplicationDbContext : DbContext
             e.Property(x => x.Gender).HasColumnName("Gender").HasMaxLength(10);
             e.Property(x => x.DateOfBirth).HasColumnName("Date_Of_Birth");
             e.Property(x => x.PhoneNumber).HasColumnName("Phone_Number").HasMaxLength(20);
+            e.Property(x => x.Address).HasColumnName("Address").HasMaxLength(255);
             e.Property(x => x.PhoneUpdatedAt).HasColumnName("Phone_Updated_At").HasColumnType("timestamp with time zone");
             e.Property(x => x.FailedLoginAttempts).HasColumnName("Failed_Login_Attempts").HasDefaultValue(0);
             e.Property(x => x.LockoutUntilDate).HasColumnName("Lockout_Until_Date");
