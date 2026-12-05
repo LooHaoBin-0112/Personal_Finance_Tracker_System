@@ -21,6 +21,7 @@ public class User
 
 public class Category
 {
+    [ValidateNever]
     public string CategoryId { get; set; } = null!;
     public string CategoryName { get; set; } = null!;
     public string CategoryType { get; set; } = null!;
@@ -30,6 +31,7 @@ public class Category
 
 public class PaymentMethod
 {
+    [ValidateNever]
     public string PaymentMethodId { get; set; } = null!;
     public string PaymentMethodName { get; set; } = null!;
     public string Status { get; set; } = "Active";
@@ -38,6 +40,7 @@ public class PaymentMethod
 
 public class FinanceTransaction
 {
+    [ValidateNever]
     public string TransactionId { get; set; } = null!;
     public decimal Amount { get; set; }
     public DateOnly TransactionDate { get; set; }
@@ -52,6 +55,7 @@ public class FinanceTransaction
 
 public class Budget
 {
+    [ValidateNever]
     public string BudgetId { get; set; } = null!;
     public decimal AllocatedAmount { get; set; }
     public string PeriodType { get; set; } = null!;
@@ -64,6 +68,7 @@ public class Budget
 
 public class SavingsGoal
 {
+    [ValidateNever]
     public string GoalId { get; set; } = null!;
     public decimal TargetAmount { get; set; }
     public DateOnly? TargetDate { get; set; }
@@ -74,6 +79,7 @@ public class SavingsGoal
 
 public class SavingsContribution
 {
+    [ValidateNever]
     public string ContributionId { get; set; } = null!;
     public decimal Amount { get; set; }
     public DateOnly ContributionDate { get; set; }
@@ -84,6 +90,7 @@ public class SavingsContribution
 
 public class RecurringSchedule
 {
+    [ValidateNever]
     public string ScheduleId { get; set; } = null!;
     public string ScheduleTitle { get; set; } = null!;
     public string ScheduleType { get; set; } = null!;
@@ -98,6 +105,7 @@ public class RecurringSchedule
 
 public class RecurringOccurrence
 {
+    [ValidateNever]
     public string OccurrenceId { get; set; } = null!;
     public DateOnly DueDate { get; set; }
     public decimal ScheduledAmount { get; set; }
@@ -108,6 +116,7 @@ public class RecurringOccurrence
 
 public class DebtRecord
 {
+    [ValidateNever]
     public string DebtId { get; set; } = null!;
     public string DebtType { get; set; } = null!;
     public string PersonName { get; set; } = null!;
@@ -122,6 +131,7 @@ public class DebtRecord
 
 public class DebtRepayment
 {
+    [ValidateNever]
     public string RepaymentId { get; set; } = null!;
     public decimal Amount { get; set; }
     public DateOnly RepaymentDate { get; set; }
