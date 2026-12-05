@@ -56,18 +56,25 @@ function logOut() {
 
       <div class="account-area">
         <div v-if="accountMenuOpen" class="account-popover" role="menu">
-          <button type="button" role="menuitem" @click="openAccountPage('/profile')">
-            <span class="account-menu-icon" aria-hidden="true">◉</span>
-            User Profile
+          <button class="account-menu-link" type="button" role="menuitem" @click="openAccountPage('/profile')">
+            <span class="account-menu-icon account-menu-avatar" aria-hidden="true">AC</span>
+            <span>User Profile</span>
           </button>
-          <button type="button" role="menuitem" @click="openAccountPage('/settings')">
-            <span class="account-menu-icon" aria-hidden="true">⚙</span>
-            Settings
+          <button class="account-menu-link" type="button" role="menuitem" @click="openAccountPage('/settings')">
+            <svg class="account-menu-icon account-menu-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"></path>
+            </svg>
+            <span>Settings</span>
           </button>
           <div class="account-menu-divider"></div>
-          <button class="logout-option" type="button" role="menuitem" @click="logOut">
-            <span class="account-menu-icon" aria-hidden="true">↪</span>
-            Log out
+          <button class="account-menu-link logout-option" type="button" role="menuitem" @click="logOut">
+            <svg class="account-menu-icon account-menu-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"></path>
+              <path d="M14 16l4-4-4-4"></path>
+              <path d="M18 12H9"></path>
+            </svg>
+            <span>Log out</span>
           </button>
         </div>
 
