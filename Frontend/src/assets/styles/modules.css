@@ -99,24 +99,6 @@
 }
 .settings-form { grid-template-columns: 1fr; max-width: 460px; }
 .profile-field { display: grid; align-content: start; gap: 6px; }
-.profile-phone-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.profile-phone-row input { min-width: 0; flex: 1; }
-.profile-change-password-link {
-  flex: 0 0 auto;
-  color: #4f46e5;
-  font-size: 13px;
-  font-weight: 650;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.profile-change-password-link:hover {
-  color: #4338ca;
-  text-decoration: underline;
-}
 .profile-field-wide { grid-column: 1 / -1; }
 .profile-field label {
   color: #334155;
@@ -160,9 +142,23 @@
   user-select: none;
   pointer-events: none;
 }
-.profile-field small.profile-email-hint {
-  margin-top: -3px;
-  color: #dc2626;
+.profile-field .profile-readonly-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  margin-left: 5px;
+  color: #64748b;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.profile-field small.profile-readonly-hint {
+  margin-top: -1px;
+  color: #6b7280;
 }
 .profile-field input::placeholder { color: #94a3b8; }
 .profile-field small {
@@ -270,8 +266,6 @@
   .settings-card { padding: 22px 18px; }
   .profile-form { grid-template-columns: 1fr; }
   .profile-field-wide { grid-column: auto; }
-  .profile-phone-row { align-items: stretch; flex-direction: column; gap: 8px; }
-  .profile-change-password-link { align-self: flex-start; }
   .profile-form-footer { align-items: stretch; flex-wrap: wrap; }
   .profile-save-message { order: 3; flex-basis: 100%; }
   .profile-reset-button { margin-right: auto; }
