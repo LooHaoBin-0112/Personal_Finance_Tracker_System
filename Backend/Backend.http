@@ -1,11 +1,13 @@
-@Backend_HostAddress = http://localhost:5012
+@Backend_HostAddress = https://localhost:7286
 
+### OpenAPI
 GET {{Backend_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###
 
-GET {{Backend_HostAddress}}/weatherforecast/
+### System Status
+GET {{Backend_HostAddress}}/api/system/status
 Accept: application/json
 
 ###
