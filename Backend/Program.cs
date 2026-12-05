@@ -25,7 +25,13 @@ builder.Services.AddCors(options =>
     options.AddPolicy("FrontendPolicy", policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173")
+            .SetIsOriginAllowed(origin =>
+            {
+                if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
+                var isLocalHost = uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                    || uri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase);
+                return isLocalHost && uri.Scheme == Uri.UriSchemeHttp && uri.Port >= 5173 && uri.Port <= 5179;
+            })
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
@@ -46,7 +52,8 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+// Keep local Vite development on HTTP. Redirecting API calls to the
+// development HTTPS certificate can make browser fetch() fail before CORS.
 
 app.UseCors("FrontendPolicy");
 
