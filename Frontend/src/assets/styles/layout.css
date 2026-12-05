@@ -114,7 +114,7 @@
   bottom: calc(100% + 8px);
   left: 0;
   display: grid;
-  gap: 4px;
+  gap: 2px;
   padding: 6px;
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -139,6 +139,13 @@
 .account-popover .account-menu-link:hover {
   color: var(--color-primary);
   background: #eef2ff;
+}
+.account-popover .account-menu-link:nth-child(1),
+.account-popover .account-menu-link:nth-child(2) {
+  min-height: 38px;
+}
+.account-popover .account-menu-link:nth-child(2) .account-menu-svg {
+  transform: translate(-1px, -1px);
 }
 .account-menu-icon {
   display: grid;
