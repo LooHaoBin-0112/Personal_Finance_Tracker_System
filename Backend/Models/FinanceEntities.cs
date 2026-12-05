@@ -6,7 +6,7 @@ public class User
 {
     public string UserId { get; set; } = null!;
     public string Email { get; set; } = null!;
-    public string Password { get; set; } = null!; // Store a password hash, not plain text.
+    public string Password { get; set; } = null!; // Plain-text storage follows the current project specification; do not use for real accounts.
     public string FirstName { get; set; } = null!;
     public string LastName { get; set; } = null!;
     public string? Gender { get; set; }
