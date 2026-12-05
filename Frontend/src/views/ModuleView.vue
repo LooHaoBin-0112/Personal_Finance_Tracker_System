@@ -23,7 +23,10 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const showForm = ref(false)
 const search = ref('')
-const filterType = ref('All')
+const filterType = ref('Income')
+const categoryFilter = ref('All')
+const paymentFilter = ref('All')
+const chartSlide = ref(0)
 const transactions = ref([])
 const categories = ref([])
 const paymentMethods = ref([])
@@ -58,11 +61,34 @@ const activePaymentMethods = computed(() => paymentMethods.value.filter(x => x.s
 const expenseCategories = computed(() => categories.value.filter(x => x.status === 'Active' && x.categoryType === 'Expense'))
 const filteredTransactions = computed(() => transactions.value.filter(x => {
   const matchesType = filterType.value === 'All' || x.transactionType === filterType.value
+  const matchesCategory = categoryFilter.value === 'All' || x.categoryId === categoryFilter.value
+  const matchesPayment = paymentFilter.value === 'All' || x.paymentMethodId === paymentFilter.value
   const text = [x.description, categoryName(x.categoryId), paymentName(x.paymentMethodId)].join(' ').toLowerCase()
-  return matchesType && text.includes(search.value.toLowerCase())
+  return matchesType && matchesCategory && matchesPayment && text.includes(search.value.toLowerCase())
 }))
 const totalIncome = computed(() => transactions.value.filter(x => x.transactionType === 'Income').reduce((s, x) => s + Number(x.amount), 0))
 const totalExpense = computed(() => transactions.value.filter(x => x.transactionType === 'Expense').reduce((s, x) => s + Number(x.amount), 0))
+const expenseCategoryBreakdown = computed(() => {
+  const totals = new Map()
+  transactions.value.filter(x => x.transactionType === 'Expense').forEach(x => {
+    const name = categoryName(x.categoryId)
+    totals.set(name, (totals.get(name) || 0) + Number(x.amount))
+  })
+  return [...totals.entries()].map(([name, amount]) => ({ name, amount })).sort((a,b) => b.amount-a.amount).slice(0,5)
+})
+const monthlyExpenseTrend = computed(() => {
+  const months = []
+  const now = new Date()
+  for (let offset = 5; offset >= 0; offset--) {
+    const date = new Date(now.getFullYear(), now.getMonth()-offset, 1)
+    const key = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0')
+    const amount = transactions.value.filter(x => x.transactionType === 'Expense' && String(x.transactionDate).slice(0,7) === key).reduce((sum,x) => sum + Number(x.amount),0)
+    months.push({ label: date.toLocaleDateString('en-MY',{month:'short'}), amount })
+  }
+  return months
+})
+const maxMonthlyExpense = computed(() => Math.max(1, ...monthlyExpenseTrend.value.map(x => x.amount)))
+const maxCategoryExpense = computed(() => Math.max(1, ...expenseCategoryBreakdown.value.map(x => x.amount)))
 const selectedGoal = computed(() => goals.value.find(x => x.goalId === selectedGoalId.value))
 const selectedDebt = computed(() => debts.value.find(x => x.debt?.debtId === selectedDebtId.value))
 const selectedDebtRepayments = computed(() => repayments.value.filter(x => x.debtId === selectedDebtId.value))
@@ -144,7 +170,7 @@ watch(pageKey, () => {
   loadModule()
 })
 watch(() => route.query.action, action => {
-  if (action === 'new' && pageKey.value === 'transactions') showForm.value = true
+  if (action === 'new' && pageKey.value === 'transactions') { showForm.value = true; router.replace({ path: '/transactions' }) }
 }, { immediate: true })
 watch(() => transactionDraft.transactionType, () => {
   transactionDraft.categoryId = ''
@@ -171,7 +197,6 @@ async function submitTransaction() {
     Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
     showForm.value = false
     await loadModule()
-    router.replace({ path: '/transactions' })
   } catch (error) { fail(error) } finally { saving.value = false }
 }
 async function submitCategory() {
@@ -278,14 +303,15 @@ async function submitRepayment() {
 function budgetSpent(budget) {
   return transactions.value.filter(x => x.transactionType === 'Expense' && x.categoryId === budget.categoryId && x.transactionDate >= budget.startDate && x.transactionDate <= budget.endDate).reduce((sum, x) => sum + Number(x.amount), 0)
 }
-function openCreate() { showForm.value = !showForm.value; resetMessages() }
+function openCreate() { showForm.value = true; resetMessages() }
+function closeTransactionForm() { showForm.value = false; Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' }) }
 </script>
 
 <template>
   <div class="finance-module">
     <div class="page-heading finance-page-heading">
       <div><h1>{{ pageTitle }}</h1><p>{{ pageDescription }}</p></div>
-      <button v-if="['transactions','budgets','savings','recurring','debts'].includes(pageKey)" class="finance-primary-button" type="button" @click="openCreate">
+      <button v-if="['budgets','savings','recurring','debts'].includes(pageKey)" class="finance-primary-button" type="button" @click="openCreate">
         <span aria-hidden="true">＋</span> {{ pageKey === 'transactions' ? 'Add Transaction' : pageKey === 'budgets' ? 'Create Budget' : pageKey === 'savings' ? 'New Goal' : pageKey === 'recurring' ? 'New Schedule' : 'Add Record' }}
       </button>
     </div>
@@ -296,13 +322,29 @@ function openCreate() { showForm.value = !showForm.value; resetMessages() }
     <div v-if="loading" class="finance-loading"><span class="finance-spinner"></span> Loading your {{ pageTitle.toLowerCase() }}…</div>
 
     <template v-if="pageKey === 'transactions'">
-      <div class="finance-stat-grid">
-        <article class="finance-stat-card"><span>Total Income</span><strong>{{ money(totalIncome) }}</strong><small>Recorded income</small></article>
-        <article class="finance-stat-card"><span>Total Expenses</span><strong>{{ money(totalExpense) }}</strong><small>Recorded expenses</small></article>
-        <article class="finance-stat-card"><span>Net Cash Flow</span><strong :class="totalIncome-totalExpense >= 0 ? 'finance-positive' : 'finance-negative'">{{ money(totalIncome-totalExpense) }}</strong><small>Income minus expenses</small></article>
+      <div class="finance-transaction-overview">
+        <div class="finance-stat-stack">
+          <article class="finance-stat-card"><span>Total Income</span><strong>{{ money(totalIncome) }}</strong><small>Recorded income</small></article>
+          <article class="finance-stat-card"><span>Total Expenses</span><strong>{{ money(totalExpense) }}</strong><small>Recorded expenses</small></article>
+          <article class="finance-stat-card"><span>Net Cash Flow</span><strong :class="totalIncome-totalExpense >= 0 ? 'finance-positive' : 'finance-negative'">{{ money(totalIncome-totalExpense) }}</strong><small>Income minus expenses</small></article>
+        </div>
+        <section class="finance-panel finance-chart-panel">
+          <div class="finance-panel-heading"><div><h2>{{ chartSlide === 0 ? 'Spending by Category' : 'Spending Trend' }}</h2><p>{{ chartSlide === 0 ? 'Where your expenses are going' : 'Monthly expenses over the last six months' }}</p></div><span class="finance-chart-index">{{ chartSlide + 1 }} / 2</span></div>
+          <div v-if="chartSlide === 0" class="finance-chart-content">
+            <div v-if="expenseCategoryBreakdown.length" class="finance-bar-list">
+              <div v-for="item in expenseCategoryBreakdown" :key="item.name" class="finance-bar-row"><div class="finance-bar-label"><b>{{ item.name }}</b><span>{{ money(item.amount) }}</span></div><div class="finance-bar-track"><i :style="{ width: (item.amount / maxCategoryExpense * 100) + '%' }"></i></div></div>
+            </div>
+            <div v-else class="finance-chart-empty">Your category spending chart will appear after you record expenses.</div>
+          </div>
+          <div v-else class="finance-month-chart">
+            <div v-for="item in monthlyExpenseTrend" :key="item.label" class="finance-month-column"><strong>{{ money(item.amount) }}</strong><div class="finance-month-track"><i :style="{ height: (item.amount / maxMonthlyExpense * 100) + '%' }"></i></div><span>{{ item.label }}</span></div>
+          </div>
+          <div class="finance-chart-dots" aria-label="Choose chart"><button type="button" :class="{ active: chartSlide === 0 }" aria-label="Spending by category" @click="chartSlide = 0"></button><button type="button" :class="{ active: chartSlide === 1 }" aria-label="Spending trend" @click="chartSlide = 1"></button></div>
+        </section>
       </div>
+
       <section v-if="showForm" class="finance-panel finance-form-panel">
-        <div class="finance-panel-heading"><div><h2>New Transaction</h2><p>Record an income or expense.</p></div><button class="finance-icon-button" type="button" @click="showForm = false">×</button></div>
+        <div class="finance-panel-heading"><div><h2>New Transaction</h2><p>Record an income or expense. This form stays here until you cancel or save successfully.</p></div><button class="finance-icon-button" type="button" aria-label="Cancel transaction" @click="closeTransactionForm">×</button></div>
         <form class="finance-form-grid" @submit.prevent="submitTransaction">
           <label>Transaction Type<select v-model="transactionDraft.transactionType"><option>Expense</option><option>Income</option></select></label>
           <label>Amount (RM)<input v-model="transactionDraft.amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></label>
@@ -311,30 +353,33 @@ function openCreate() { showForm.value = !showForm.value; resetMessages() }
           <label>Category<select v-model="transactionDraft.categoryId" required><option value="" disabled>Select category</option><option v-for="item in activeCategories" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option></select></label>
           <label>Payment Method<select v-model="transactionDraft.paymentMethodId" required><option value="" disabled>Select payment method</option><option v-for="item in activePaymentMethods" :key="item.paymentMethodId" :value="item.paymentMethodId">{{ item.paymentMethodName }}</option></select></label>
           <label class="finance-full-field">Description<input v-model.trim="transactionDraft.description" maxlength="255" placeholder="What was this transaction for?" /></label>
-          <div class="finance-form-footer finance-full-field"><span>Category and payment method are required.</span><button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save Transaction' }}</button></div>
+          <div class="finance-form-footer finance-full-field"><button class="finance-secondary-button" type="button" @click="closeTransactionForm">Cancel</button><span>Category and payment method are required.</span><button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save Transaction' }}</button></div>
         </form>
-        <div v-if="!activeCategories.length || !activePaymentMethods.length" class="finance-inline-manage">
-          <p>Set up your categories and payment methods before saving.</p>
-          <button type="button" @click="showCategoryForm = !showCategoryForm">＋ Add Category</button>
-          <button type="button" @click="showPaymentForm = !showPaymentForm">＋ Add Payment Method</button>
-        </div>
+        <div v-if="!activeCategories.length || !activePaymentMethods.length" class="finance-inline-manage"><p>Set up your categories and payment methods before saving.</p><button type="button" @click="showCategoryForm = true">＋ Add Category</button><button type="button" @click="showPaymentForm = true">＋ Add Payment Method</button></div>
       </section>
+
       <section class="finance-panel finance-toolbar">
         <div class="finance-search"><span>⌕</span><input v-model="search" type="search" placeholder="Search transactions…" /></div>
-        <select v-model="filterType" aria-label="Filter transaction type"><option>All</option><option>Income</option><option>Expense</option></select>
-        <button class="finance-secondary-button" type="button" @click="showCategoryForm = !showCategoryForm">Manage Categories</button>
-        <button class="finance-secondary-button" type="button" @click="showPaymentForm = !showPaymentForm">Payment Methods</button>
+        <select v-model="categoryFilter" aria-label="Filter by category"><option value="All">All Categories</option><option v-for="item in categories" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option></select>
+        <select v-model="paymentFilter" aria-label="Filter by payment method"><option value="All">All Payment Methods</option><option v-for="item in paymentMethods" :key="item.paymentMethodId" :value="item.paymentMethodId">{{ item.paymentMethodName }}</option></select>
       </section>
-      <section v-if="showCategoryForm || showPaymentForm" class="finance-panel finance-quick-setup">
-        <form v-if="showCategoryForm" class="finance-quick-form" @submit.prevent="submitCategory"><b>Add Category</b><input v-model.trim="categoryDraft.categoryName" maxlength="30" placeholder="Category name" required /><select v-model="categoryDraft.categoryType"><option>Expense</option><option>Income</option></select><button class="finance-primary-button" :disabled="saving">Add</button></form>
-        <form v-if="showPaymentForm" class="finance-quick-form" @submit.prevent="submitPaymentMethod"><b>Add Payment Method</b><input v-model.trim="paymentDraft.paymentMethodName" maxlength="30" placeholder="e.g. Cash, TNG, Shopee" required /><button class="finance-primary-button" :disabled="saving">Add</button></form>
-        <div class="finance-chip-list"><span v-for="item in categories" :key="item.categoryId" class="finance-chip">{{ item.categoryName }} · {{ item.categoryType }}</span><span v-for="item in paymentMethods" :key="item.paymentMethodId" class="finance-chip">{{ item.paymentMethodName }}</span></div>
-      </section>
+
       <section class="finance-panel">
-        <div class="finance-panel-heading"><div><h2>All Transactions</h2><p>{{ filteredTransactions.length }} records</p></div><button class="finance-text-button" type="button" @click="loadModule">↻ Refresh</button></div>
+        <div class="finance-panel-heading finance-transactions-heading"><div><h2>All Transactions</h2><p>{{ filteredTransactions.length }} records</p></div><div class="finance-transaction-actions"><div class="finance-filter-tabs"><button type="button" :class="{ active: filterType === 'Income' }" @click="filterType = 'Income'">Income</button><button type="button" :class="{ active: filterType === 'Expense' }" @click="filterType = 'Expense'">Expense</button><button type="button" :class="{ active: filterType === 'All' }" @click="filterType = 'All'">All</button></div><button class="finance-primary-button" type="button" @click="openCreate">＋ Add Transaction</button></div></div>
         <div v-if="filteredTransactions.length" class="finance-table-wrap"><table class="finance-table"><thead><tr><th>DESCRIPTION</th><th>TYPE</th><th>CATEGORY</th><th>DATE & TIME</th><th>PAYMENT METHOD</th><th class="finance-align-right">AMOUNT</th></tr></thead><tbody><tr v-for="item in filteredTransactions" :key="item.transactionId"><td><b>{{ item.description || 'Untitled transaction' }}</b><small>{{ item.transactionId }}</small></td><td><span class="finance-pill" :class="item.transactionType === 'Income' ? 'pill-income' : 'pill-expense'">{{ item.transactionType }}</span></td><td>{{ categoryName(item.categoryId) }}</td><td>{{ dateLabel(item.transactionDate) }}<small>{{ item.transactionTime?.slice(0,5) }}</small></td><td>{{ paymentName(item.paymentMethodId) }}</td><td class="finance-align-right" :class="item.transactionType === 'Income' ? 'finance-positive' : ''"><b>{{ item.transactionType === 'Income' ? '+' : '−' }} {{ money(item.amount) }}</b></td></tr></tbody></table></div>
-        <div v-else class="finance-empty"><span>↗</span><b>No transactions yet</b><p>Your income and expenses will appear here after you add your first transaction.</p><button class="finance-primary-button" type="button" @click="showForm = true">Add your first transaction</button></div>
+        <div v-else class="finance-empty"><span>↗</span><b>No {{ filterType === 'All' ? '' : filterType.toLowerCase() + ' ' }}transactions found</b><p>{{ search || categoryFilter !== 'All' || paymentFilter !== 'All' ? 'Try changing your search or filters.' : 'Your records will appear here after you add a transaction.' }}</p><button v-if="filterType === 'Income' && !transactions.length" class="finance-primary-button" type="button" @click="openCreate">Add your first transaction</button></div>
       </section>
+
+      <div class="finance-reference-grid">
+        <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Categories</h2><p>{{ categories.length }} categories configured</p></div><button class="finance-secondary-button" type="button" @click="showCategoryForm = !showCategoryForm">＋ Add Category</button></div>
+          <form v-if="showCategoryForm" class="finance-quick-form" @submit.prevent="submitCategory"><input v-model.trim="categoryDraft.categoryName" maxlength="30" placeholder="Category name" required /><select v-model="categoryDraft.categoryType"><option>Expense</option><option>Income</option></select><button class="finance-primary-button" :disabled="saving">Add</button></form>
+          <div v-if="categories.length" class="finance-chip-list"><span v-for="item in categories" :key="item.categoryId" class="finance-chip">{{ item.categoryName }} · {{ item.categoryType }}</span></div><div v-else class="finance-reference-empty">No categories yet. Add a category to classify transactions.</div>
+        </section>
+        <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Payment Methods</h2><p>{{ paymentMethods.length }} payment methods configured</p></div><button class="finance-secondary-button" type="button" @click="showPaymentForm = !showPaymentForm">＋ Add Method</button></div>
+          <form v-if="showPaymentForm" class="finance-quick-form" @submit.prevent="submitPaymentMethod"><input v-model.trim="paymentDraft.paymentMethodName" maxlength="30" placeholder="e.g. Cash, TNG, Shopee" required /><button class="finance-primary-button" :disabled="saving">Add</button></form>
+          <div v-if="paymentMethods.length" class="finance-chip-list"><span v-for="item in paymentMethods" :key="item.paymentMethodId" class="finance-chip">{{ item.paymentMethodName }}</span></div><div v-else class="finance-reference-empty">No payment methods yet. Add one to record how you paid.</div>
+        </section>
+      </div>
     </template>
 
     <template v-else-if="pageKey === 'budgets'">
