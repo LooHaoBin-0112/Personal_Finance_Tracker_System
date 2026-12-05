@@ -499,3 +499,83 @@
 .finance-transaction-modal { width: min(100%, 680px); max-height: min(90vh, 760px); overflow-y: auto; border-color: #dfe4fa; box-shadow: 0 24px 70px #0f172a30; }
 .finance-transaction-modal .finance-form-grid { padding-bottom: 2px; }
 @media (max-width: 600px) { .finance-form-backdrop { padding: 10px; } .finance-transaction-modal { max-height: 94vh; padding: 16px; } }
+
+
+/* Profile page */
+.profile-page { display: grid; gap: 20px; }
+.profile-heading { margin-bottom: 0; }
+.profile-card,
+.settings-card {
+  padding: 23px 25px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 13px;
+  box-shadow: 0 2px 8px #0f172a08;
+}
+.profile-card-heading { margin-bottom: 22px; }
+.profile-card-heading h2 { margin: 0; color: #1e293b; font-size: 16px; font-weight: 700; }
+.profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 19px 22px; }
+.profile-field { display: grid; min-width: 0; gap: 7px; }
+.profile-field-wide { grid-column: 1 / -1; }
+.profile-field label { color: #334155; font-size: 12px; font-weight: 650; }
+.profile-field input,
+.profile-field select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  color: #1e293b;
+  background: #fff;
+  border: 1px solid #dbe2ea;
+  border-radius: 8px;
+  outline: none;
+  font-size: 12px;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.profile-field input:focus,
+.profile-field select:focus { border-color: #818cf8; box-shadow: 0 0 0 3px #6366f11a; }
+.profile-field input:disabled { color: #64748b; background: #f1f5f9; border-color: #e2e8f0; cursor: not-allowed; }
+.profile-field input::placeholder { color: #a0aaba; }
+.profile-phone-hint { color: #64748b; font-size: 11px; line-height: 1.5; }
+.profile-phone-locked-hint { color: #64748b; }
+.profile-state-message { padding: 20px 0; color: #64748b; font-size: 13px; }
+.profile-alert { grid-column: 1 / -1; padding: 11px 13px; border-radius: 8px; font-size: 12px; }
+.profile-alert-error { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; }
+.profile-form-footer { display: flex; grid-column: 1 / -1; align-items: center; gap: 12px; padding-top: 5px; }
+.profile-save-message { margin: 0 auto 0 0; color: #15803d; font-size: 12px; }
+.profile-save-button,
+.profile-cancel-button,
+.confirmation-reset-button {
+  display: inline-flex; min-height: 37px; align-items: center; justify-content: center;
+  padding: 0 15px; border-radius: 8px; font-size: 12px; font-weight: 650;
+}
+.profile-save-button { color: #fff; background: #4f46e5; border: 1px solid #4f46e5; }
+.profile-save-button:hover { background: #4338ca; }
+.profile-save-button:disabled { opacity: .5; cursor: not-allowed; }
+.profile-cancel-button { color: #475569; background: #fff; border: 1px solid #dbe2ea; }
+.profile-cancel-button:hover { background: #f8fafc; }
+.profile-cancel-button:disabled { opacity: .45; cursor: not-allowed; }
+.profile-reset-button { margin-right: auto; }
+.confirmation-backdrop {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  padding: 20px; background: #0f172a66; backdrop-filter: blur(2px);
+}
+.confirmation-dialog {
+  width: min(100%, 410px); padding: 25px; background: #fff;
+  border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 22px 65px #0f172a30;
+}
+.confirmation-icon {
+  display: grid; width: 34px; height: 34px; place-items: center; margin-bottom: 15px;
+  color: #b45309; background: #fef3c7; border-radius: 50%; font-size: 16px; font-weight: 750;
+}
+.confirmation-dialog h2 { margin: 0 0 9px; color: #1e293b; font-size: 16px; font-weight: 700; }
+.confirmation-dialog p { margin: 0; color: #64748b; font-size: 12px; line-height: 1.65; }
+.confirmation-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; }
+.confirmation-reset-button { color: #fff; background: #4f46e5; border: 1px solid #4f46e5; }
+.confirmation-reset-button:hover { background: #4338ca; }
+@media (max-width: 640px) {
+  .profile-card, .settings-card { padding: 18px; }
+  .profile-form { grid-template-columns: minmax(0, 1fr); }
+  .profile-field-wide { grid-column: auto; }
+  .profile-form-footer { flex-wrap: wrap; }
+  .profile-save-message { width: 100%; order: -1; }
+}
