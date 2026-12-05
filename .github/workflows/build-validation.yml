@@ -97,7 +97,7 @@ jobs:
           PGPASSWORD: easyfin_test_password
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U easyfin -d easyfin_test -f Backend/Data/DatabaseSchema.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U easyfin -d easyfin_test -c "INSERT INTO \"User\" (\"User_ID\", \"Email\", \"Password\", \"First_Name\", \"Last_Name\") VALUES ('CUS0001', 'ci-test@easyfin.local', 'test-only-placeholder', 'CI', 'Tester');"
+          psql -v ON_ERROR_STOP=1 -h localhost -U easyfin -d easyfin_test -c "INSERT INTO \"User\" (\"User_ID\", \"Email\", \"Password\", \"First_Name\", \"Last_Name\") VALUES ('CUS0001', 'ci-test@easyfin.local', 'test-pass', 'CI', 'Tester');"
       - name: Start API and test all five modules
         env:
           ASPNETCORE_URLS: http://127.0.0.1:5012
