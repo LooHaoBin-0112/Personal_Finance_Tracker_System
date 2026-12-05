@@ -79,11 +79,9 @@ function confirmReset() {
         </div>
 
         <div class="profile-form-footer">
+          <button class="profile-cancel-button profile-reset-button" type="button" @click="showResetConfirmation = true">Reset</button>
           <p v-if="saveMessage" class="profile-save-message" role="status">{{ saveMessage }}</p>
-          <div class="profile-actions">
-            <button class="profile-cancel-button" type="button" @click="showResetConfirmation = true">Reset</button>
-            <button class="profile-save-button" type="submit">Save Changes</button>
-          </div>
+          <button class="profile-save-button" type="submit">Save Changes</button>
         </div>
       </form>
     </section>
