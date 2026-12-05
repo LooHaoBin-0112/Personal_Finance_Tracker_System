@@ -7,7 +7,7 @@ const initialProfile = {
   email: 'alex.carter@email.com',
   birthday: '',
   gender: '',
-  address: '',
+  phoneNumber: '',
 }
 
 const profile = reactive({ ...initialProfile })
@@ -36,27 +36,24 @@ function confirmReset() {
 
     <section class="profile-card">
       <div class="profile-card-heading">
-        <div>
-          <h2>Personal Information</h2>
-          <p>Update the personal details associated with your account.</p>
-        </div>
+        <h2>Personal Information</h2>
       </div>
 
       <form class="profile-form" @submit.prevent="saveProfile">
         <div class="profile-field">
           <label for="first-name">First Name <span class="required-mark">*</span></label>
-          <input id="first-name" v-model.trim="profile.firstName" type="text" maxlength="50" autocomplete="given-name" required>
+          <input id="first-name" v-model.trim="profile.firstName" type="text" maxlength="50" autocomplete="given-name" placeholder="Enter your first name (e.g., Alex)" required>
         </div>
 
         <div class="profile-field">
           <label for="last-name">Last Name <span class="required-mark">*</span></label>
-          <input id="last-name" v-model.trim="profile.lastName" type="text" maxlength="50" autocomplete="family-name" required>
+          <input id="last-name" v-model.trim="profile.lastName" type="text" maxlength="50" autocomplete="family-name" placeholder="Enter your last name (e.g., Carter)" required>
         </div>
 
         <div class="profile-field profile-field-wide">
           <label for="email-address">Email Address <span class="required-mark">*</span></label>
-          <input id="email-address" :value="profile.email" type="email" autocomplete="email" readonly required>
-          <small>Your registered sign-in email cannot be changed.</small>
+          <input id="email-address" class="profile-email-locked" :value="profile.email" type="email" autocomplete="email" readonly tabindex="-1" aria-readonly="true" required>
+          <small class="profile-email-hint">Your registered sign-in email cannot be changed.</small>
         </div>
 
         <div class="profile-field">
@@ -74,8 +71,8 @@ function confirmReset() {
         </div>
 
         <div class="profile-field profile-field-wide">
-          <label for="address">Address <span class="required-mark">*</span></label>
-          <input id="address" v-model.trim="profile.address" type="text" maxlength="255" autocomplete="street-address" placeholder="Enter your address" required>
+          <label for="phone-number">Phone Number <span class="required-mark">*</span></label>
+          <input id="phone-number" v-model.trim="profile.phoneNumber" type="tel" maxlength="25" autocomplete="tel" placeholder="Enter your phone number (e.g., +60 12-345 6789)" required>
         </div>
 
         <div class="profile-form-footer">
