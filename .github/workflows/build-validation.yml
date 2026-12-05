@@ -1,0 +1,42 @@
+name: EasyFin Build Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  frontend-build:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: Frontend
+        run: npm ci
+      - name: Build Vue application
+        working-directory: Frontend
+        run: npm run build
+
+  backend-build:
+    name: Backend build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Restore dependencies
+        run: dotnet restore Backend/Backend.csproj
+      - name: Build ASP.NET Core API
+        run: dotnet build Backend/Backend.csproj --configuration Release --no-restore
