@@ -52,9 +52,9 @@ function confirmReset() {
         </div>
 
         <div class="profile-field profile-field-wide">
-          <label for="email-address">Email Address <span class="required-mark">*</span></label>
+          <label for="email-address">Email Address <span class="profile-readonly-badge"><span aria-hidden="true">⌑</span> Read-only</span> <span class="required-mark">*</span></label>
           <input id="email-address" class="profile-email-locked" :value="profile.email" type="email" autocomplete="email" readonly tabindex="-1" aria-readonly="true" required>
-          <small class="profile-email-hint">Your registered sign-in email cannot be changed.</small>
+          <small class="profile-readonly-hint">Your registered sign-in email cannot be changed.</small>
         </div>
 
         <div class="profile-field">
@@ -72,16 +72,14 @@ function confirmReset() {
         </div>
 
         <div class="profile-field profile-field-wide">
-          <label for="phone-number">Phone Number <span class="required-mark">*</span></label>
-          <div class="profile-phone-row">
-            <input id="phone-number" v-model.trim="profile.phoneNumber" type="tel" maxlength="25" autocomplete="tel" placeholder="Enter your phone number (e.g., +60 12-345 6789)" required>
-            <RouterLink class="profile-change-password-link" to="/settings#change-password">Change Password</RouterLink>
-          </div>
+          <label for="phone-number">Phone Number <span class="profile-readonly-badge"><span aria-hidden="true">⌑</span> Read-only</span> <span class="required-mark">*</span></label>
+          <input id="phone-number" class="profile-email-locked" :value="profile.phoneNumber" type="tel" autocomplete="tel" readonly tabindex="-1" aria-readonly="true" required>
+          <small class="profile-readonly-hint">Your registered phone number cannot be changed.</small>
         </div>
 
         <div class="profile-field profile-field-wide">
-          <label for="address">Address</label>
-          <input id="address" v-model.trim="profile.address" type="text" maxlength="255" autocomplete="street-address" placeholder="Enter your address (optional)">
+          <label for="address">Address (Optional)</label>
+          <input id="address" v-model.trim="profile.address" type="text" maxlength="255" autocomplete="street-address" placeholder="e.g. TAR UMT Penang Branch, 77 Lorong Lembah Permai 3, 11200 Tanjung Bungah, Penang">
         </div>
 
         <div class="profile-form-footer">
