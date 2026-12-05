@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5012'
-const USER_ID = localStorage.getItem('easyfin_user_id') || 'CUS0001'
+const USER_ID = localStorage.getItem('easyfin-user-id') || 'CUS0001'
 
 const profile = reactive({
   firstName: '',
