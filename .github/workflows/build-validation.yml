@@ -97,7 +97,6 @@ jobs:
           PGPASSWORD: easyfin_test_password
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U easyfin -d easyfin_test -f Backend/Data/DatabaseSchema.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U easyfin -d easyfin_test -c "INSERT INTO \"User\" (\"User_ID\", \"Email\", \"Password\", \"First_Name\", \"Last_Name\") VALUES ('CUS0001', 'ci-test@easyfin.local', 'test-pass', 'CI', 'Tester');"
       - name: Start API and test all five modules
         env:
           ASPNETCORE_URLS: http://127.0.0.1:5012
@@ -109,32 +108,32 @@ jobs:
           trap 'kill $API_PID 2>/dev/null || true; echo "--- API startup log ---"; cat /tmp/easyfin-api.log' EXIT
           READY=false
           for attempt in $(seq 1 30); do
-            HTTP_CODE=$(curl -sS -o /tmp/easyfin-ready.json -w '%{http_code}' "http://127.0.0.1:5012/api/finance/categories?userId=CUS0001" || true)
+            HTTP_CODE=$(curl -sS -o /tmp/easyfin-ready.json -w '%{http_code}' "http://127.0.0.1:5012/api/finance/categories?userId=CUS0002" || true)
             if [ "$HTTP_CODE" = "200" ]; then READY=true; break; fi
             sleep 2
           done
           if [ "$READY" != "true" ]; then echo "API readiness failed with HTTP $HTTP_CODE"; cat /tmp/easyfin-ready.json; exit 1; fi
-          curl -fsS "http://127.0.0.1:5012/api/finance/payment-methods?userId=CUS0001" >/dev/null
+          curl -fsS "http://127.0.0.1:5012/api/finance/payment-methods?userId=CUS0002" >/dev/null
 
-          CATEGORY=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/categories -H 'Content-Type: application/json' -d '{"categoryName":"Groceries","categoryType":"Expense","userId":"CUS0001"}')
+          CATEGORY=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/categories -H 'Content-Type: application/json' -d '{"categoryName":"Groceries","categoryType":"Expense","userId":"CUS0002"}')
           CATEGORY_ID=$(echo "$CATEGORY" | jq -r '.categoryId')
-          METHOD=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/payment-methods -H 'Content-Type: application/json' -d '{"paymentMethodName":"Cash","userId":"CUS0001"}')
+          METHOD=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/payment-methods -H 'Content-Type: application/json' -d '{"paymentMethodName":"Cash","userId":"CUS0002"}')
           METHOD_ID=$(echo "$METHOD" | jq -r '.paymentMethodId')
 
-          curl -fsS -X POST http://127.0.0.1:5012/api/finance/transactions -H 'Content-Type: application/json' -d "{\"amount\":20.50,\"transactionDate\":\"2026-12-05\",\"transactionTime\":\"10:00:00\",\"transactionType\":\"Expense\",\"description\":\"CI transaction\",\"userId\":\"CUS0001\",\"categoryId\":\"$CATEGORY_ID\",\"paymentMethodId\":\"$METHOD_ID\"}" >/dev/null
-          curl -fsS -X POST http://127.0.0.1:5012/api/finance/budgets -H 'Content-Type: application/json' -d "{\"allocatedAmount\":100,\"periodType\":\"Monthly\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\",\"status\":\"Active\",\"userId\":\"CUS0001\",\"categoryId\":\"$CATEGORY_ID\"}" >/dev/null
-          GOAL=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/savings-goals -H 'Content-Type: application/json' -d '{"goalName":"Emergency fund","targetAmount":100,"userId":"CUS0001"}')
+          curl -fsS -X POST http://127.0.0.1:5012/api/finance/transactions -H 'Content-Type: application/json' -d "{\"amount\":20.50,\"transactionDate\":\"2026-12-05\",\"transactionTime\":\"10:00:00\",\"transactionType\":\"Expense\",\"description\":\"CI transaction\",\"userId\":\"CUS0002\",\"categoryId\":\"$CATEGORY_ID\",\"paymentMethodId\":\"$METHOD_ID\"}" >/dev/null
+          curl -fsS -X POST http://127.0.0.1:5012/api/finance/budgets -H 'Content-Type: application/json' -d "{\"allocatedAmount\":100,\"periodType\":\"Monthly\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\",\"status\":\"Active\",\"userId\":\"CUS0002\",\"categoryId\":\"$CATEGORY_ID\"}" >/dev/null
+          GOAL=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/savings-goals -H 'Content-Type: application/json' -d '{"goalName":"Emergency fund","targetAmount":100,"userId":"CUS0002"}')
           GOAL_ID=$(echo "$GOAL" | jq -r '.goalId')
-          curl -fsS -X POST http://127.0.0.1:5012/api/finance/savings-contributions -H 'Content-Type: application/json' -d "{\"amount\":25,\"contributionDate\":\"2026-12-05\",\"goalId\":\"$GOAL_ID\",\"userId\":\"CUS0001\"}" >/dev/null
-          SCHEDULE=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/recurring-schedules -H 'Content-Type: application/json' -d "{\"scheduleTitle\":\"Monthly bill\",\"scheduleType\":\"Expense\",\"amount\":10,\"frequency\":\"Monthly\",\"nextDueDate\":\"2026-12-06\",\"userId\":\"CUS0001\",\"categoryId\":\"$CATEGORY_ID\"}")
+          curl -fsS -X POST http://127.0.0.1:5012/api/finance/savings-contributions -H 'Content-Type: application/json' -d "{\"amount\":25,\"contributionDate\":\"2026-12-05\",\"goalId\":\"$GOAL_ID\",\"userId\":\"CUS0002\"}" >/dev/null
+          SCHEDULE=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/recurring-schedules -H 'Content-Type: application/json' -d "{\"scheduleTitle\":\"Monthly bill\",\"scheduleType\":\"Expense\",\"amount\":10,\"frequency\":\"Monthly\",\"nextDueDate\":\"2026-12-06\",\"userId\":\"CUS0002\",\"categoryId\":\"$CATEGORY_ID\"}")
           OCCURRENCE_ID=$(echo "$SCHEDULE" | jq -r '.firstOccurrence.occurrenceId')
-          curl -fsS -X POST "http://127.0.0.1:5012/api/finance/recurring-occurrences/$OCCURRENCE_ID/complete?userId=CUS0001" -H 'Content-Type: application/json' -d "{\"paymentMethodId\":\"$METHOD_ID\",\"description\":\"CI recurring completion\"}" >/dev/null
-          DEBT=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/debts -H 'Content-Type: application/json' -d '{"debtType":"Borrowed","personName":"CI Person","principalAmount":50,"debtDate":"2026-12-05","userId":"CUS0001"}')
+          curl -fsS -X POST "http://127.0.0.1:5012/api/finance/recurring-occurrences/$OCCURRENCE_ID/complete?userId=CUS0002" -H 'Content-Type: application/json' -d "{\"paymentMethodId\":\"$METHOD_ID\",\"description\":\"CI recurring completion\"}" >/dev/null
+          DEBT=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/debts -H 'Content-Type: application/json' -d '{"debtType":"Borrowed","personName":"CI Person","principalAmount":50,"debtDate":"2026-12-05","userId":"CUS0002"}')
           DEBT_ID=$(echo "$DEBT" | jq -r '.debtId')
-          curl -fsS -X POST http://127.0.0.1:5012/api/finance/debt-repayments -H 'Content-Type: application/json' -d "{\"amount\":10,\"repaymentDate\":\"2026-12-05\",\"debtId\":\"$DEBT_ID\",\"userId\":\"CUS0001\"}" >/dev/null
+          curl -fsS -X POST http://127.0.0.1:5012/api/finance/debt-repayments -H 'Content-Type: application/json' -d "{\"amount\":10,\"repaymentDate\":\"2026-12-05\",\"debtId\":\"$DEBT_ID\",\"userId\":\"CUS0002\"}" >/dev/null
 
-          curl -fsS "http://127.0.0.1:5012/api/finance/transactions?userId=CUS0001" | jq -e 'length >= 2' >/dev/null
-          curl -fsS "http://127.0.0.1:5012/api/finance/budgets?userId=CUS0001" | jq -e 'length == 1' >/dev/null
-          curl -fsS "http://127.0.0.1:5012/api/finance/savings-goals?userId=CUS0001" | jq -e '.[0].savedAmount == 25' >/dev/null
-          curl -fsS "http://127.0.0.1:5012/api/finance/recurring-occurrences?userId=CUS0001" | jq -e 'any(.status == "Completed")' >/dev/null
-          curl -fsS "http://127.0.0.1:5012/api/finance/debts?userId=CUS0001" | jq -e '.[0].outstandingAmount == 40' >/dev/null
+          curl -fsS "http://127.0.0.1:5012/api/finance/transactions?userId=CUS0002" | jq -e 'length >= 2' >/dev/null
+          curl -fsS "http://127.0.0.1:5012/api/finance/budgets?userId=CUS0002" | jq -e 'length == 1' >/dev/null
+          curl -fsS "http://127.0.0.1:5012/api/finance/savings-goals?userId=CUS0002" | jq -e '.[0].savedAmount == 25' >/dev/null
+          curl -fsS "http://127.0.0.1:5012/api/finance/recurring-occurrences?userId=CUS0002" | jq -e 'any(.status == "Completed")' >/dev/null
+          curl -fsS "http://127.0.0.1:5012/api/finance/debts?userId=CUS0002" | jq -e '.[0].outstandingAmount == 40' >/dev/null
