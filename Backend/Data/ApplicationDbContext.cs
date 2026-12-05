@@ -37,6 +37,12 @@ public class ApplicationDbContext : DbContext
             e.Property(x => x.PhoneNumber).HasColumnName("Phone_Number").HasMaxLength(20);
             e.Property(x => x.Address).HasColumnName("Address").HasMaxLength(255);
             e.Property(x => x.PhoneUpdatedAt).HasColumnName("Phone_Updated_At").HasColumnType("timestamp with time zone");
+            e.Property(x => x.SecurityQuestion1).HasColumnName("Security_Question_1").HasMaxLength(40);
+            e.Property(x => x.SecurityAnswerHash1).HasColumnName("Security_Answer_Hash_1").HasMaxLength(64);
+            e.Property(x => x.SecurityQuestion2).HasColumnName("Security_Question_2").HasMaxLength(40);
+            e.Property(x => x.SecurityAnswerHash2).HasColumnName("Security_Answer_Hash_2").HasMaxLength(64);
+            e.Property(x => x.SecurityQuestion3).HasColumnName("Security_Question_3").HasMaxLength(40);
+            e.Property(x => x.SecurityAnswerHash3).HasColumnName("Security_Answer_Hash_3").HasMaxLength(64);
             e.Property(x => x.FailedLoginAttempts).HasColumnName("Failed_Login_Attempts").HasDefaultValue(0);
             e.Property(x => x.LockoutUntilDate).HasColumnName("Lockout_Until_Date");
             e.Property(x => x.LockoutUntilTime).HasColumnName("Lockout_Until_Time");
