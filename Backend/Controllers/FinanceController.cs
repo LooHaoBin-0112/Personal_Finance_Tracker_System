@@ -51,7 +51,18 @@ public class FinanceController : ControllerBase
         });
     }
 
-    // Update profile details. A changed phone number can only be saved once every 30 days.
+    private static string? NormalizeMalaysianPhoneNumber(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+
+        var digits = System.Text.RegularExpressions.Regex.Replace(value, @"\\D", "");
+        if (digits.StartsWith("60", StringComparison.Ordinal)) digits = digits[2..];
+        if (digits.StartsWith("0", StringComparison.Ordinal)) digits = digits[1..];
+        return "+60" + digits;
+    }
+
+    // Update profile details. A changed Malaysian phone number must contain 9-10 digits after +60.
+    // The server enforces the same validation even if a request bypasses the frontend.
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile([FromQuery] string userId, [FromBody] UpdateProfileRequest request)
     {
@@ -74,13 +85,14 @@ public class FinanceController : ControllerBase
             return BadRequest("Please select a valid gender.");
         if (request.DateOfBirth.HasValue && request.DateOfBirth.Value > DateOnly.FromDateTime(DateTime.UtcNow))
             return BadRequest("Date of birth cannot be in the future.");
-        if (phoneNumber?.Length > 20)
-            return BadRequest("Phone number cannot exceed 20 characters.");
+        if (phoneNumber is not null && !System.Text.RegularExpressions.Regex.IsMatch(phoneNumber, @"^\\+60[0-9]{9,10}$"))
+            return BadRequest("Enter a Malaysian phone number with 9 to 10 digits after +60. Letters and symbols are not allowed.");
 
         var emailAlreadyUsed = await _db.Users.AnyAsync(x => x.UserId != id && x.Email.ToLower() == email.ToLower());
         if (emailAlreadyUsed) return Conflict("This email address is already registered.");
 
-        var phoneHasChanged = !string.Equals(user.PhoneNumber ?? "", phoneNumber ?? "", StringComparison.Ordinal);
+        var currentPhoneNumber = NormalizeMalaysianPhoneNumber(user.PhoneNumber);
+        var phoneHasChanged = !string.Equals(currentPhoneNumber ?? "", phoneNumber ?? "", StringComparison.Ordinal);
         var nextPhoneChangeAt = user.PhoneUpdatedAt?.AddDays(30);
         if (phoneHasChanged && nextPhoneChangeAt.HasValue && DateTimeOffset.UtcNow < nextPhoneChangeAt.Value)
             return Conflict($"Phone number can only be changed once every 30 days. You can change it again on {nextPhoneChangeAt.Value:dd MMM yyyy}.");
