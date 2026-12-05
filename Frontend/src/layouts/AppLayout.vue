@@ -6,7 +6,6 @@ const route = useRoute()
 const router = useRouter()
 
 const showAmounts = ref(true)
-const accountOpen = ref(false)
 
 const navigationItems = [
   { label: 'Dashboard', path: '/', icon: '▦' },
@@ -49,26 +48,16 @@ function addTransaction() {
       </nav>
 
       <div class="account-area">
-        <div v-if="accountOpen" class="account-popover">
-          <button type="button" @click="accountOpen = false">Edit Profile</button>
-          <button type="button" @click="accountOpen = false">Log Out</button>
-        </div>
-
         <button
           class="account-button"
-          :class="{ 'account-button-active': accountOpen }"
           type="button"
-          :aria-expanded="accountOpen"
-          @click="accountOpen = !accountOpen"
+          :class="{ 'account-button-active': route.path === '/profile' }"
+          @click="router.push('/profile')"
         >
-          <span class="avatar-ring">
-            <span class="avatar">AC</span>
-          </span>
           <span class="account-info">
             <b>Alex Carter</b>
             <small>alex.carter@email.com</small>
           </span>
-          <span class="account-chevron" aria-hidden="true">⌄</span>
         </button>
       </div>
     </aside>
