@@ -62,7 +62,7 @@
 .profile-heading,
 .settings-heading,
 .module-heading { margin-bottom: 16px; }
-.profile-card,
+  .profile-card,
 .settings-card {
   width: min(100%, 720px);
   padding: 32px;
@@ -72,27 +72,25 @@
   border-radius: 16px;
   box-shadow: 0 5px 18px #0f172a08;
 }
+.profile-card {
+  width: min(100%, 920px);
+  margin: 0;
+}
 .profile-card-heading {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 15px;
-  padding-bottom: 18px;
-  margin-bottom: 20px;
+  padding-bottom: 14px;
+  margin-bottom: 10px;
   border-bottom: 1px solid #e2e8f0;
 }
 .profile-card-heading h2 {
-  margin: 0 0 4px;
+  margin: 0;
   color: #1e293b;
   font-size: 18px;
   font-weight: 650;
 }
-.profile-card-heading p {
-  margin: 0;
-  color: #64748b;
-  font-size: 13px;
-  line-height: 1.5;
-}
+
 .profile-form,
 .settings-form {
   display: grid;
@@ -127,11 +125,26 @@
   border-color: #6366f1;
   box-shadow: 0 0 0 3px #4f46e51a;
 }
+.profile-field select {
+  padding-right: 38px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
 .profile-field input[readonly] {
   color: #64748b;
   background: #f1f5f9;
   border-color: #e2e8f0;
   cursor: not-allowed;
+}
+.profile-field input.profile-email-locked {
+  user-select: none;
+  pointer-events: none;
+}
+.profile-field small.profile-email-hint {
+  margin-top: -3px;
+  color: #dc2626;
 }
 .profile-field input::placeholder { color: #94a3b8; }
 .profile-field small {
