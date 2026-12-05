@@ -1,16 +1,394 @@
 <script setup>
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+const props = defineProps({ showAmounts: { type: Boolean, default: true } })
 const route = useRoute()
-const title = computed(() => route.meta.title || 'Workspace')
+const router = useRouter()
+const userId = localStorage.getItem('easyfin-user-id') || 'CUS0001'
+const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5012').replace(/\/$/, '')
+const pageKey = computed(() => ({
+  '/transactions': 'transactions',
+  '/budget': 'budgets',
+  '/savings': 'savings',
+  '/recurring': 'recurring',
+  '/debt': 'debts',
+}[route.path] || 'transactions'))
+const pageTitle = computed(() => route.meta.title || 'Transactions')
+const pageDescription = computed(() => route.meta.description || '')
+
+const loading = ref(false)
+const saving = ref(false)
+const errorMessage = ref('')
+const successMessage = ref('')
+const showForm = ref(false)
+const search = ref('')
+const filterType = ref('All')
+const transactions = ref([])
+const categories = ref([])
+const paymentMethods = ref([])
+const budgets = ref([])
+const goals = ref([])
+const contributions = ref([])
+const schedules = ref([])
+const occurrences = ref([])
+const debts = ref([])
+const repayments = ref([])
+const selectedGoalId = ref('')
+const selectedDebtId = ref('')
+const showCategoryForm = ref(false)
+const showPaymentForm = ref(false)
+const categoryDraft = reactive({ categoryName: '', categoryType: 'Expense' })
+const paymentDraft = reactive({ paymentMethodName: '' })
+
+const today = new Date().toISOString().slice(0, 10)
+const nowTime = new Date().toTimeString().slice(0, 5)
+const transactionDraft = reactive({ amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
+const budgetDraft = reactive({ allocatedAmount: '', periodType: 'Monthly', startDate: today.slice(0, 8) + '01', endDate: today, categoryId: '' })
+const goalDraft = reactive({ goalName: '', targetAmount: '', targetDate: '', description: '' })
+const contributionDraft = reactive({ amount: '', contributionDate: today, description: '' })
+const scheduleDraft = reactive({ scheduleTitle: '', scheduleType: 'Expense', amount: '', frequency: 'Monthly', nextDueDate: today, descriptionSchedule: '', categoryId: '' })
+const completeDraft = reactive({ paymentMethodId: '', description: '' })
+const debtDraft = reactive({ debtType: 'Borrowed', personName: '', principalAmount: '', debtDate: today, dueDate: '', repaymentDurationMonths: '', description: '' })
+const repaymentDraft = reactive({ amount: '', repaymentDate: today, description: '' })
+
+const activeCategories = computed(() => categories.value.filter(x => x.status === 'Active' && x.categoryType === transactionDraft.transactionType))
+const activePaymentMethods = computed(() => paymentMethods.value.filter(x => x.status === 'Active'))
+const expenseCategories = computed(() => categories.value.filter(x => x.status === 'Active' && x.categoryType === 'Expense'))
+const filteredTransactions = computed(() => transactions.value.filter(x => {
+  const matchesType = filterType.value === 'All' || x.transactionType === filterType.value
+  const text = [x.description, categoryName(x.categoryId), paymentName(x.paymentMethodId)].join(' ').toLowerCase()
+  return matchesType && text.includes(search.value.toLowerCase())
+}))
+const totalIncome = computed(() => transactions.value.filter(x => x.transactionType === 'Income').reduce((s, x) => s + Number(x.amount), 0))
+const totalExpense = computed(() => transactions.value.filter(x => x.transactionType === 'Expense').reduce((s, x) => s + Number(x.amount), 0))
+const selectedGoal = computed(() => goals.value.find(x => x.goalId === selectedGoalId.value))
+const selectedDebt = computed(() => debts.value.find(x => x.debt?.debtId === selectedDebtId.value))
+const selectedDebtRepayments = computed(() => repayments.value.filter(x => x.debtId === selectedDebtId.value))
+const selectedGoalContributions = computed(() => contributions.value.filter(x => x.goalId === selectedGoalId.value))
+
+function categoryName(id) { return categories.value.find(x => x.categoryId === id)?.categoryName || 'Category' }
+function paymentName(id) { return paymentMethods.value.find(x => x.paymentMethodId === id)?.paymentMethodName || 'Payment method' }
+function money(value) {
+  return props.showAmounts ? Number(value || 0).toLocaleString('en-MY', { style: 'currency', currency: 'MYR' }) : '••••••'
+}
+function dateLabel(value) {
+  if (!value) return '—'
+  return new Date(value + 'T00:00:00').toLocaleDateString('en-MY', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+function percentage(value, target) { return target > 0 ? Math.min(100, Math.round((Number(value) / Number(target)) * 100)) : 0 }
+
+async function api(path, options = {}) {
+  const response = await fetch(apiBase + path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+  })
+  const body = await response.text()
+  let data
+  try { data = body ? JSON.parse(body) : null } catch { data = body }
+  if (!response.ok) throw new Error(typeof data === 'string' ? data : data?.title || data?.detail || data?.message || 'The request could not be completed.')
+  return data
+}
+function query(path) { return path + '?userId=' + encodeURIComponent(userId) }
+function resetMessages() { errorMessage.value = ''; successMessage.value = '' }
+function fail(error) {
+  errorMessage.value = error?.message || 'Unable to connect to EasyFin API.'
+  successMessage.value = ''
+}
+async function loadShared() {
+  const [cats, methods] = await Promise.all([
+    api(query('/api/finance/categories')),
+    api(query('/api/finance/payment-methods')),
+  ])
+  categories.value = cats
+  paymentMethods.value = methods
+}
+async function loadModule() {
+  loading.value = true
+  resetMessages()
+  try {
+    if (pageKey.value === 'transactions') {
+      const [rows] = await Promise.all([api(query('/api/finance/transactions')), loadShared()])
+      transactions.value = rows
+    } else if (pageKey.value === 'budgets') {
+      const [rows, txs] = await Promise.all([api(query('/api/finance/budgets')), api(query('/api/finance/transactions')), loadShared()])
+      budgets.value = rows
+      transactions.value = txs
+    } else if (pageKey.value === 'savings') {
+      goals.value = await api(query('/api/finance/savings-goals'))
+      if (goals.value.length && !selectedGoalId.value) selectedGoalId.value = goals.value[0].goalId
+      if (selectedGoalId.value) await loadContributions()
+    } else if (pageKey.value === 'recurring') {
+      const [s, o] = await Promise.all([api(query('/api/finance/recurring-schedules')), api(query('/api/finance/recurring-occurrences')), loadShared()])
+      schedules.value = s
+      occurrences.value = o
+    } else if (pageKey.value === 'debts') {
+      debts.value = await api(query('/api/finance/debts'))
+      if (selectedDebtId.value) await loadRepayments()
+    }
+  } catch (error) { fail(error) }
+  finally { loading.value = false }
+}
+async function loadContributions() {
+  if (!selectedGoalId.value) { contributions.value = []; return }
+  contributions.value = await api(query('/api/finance/savings-goals/' + encodeURIComponent(selectedGoalId.value) + '/contributions'))
+}
+async function loadRepayments() {
+  if (!selectedDebtId.value) { repayments.value = []; return }
+  repayments.value = await api(query('/api/finance/debts/' + encodeURIComponent(selectedDebtId.value) + '/repayments'))
+}
+watch(pageKey, () => {
+  showForm.value = false
+  search.value = ''
+  loadModule()
+})
+watch(() => route.query.action, action => {
+  if (action === 'new' && pageKey.value === 'transactions') showForm.value = true
+}, { immediate: true })
+watch(() => transactionDraft.transactionType, () => {
+  transactionDraft.categoryId = ''
+})
+watch(selectedGoalId, async () => {
+  if (pageKey.value === 'savings' && selectedGoalId.value) {
+    try { await loadContributions() } catch (error) { fail(error) }
+  }
+})
+watch(selectedDebtId, async () => {
+  if (pageKey.value === 'debts' && selectedDebtId.value) {
+    try { await loadRepayments() } catch (error) { fail(error) }
+  }
+})
+onMounted(loadModule)
+
+async function submitTransaction() {
+  resetMessages()
+  if (!transactionDraft.categoryId || !transactionDraft.paymentMethodId) { errorMessage.value = 'Please choose a category and payment method.'; return }
+  saving.value = true
+  try {
+    await api('/api/finance/transactions', { method: 'POST', body: JSON.stringify({ ...transactionDraft, amount: Number(transactionDraft.amount), userId }) })
+    successMessage.value = 'Transaction added successfully.'
+    Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
+    showForm.value = false
+    await loadModule()
+    router.replace({ path: '/transactions' })
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+async function submitCategory() {
+  resetMessages()
+  saving.value = true
+  try {
+    await api('/api/finance/categories', { method: 'POST', body: JSON.stringify({ ...categoryDraft, userId }) })
+    Object.assign(categoryDraft, { categoryName: '', categoryType: 'Expense' })
+    showCategoryForm.value = false
+    await loadShared()
+    successMessage.value = 'Category created.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+async function submitPaymentMethod() {
+  resetMessages()
+  saving.value = true
+  try {
+    await api('/api/finance/payment-methods', { method: 'POST', body: JSON.stringify({ ...paymentDraft, userId }) })
+    paymentDraft.paymentMethodName = ''
+    showPaymentForm.value = false
+    await loadShared()
+    successMessage.value = 'Payment method created.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+async function submitBudget() {
+  resetMessages()
+  saving.value = true
+  try {
+    await api('/api/finance/budgets', { method: 'POST', body: JSON.stringify({ ...budgetDraft, allocatedAmount: Number(budgetDraft.allocatedAmount), status: 'Active', userId }) })
+    Object.assign(budgetDraft, { allocatedAmount: '', periodType: 'Monthly', startDate: today.slice(0, 8) + '01', endDate: today, categoryId: '' })
+    showForm.value = false
+    await loadModule()
+    successMessage.value = 'Budget created.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+async function submitGoal() {
+  resetMessages()
+  saving.value = true
+  try {
+    await api('/api/finance/savings-goals', { method: 'POST', body: JSON.stringify({ ...goalDraft, targetAmount: Number(goalDraft.targetAmount), targetDate: goalDraft.targetDate || null, userId }) })
+    Object.assign(goalDraft, { goalName: '', targetAmount: '', targetDate: '', description: '' })
+    showForm.value = false
+    await loadModule()
+    successMessage.value = 'Savings goal created.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+async function submitContribution() {
+  resetMessages()
+  saving.value = true
+  try {
+    await api('/api/finance/savings-contributions', { method: 'POST', body: JSON.stringify({ ...contributionDraft, amount: Number(contributionDraft.amount), goalId: selectedGoalId.value, userId }) })
+    Object.assign(contributionDraft, { amount: '', contributionDate: today, description: '' })
+    await loadModule()
+    successMessage.value = 'Contribution added.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+async function submitSchedule() {
+  resetMessages()
+  saving.value = true
+  try {
+    await api('/api/finance/recurring-schedules', { method: 'POST', body: JSON.stringify({ ...scheduleDraft, amount: Number(scheduleDraft.amount), userId }) })
+    Object.assign(scheduleDraft, { scheduleTitle: '', scheduleType: 'Expense', amount: '', frequency: 'Monthly', nextDueDate: today, descriptionSchedule: '', categoryId: '' })
+    showForm.value = false
+    await loadModule()
+    successMessage.value = 'Recurring schedule created.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+async function completeOccurrence(item) {
+  resetMessages()
+  if (!completeDraft.paymentMethodId) { errorMessage.value = 'Choose a payment method before completing this occurrence.'; return }
+  saving.value = true
+  try {
+    await api(query('/api/finance/recurring-occurrences/' + encodeURIComponent(item.occurrenceId) + '/complete'), {
+      method: 'POST', body: JSON.stringify({ ...completeDraft }),
+    })
+    completeDraft.paymentMethodId = ''
+    completeDraft.description = ''
+    await loadModule()
+    successMessage.value = 'Occurrence completed and transaction recorded.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+async function submitDebt() {
+  resetMessages()
+  saving.value = true
+  try {
+    await api('/api/finance/debts', { method: 'POST', body: JSON.stringify({ ...debtDraft, principalAmount: Number(debtDraft.principalAmount), repaymentDurationMonths: debtDraft.repaymentDurationMonths ? Number(debtDraft.repaymentDurationMonths) : null, dueDate: debtDraft.dueDate || null, userId }) })
+    Object.assign(debtDraft, { debtType: 'Borrowed', personName: '', principalAmount: '', debtDate: today, dueDate: '', repaymentDurationMonths: '', description: '' })
+    showForm.value = false
+    await loadModule()
+    successMessage.value = 'Borrow & Lend record created.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+async function submitRepayment() {
+  resetMessages()
+  saving.value = true
+  try {
+    await api('/api/finance/debt-repayments', { method: 'POST', body: JSON.stringify({ ...repaymentDraft, amount: Number(repaymentDraft.amount), debtId: selectedDebtId.value, userId }) })
+    Object.assign(repaymentDraft, { amount: '', repaymentDate: today, description: '' })
+    await loadModule()
+    await loadRepayments()
+    successMessage.value = 'Repayment recorded.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+function budgetSpent(budget) {
+  return transactions.value.filter(x => x.transactionType === 'Expense' && x.categoryId === budget.categoryId && x.transactionDate >= budget.startDate && x.transactionDate <= budget.endDate).reduce((sum, x) => sum + Number(x.amount), 0)
+}
+function openCreate() { showForm.value = !showForm.value; resetMessages() }
 </script>
+
 <template>
-  <div class="module-page">
-    <div class="page-heading module-heading"><div><h1>{{ title }}</h1><p>{{ route.meta.description }}</p></div></div>
-    <section class="module-placeholder">
-      <div class="placeholder-icon">✦</div>
-      <h2>{{ route.query.action === 'new' ? 'Ready to add a transaction' : title + ' workspace' }}</h2>
-      <p>{{ route.query.action === 'new' ? 'The transaction form will be developed here in the Transactions module.' : 'This page is part of the EasyFin layout foundation. We will build its features module by module.' }}</p>
-    </section>
+  <div class="finance-module">
+    <div class="page-heading finance-page-heading">
+      <div><h1>{{ pageTitle }}</h1><p>{{ pageDescription }}</p></div>
+      <button v-if="['transactions','budgets','savings','recurring','debts'].includes(pageKey)" class="finance-primary-button" type="button" @click="openCreate">
+        <span aria-hidden="true">＋</span> {{ pageKey === 'transactions' ? 'Add Transaction' : pageKey === 'budgets' ? 'Create Budget' : pageKey === 'savings' ? 'New Goal' : pageKey === 'recurring' ? 'New Schedule' : 'Add Record' }}
+      </button>
+    </div>
+
+    <div v-if="errorMessage" class="finance-alert finance-alert-error" role="alert"><span>!</span>{{ errorMessage }}<button type="button" aria-label="Dismiss" @click="errorMessage = ''">×</button></div>
+    <div v-if="successMessage" class="finance-alert finance-alert-success" role="status"><span>✓</span>{{ successMessage }}<button type="button" aria-label="Dismiss" @click="successMessage = ''">×</button></div>
+
+    <div v-if="loading" class="finance-loading"><span class="finance-spinner"></span> Loading your {{ pageTitle.toLowerCase() }}…</div>
+
+    <template v-if="pageKey === 'transactions'">
+      <div class="finance-stat-grid">
+        <article class="finance-stat-card"><span>Total Income</span><strong>{{ money(totalIncome) }}</strong><small>Recorded income</small></article>
+        <article class="finance-stat-card"><span>Total Expenses</span><strong>{{ money(totalExpense) }}</strong><small>Recorded expenses</small></article>
+        <article class="finance-stat-card"><span>Net Cash Flow</span><strong :class="totalIncome-totalExpense >= 0 ? 'finance-positive' : 'finance-negative'">{{ money(totalIncome-totalExpense) }}</strong><small>Income minus expenses</small></article>
+      </div>
+      <section v-if="showForm" class="finance-panel finance-form-panel">
+        <div class="finance-panel-heading"><div><h2>New Transaction</h2><p>Record an income or expense.</p></div><button class="finance-icon-button" type="button" @click="showForm = false">×</button></div>
+        <form class="finance-form-grid" @submit.prevent="submitTransaction">
+          <label>Transaction Type<select v-model="transactionDraft.transactionType"><option>Expense</option><option>Income</option></select></label>
+          <label>Amount (RM)<input v-model="transactionDraft.amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></label>
+          <label>Date<input v-model="transactionDraft.transactionDate" type="date" required /></label>
+          <label>Time<input v-model="transactionDraft.transactionTime" type="time" required /></label>
+          <label>Category<select v-model="transactionDraft.categoryId" required><option value="" disabled>Select category</option><option v-for="item in activeCategories" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option></select></label>
+          <label>Payment Method<select v-model="transactionDraft.paymentMethodId" required><option value="" disabled>Select payment method</option><option v-for="item in activePaymentMethods" :key="item.paymentMethodId" :value="item.paymentMethodId">{{ item.paymentMethodName }}</option></select></label>
+          <label class="finance-full-field">Description<input v-model.trim="transactionDraft.description" maxlength="255" placeholder="What was this transaction for?" /></label>
+          <div class="finance-form-footer finance-full-field"><span>Category and payment method are required.</span><button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save Transaction' }}</button></div>
+        </form>
+        <div v-if="!activeCategories.length || !activePaymentMethods.length" class="finance-inline-manage">
+          <p>Set up your categories and payment methods before saving.</p>
+          <button type="button" @click="showCategoryForm = !showCategoryForm">＋ Add Category</button>
+          <button type="button" @click="showPaymentForm = !showPaymentForm">＋ Add Payment Method</button>
+        </div>
+      </section>
+      <section class="finance-panel finance-toolbar">
+        <div class="finance-search"><span>⌕</span><input v-model="search" type="search" placeholder="Search transactions…" /></div>
+        <select v-model="filterType" aria-label="Filter transaction type"><option>All</option><option>Income</option><option>Expense</option></select>
+        <button class="finance-secondary-button" type="button" @click="showCategoryForm = !showCategoryForm">Manage Categories</button>
+        <button class="finance-secondary-button" type="button" @click="showPaymentForm = !showPaymentForm">Payment Methods</button>
+      </section>
+      <section v-if="showCategoryForm || showPaymentForm" class="finance-panel finance-quick-setup">
+        <form v-if="showCategoryForm" class="finance-quick-form" @submit.prevent="submitCategory"><b>Add Category</b><input v-model.trim="categoryDraft.categoryName" maxlength="30" placeholder="Category name" required /><select v-model="categoryDraft.categoryType"><option>Expense</option><option>Income</option></select><button class="finance-primary-button" :disabled="saving">Add</button></form>
+        <form v-if="showPaymentForm" class="finance-quick-form" @submit.prevent="submitPaymentMethod"><b>Add Payment Method</b><input v-model.trim="paymentDraft.paymentMethodName" maxlength="30" placeholder="e.g. Cash, TNG, Shopee" required /><button class="finance-primary-button" :disabled="saving">Add</button></form>
+        <div class="finance-chip-list"><span v-for="item in categories" :key="item.categoryId" class="finance-chip">{{ item.categoryName }} · {{ item.categoryType }}</span><span v-for="item in paymentMethods" :key="item.paymentMethodId" class="finance-chip">{{ item.paymentMethodName }}</span></div>
+      </section>
+      <section class="finance-panel">
+        <div class="finance-panel-heading"><div><h2>All Transactions</h2><p>{{ filteredTransactions.length }} records</p></div><button class="finance-text-button" type="button" @click="loadModule">↻ Refresh</button></div>
+        <div v-if="filteredTransactions.length" class="finance-table-wrap"><table class="finance-table"><thead><tr><th>DESCRIPTION</th><th>TYPE</th><th>CATEGORY</th><th>DATE & TIME</th><th>PAYMENT METHOD</th><th class="finance-align-right">AMOUNT</th></tr></thead><tbody><tr v-for="item in filteredTransactions" :key="item.transactionId"><td><b>{{ item.description || 'Untitled transaction' }}</b><small>{{ item.transactionId }}</small></td><td><span class="finance-pill" :class="item.transactionType === 'Income' ? 'pill-income' : 'pill-expense'">{{ item.transactionType }}</span></td><td>{{ categoryName(item.categoryId) }}</td><td>{{ dateLabel(item.transactionDate) }}<small>{{ item.transactionTime?.slice(0,5) }}</small></td><td>{{ paymentName(item.paymentMethodId) }}</td><td class="finance-align-right" :class="item.transactionType === 'Income' ? 'finance-positive' : ''"><b>{{ item.transactionType === 'Income' ? '+' : '−' }} {{ money(item.amount) }}</b></td></tr></tbody></table></div>
+        <div v-else class="finance-empty"><span>↗</span><b>No transactions yet</b><p>Your income and expenses will appear here after you add your first transaction.</p><button class="finance-primary-button" type="button" @click="showForm = true">Add your first transaction</button></div>
+      </section>
+    </template>
+
+    <template v-else-if="pageKey === 'budgets'">
+      <section v-if="showForm" class="finance-panel finance-form-panel">
+        <div class="finance-panel-heading"><div><h2>Create Budget</h2><p>Set a spending limit for an expense category.</p></div><button class="finance-icon-button" type="button" @click="showForm = false">×</button></div>
+        <form class="finance-form-grid" @submit.prevent="submitBudget">
+          <label>Expense Category<select v-model="budgetDraft.categoryId" required><option value="" disabled>Select category</option><option v-for="item in expenseCategories" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option></select></label>
+          <label>Allocated Amount (RM)<input v-model="budgetDraft.allocatedAmount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></label>
+          <label>Period Type<select v-model="budgetDraft.periodType"><option>Weekly</option><option>Monthly</option><option>Yearly</option><option>Custom</option></select></label>
+          <label>Start Date<input v-model="budgetDraft.startDate" type="date" required /></label>
+          <label>End Date<input v-model="budgetDraft.endDate" type="date" :min="budgetDraft.startDate" required /></label>
+          <div class="finance-form-footer finance-full-field"><span>Overlapping active budgets for the same category are not allowed.</span><button class="finance-primary-button" :disabled="saving">{{ saving ? 'Saving…' : 'Create Budget' }}</button></div>
+        </form>
+      </section>
+      <div class="finance-stat-grid"><article class="finance-stat-card"><span>Active Budgets</span><strong>{{ budgets.filter(x => x.status === 'Active').length }}</strong><small>Currently tracking</small></article><article class="finance-stat-card"><span>Total Allocated</span><strong>{{ money(budgets.filter(x => x.status === 'Active').reduce((s,x)=>s+Number(x.allocatedAmount),0)) }}</strong><small>Across active budgets</small></article><article class="finance-stat-card"><span>Total Spent</span><strong>{{ money(budgets.filter(x => x.status === 'Active').reduce((s,x)=>s+budgetSpent(x),0)) }}</strong><small>Within budget periods</small></article></div>
+      <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Your Budgets</h2><p>Spending progress by category and period</p></div><button class="finance-text-button" @click="loadModule">↻ Refresh</button></div>
+        <div v-if="budgets.length" class="finance-budget-grid"><article v-for="item in budgets" :key="item.budgetId" class="finance-budget-card"><div class="finance-budget-top"><span class="finance-pill" :class="item.status === 'Active' ? 'pill-income' : 'pill-neutral'">{{ item.status }}</span><span>{{ item.periodType }}</span></div><h3>{{ categoryName(item.categoryId) }}</h3><p>{{ dateLabel(item.startDate) }} – {{ dateLabel(item.endDate) }}</p><div class="finance-budget-values"><b>{{ money(budgetSpent(item)) }}</b><span>of {{ money(item.allocatedAmount) }}</span></div><div class="finance-progress"><i :class="budgetSpent(item) > item.allocatedAmount ? 'progress-over' : ''" :style="{ width: percentage(budgetSpent(item), item.allocatedAmount) + '%' }"></i></div><small>{{ percentage(budgetSpent(item), item.allocatedAmount) }}% used · {{ money(Number(item.allocatedAmount)-budgetSpent(item)) }} remaining</small></article></div>
+        <div v-else class="finance-empty"><span>▤</span><b>No budgets created</b><p>Create a budget to set a spending limit for one of your expense categories.</p><button class="finance-primary-button" @click="showForm = true">Create your first budget</button></div>
+      </section>
+    </template>
+
+    <template v-else-if="pageKey === 'savings'">
+      <section v-if="showForm" class="finance-panel finance-form-panel"><div class="finance-panel-heading"><div><h2>New Savings Goal</h2><p>Give your savings a clear target.</p></div><button class="finance-icon-button" @click="showForm = false">×</button></div>
+        <form class="finance-form-grid" @submit.prevent="submitGoal"><label>Goal Name<input v-model.trim="goalDraft.goalName" maxlength="50" placeholder="e.g. New laptop" required /></label><label>Target Amount (RM)<input v-model="goalDraft.targetAmount" type="number" min="0.01" step="0.01" required placeholder="0.00" /></label><label>Target Date <small>(optional)</small><input v-model="goalDraft.targetDate" type="date" /></label><label>Description<input v-model.trim="goalDraft.description" maxlength="255" placeholder="What are you saving for?" /></label><div class="finance-form-footer finance-full-field"><span>Contributions can exceed the target; progress display is capped at 100%.</span><button class="finance-primary-button" :disabled="saving">Create Goal</button></div></form>
+      </section>
+      <div class="finance-savings-layout"><section class="finance-panel"><div class="finance-panel-heading"><div><h2>Savings Goals</h2><p>{{ goals.length }} goals</p></div><button class="finance-text-button" @click="loadModule">↻ Refresh</button></div>
+        <div v-if="goals.length" class="finance-goal-list"><button v-for="goal in goals" :key="goal.goalId" class="finance-goal-item" :class="{ 'goal-selected': selectedGoalId === goal.goalId }" @click="selectedGoalId = goal.goalId"><span class="goal-icon">◎</span><span class="goal-main"><b>{{ goal.goalName }}</b><small>{{ dateLabel(goal.targetDate) === '—' ? 'No target date' : 'Target ' + dateLabel(goal.targetDate) }}</small><i class="finance-progress"><em :style="{ width: percentage(goal.savedAmount, goal.targetAmount) + '%' }"></em></i></span><span class="goal-amount"><b>{{ percentage(goal.savedAmount, goal.targetAmount) }}%</b><small>{{ money(goal.savedAmount) }} / {{ money(goal.targetAmount) }}</small></span></button></div>
+        <div v-else class="finance-empty"><span>◎</span><b>No savings goals yet</b><p>Create a goal and start tracking your contributions.</p><button class="finance-primary-button" @click="showForm = true">Create a savings goal</button></div>
+      </section>
+      <section class="finance-panel"><template v-if="selectedGoal"><div class="finance-panel-heading"><div><h2>{{ selectedGoal.goalName }}</h2><p>Contribution history</p></div><span class="finance-pill" :class="Number(selectedGoal.savedAmount) >= Number(selectedGoal.targetAmount) ? 'pill-income' : 'pill-neutral'">{{ Number(selectedGoal.savedAmount) >= Number(selectedGoal.targetAmount) ? 'Completed' : 'In progress' }}</span></div>
+        <div class="finance-goal-summary"><strong>{{ money(selectedGoal.savedAmount) }}</strong><span>saved of {{ money(selectedGoal.targetAmount) }}</span><div class="finance-progress"><i :style="{ width: percentage(selectedGoal.savedAmount, selectedGoal.targetAmount) + '%' }"></i></div><small>{{ money(Math.max(0, Number(selectedGoal.savedAmount)-Number(selectedGoal.targetAmount))) }} above target</small></div>
+        <form v-if="Number(selectedGoal.savedAmount) < Number(selectedGoal.targetAmount)" class="finance-inline-contribution" @submit.prevent="submitContribution"><b>Add Contribution</b><input v-model="contributionDraft.amount" type="number" min="0.01" step="0.01" placeholder="Amount (RM)" required /><input v-model="contributionDraft.contributionDate" type="date" required /><input v-model.trim="contributionDraft.description" maxlength="255" placeholder="Note (optional)" /><button class="finance-primary-button" :disabled="saving">Add</button></form>
+        <div v-else class="finance-complete-note">✓ This goal has reached its target and is now locked.</div>
+        <div class="finance-history-list"><div v-for="item in selectedGoalContributions" :key="item.contributionId" class="finance-history-row"><span><b>{{ item.description || 'Savings contribution' }}</b><small>{{ dateLabel(item.contributionDate) }}</small></span><strong>+ {{ money(item.amount) }}</strong></div><div v-if="!selectedGoalContributions.length" class="finance-muted-empty">No contributions recorded yet.</div></div>
+      </template><div v-else class="finance-empty"><span>↖</span><b>Select a savings goal</b><p>Choose a goal to view its contributions.</p></div></section></div>
+    </template>
+
+    <template v-else-if="pageKey === 'recurring'">
+      <section v-if="showForm" class="finance-panel finance-form-panel"><div class="finance-panel-heading"><div><h2>New Recurring Schedule</h2><p>Set up a repeating income or expense.</p></div><button class="finance-icon-button" @click="showForm = false">×</button></div>
+        <form class="finance-form-grid" @submit.prevent="submitSchedule"><label>Schedule Title<input v-model.trim="scheduleDraft.scheduleTitle" maxlength="50" required placeholder="e.g. Monthly rent" /></label><label>Type<select v-model="scheduleDraft.scheduleType"><option>Expense</option><option>Income</option></select></label><label>Amount (RM)<input v-model="scheduleDraft.amount" type="number" min="0.01" step="0.01" required /></label><label>Frequency<select v-model="scheduleDraft.frequency"><option>Daily</option><option>Weekly</option><option>Monthly</option><option>Yearly</option></select></label><label>Next Due Date<input v-model="scheduleDraft.nextDueDate" type="date" required /></label><label>Category<select v-model="scheduleDraft.categoryId" required><option value="" disabled>Select category</option><option v-for="item in categories.filter(x => x.status === 'Active' && x.categoryType === scheduleDraft.scheduleType)" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option></select></label><label class="finance-full-field">Description<input v-model.trim="scheduleDraft.descriptionSchedule" maxlength="255" placeholder="Optional details" /></label><div class="finance-form-footer finance-full-field"><span>An initial pending occurrence will be created automatically.</span><button class="finance-primary-button" :disabled="saving">Create Schedule</button></div></form>
+      </section>
+      <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Recurring Schedules</h2><p>Manage your repeating payments and income</p></div><button class="finance-text-button" @click="loadModule">↻ Refresh</button></div><div v-if="schedules.length" class="finance-table-wrap"><table class="finance-table"><thead><tr><th>SCHEDULE</th><th>TYPE</th><th>FREQUENCY</th><th>NEXT DUE</th><th>AMOUNT</th><th>STATUS</th></tr></thead><tbody><tr v-for="item in schedules" :key="item.scheduleId"><td><b>{{ item.scheduleTitle }}</b><small>{{ categoryName(item.categoryId) }}</small></td><td>{{ item.scheduleType }}</td><td>{{ item.frequency }}</td><td>{{ dateLabel(item.nextDueDate) }}</td><td><b>{{ money(item.amount) }}</b></td><td><span class="finance-pill pill-income">{{ item.status }}</span></td></tr></tbody></table></div><div v-else class="finance-empty"><span>↻</span><b>No recurring schedules</b><p>Set up recurring bills, expenses or income to keep track of due dates.</p><button class="finance-primary-button" @click="showForm = true">Create a schedule</button></div></section>
+      <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Upcoming Occurrences</h2><p>Complete an occurrence to record it as a transaction.</p></div></div><div v-if="occurrences.length" class="finance-occurrence-list"><article v-for="item in occurrences" :key="item.occurrenceId" class="finance-occurrence-row"><span class="occurrence-date">{{ new Date(item.dueDate + 'T00:00:00').getDate() }}<small>{{ new Date(item.dueDate + 'T00:00:00').toLocaleDateString('en-MY',{month:'short'}) }}</small></span><span class="occurrence-info"><b>{{ schedules.find(s => s.scheduleId === item.scheduleId)?.scheduleTitle || 'Recurring item' }}</b><small>{{ dateLabel(item.dueDate) }} · {{ item.status }}</small></span><strong>{{ money(item.scheduledAmount) }}</strong><template v-if="item.status === 'Pending' || item.status === 'Overdue'"><select v-model="completeDraft.paymentMethodId" aria-label="Payment method"><option value="" disabled>Payment method</option><option v-for="method in activePaymentMethods" :key="method.paymentMethodId" :value="method.paymentMethodId">{{ method.paymentMethodName }}</option></select><button class="finance-secondary-button" :disabled="saving" @click="completeOccurrence(item)">Mark complete</button></template><span v-else class="finance-pill pill-income">Completed</span></article></div><div v-else class="finance-muted-empty">No occurrences to display yet.</div></section>
+    </template>
+
+    <template v-else-if="pageKey === 'debts'">
+      <section v-if="showForm" class="finance-panel finance-form-panel"><div class="finance-panel-heading"><div><h2>Add Borrow & Lend Record</h2><p>Track money you borrowed or lent to someone.</p></div><button class="finance-icon-button" @click="showForm = false">×</button></div>
+        <form class="finance-form-grid" @submit.prevent="submitDebt"><label>Record Type<select v-model="debtDraft.debtType"><option>Borrowed</option><option>Lent</option></select></label><label>Person Name<input v-model.trim="debtDraft.personName" maxlength="50" required placeholder="Who is involved?" /></label><label>Principal Amount (RM)<input v-model="debtDraft.principalAmount" type="number" min="0.01" step="0.01" required /></label><label>Record Date<input v-model="debtDraft.debtDate" type="date" required /></label><label>Due Date <small>(optional)</small><input v-model="debtDraft.dueDate" type="date" :min="debtDraft.debtDate" /></label><label>Repayment Duration (months)<input v-model="debtDraft.repaymentDurationMonths" type="number" min="1" max="999" placeholder="Optional" /></label><label class="finance-full-field">Description<input v-model.trim="debtDraft.description" maxlength="255" placeholder="Additional details" /></label><div class="finance-form-footer finance-full-field"><span>Borrowed = you owe someone. Lent = someone owes you.</span><button class="finance-primary-button" :disabled="saving">Save Record</button></div></form>
+      </section>
+      <div class="finance-stat-grid"><article class="finance-stat-card"><span>Active Records</span><strong>{{ debts.filter(x => x.debt?.status === 'Active').length }}</strong><small>Borrowed and lent</small></article><article class="finance-stat-card"><span>Total Outstanding</span><strong>{{ money(debts.reduce((s,x)=>s+Number(x.outstandingAmount||0),0)) }}</strong><small>Amount yet to settle</small></article><article class="finance-stat-card"><span>Settled Records</span><strong>{{ debts.filter(x => x.debt?.status === 'Settled').length }}</strong><small>Fully repaid</small></article></div>
+      <div class="finance-savings-layout"><section class="finance-panel"><div class="finance-panel-heading"><div><h2>Borrow & Lend Records</h2><p>{{ debts.length }} records</p></div><button class="finance-text-button" @click="loadModule">↻ Refresh</button></div><div v-if="debts.length" class="finance-debt-list"><button v-for="item in debts" :key="item.debt.debtId" class="finance-debt-item" :class="{ 'goal-selected': selectedDebtId === item.debt.debtId }" @click="selectedDebtId = item.debt.debtId"><span class="debt-type-icon" :class="item.debt.debtType === 'Borrowed' ? 'debt-borrowed' : 'debt-lent'">{{ item.debt.debtType === 'Borrowed' ? '↓' : '↑' }}</span><span class="goal-main"><b>{{ item.debt.personName }}</b><small>{{ item.debt.debtType }} · {{ dateLabel(item.debt.debtDate) }}</small></span><span class="goal-amount"><b>{{ money(item.outstandingAmount) }}</b><small>of {{ money(item.debt.principalAmount) }}</small></span></button></div><div v-else class="finance-empty"><span>⇄</span><b>No records yet</b><p>Add a borrowed or lent record to track outstanding money.</p><button class="finance-primary-button" @click="showForm = true">Add first record</button></div></section>
+      <section class="finance-panel"><template v-if="selectedDebt"><div class="finance-panel-heading"><div><h2>{{ selectedDebt.debt.personName }}</h2><p>{{ selectedDebt.debt.debtType }} · {{ selectedDebt.debt.debtId }}</p></div><span class="finance-pill" :class="selectedDebt.debt.status === 'Settled' ? 'pill-income' : 'pill-neutral'">{{ selectedDebt.debt.status }}</span></div><div class="finance-goal-summary"><strong>{{ money(selectedDebt.outstandingAmount) }}</strong><span>outstanding of {{ money(selectedDebt.debt.principalAmount) }}</span><div class="finance-progress"><i :style="{ width: percentage(selectedDebt.repaidAmount, selectedDebt.debt.principalAmount) + '%' }"></i></div><small>{{ money(selectedDebt.repaidAmount) }} repaid</small></div>
+        <form v-if="selectedDebt.debt.status !== 'Settled'" class="finance-inline-contribution" @submit.prevent="submitRepayment"><b>Record Repayment</b><input v-model="repaymentDraft.amount" type="number" min="0.01" :max="selectedDebt.outstandingAmount" step="0.01" placeholder="Amount (RM)" required /><input v-model="repaymentDraft.repaymentDate" type="date" required /><input v-model.trim="repaymentDraft.description" maxlength="255" placeholder="Note (optional)" /><button class="finance-primary-button" :disabled="saving">Record</button></form><div v-else class="finance-complete-note">✓ This record is fully settled.</div>
+        <div class="finance-history-list"><div v-for="item in selectedDebtRepayments" :key="item.repaymentId" class="finance-history-row"><span><b>{{ item.description || 'Repayment' }}</b><small>{{ dateLabel(item.repaymentDate) }}</small></span><strong>− {{ money(item.amount) }}</strong></div><div v-if="!selectedDebtRepayments.length" class="finance-muted-empty">No repayments recorded yet.</div></div>
+      </template><div v-else class="finance-empty"><span>⇄</span><b>Select a record</b><p>Choose a Borrow & Lend record to view repayments.</p></div></section></div>
+    </template>
   </div>
 </template>
