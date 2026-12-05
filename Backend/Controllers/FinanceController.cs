@@ -26,6 +26,94 @@ public class FinanceController : ControllerBase
         return prefix + (max + 1).ToString($"D{digits}");
     }
 
+
+    // Return the profile details and the server-calculated phone number change availability.
+    [HttpGet("profile")]
+    public async Task<IActionResult> GetProfile([FromQuery] string userId)
+    {
+        var id = RequireUser(userId);
+        var user = await _db.Users.SingleOrDefaultAsync(x => x.UserId == id);
+        if (user is null) return NotFound("User profile not found.");
+
+        var nextPhoneChangeAt = user.PhoneUpdatedAt?.AddDays(30);
+        return Ok(new
+        {
+            userId = user.UserId,
+            firstName = user.FirstName,
+            lastName = user.LastName,
+            email = user.Email,
+            dateOfBirth = user.DateOfBirth?.ToString("yyyy-MM-dd"),
+            gender = user.Gender,
+            phoneNumber = user.PhoneNumber,
+            address = (string?)null,
+            phoneChangeAvailable = !nextPhoneChangeAt.HasValue || DateTimeOffset.UtcNow >= nextPhoneChangeAt.Value,
+            nextPhoneChangeAt
+        });
+    }
+
+    // Update profile details. A changed phone number can only be saved once every 30 days.
+    [HttpPut("profile")]
+    public async Task<IActionResult> UpdateProfile([FromQuery] string userId, [FromBody] UpdateProfileRequest request)
+    {
+        var id = RequireUser(userId);
+        if (request.UserId != id) return BadRequest("The profile user does not match the request user.");
+
+        var user = await _db.Users.SingleOrDefaultAsync(x => x.UserId == id);
+        if (user is null) return NotFound("User profile not found.");
+
+        var firstName = request.FirstName?.Trim() ?? "";
+        var lastName = request.LastName?.Trim() ?? "";
+        var email = request.Email?.Trim() ?? "";
+        var phoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
+
+        if (firstName.Length is < 1 or > 30 || lastName.Length is < 1 or > 30)
+            return BadRequest("First name and last name must contain between 1 and 30 characters.");
+        if (email.Length is < 3 or > 254 || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email))
+            return BadRequest("Please enter a valid email address.");
+        if (request.Gender is not (null or "" or "Male" or "Female"))
+            return BadRequest("Please select a valid gender.");
+        if (request.DateOfBirth.HasValue && request.DateOfBirth.Value > DateOnly.FromDateTime(DateTime.UtcNow))
+            return BadRequest("Date of birth cannot be in the future.");
+        if (phoneNumber?.Length > 20)
+            return BadRequest("Phone number cannot exceed 20 characters.");
+
+        var emailAlreadyUsed = await _db.Users.AnyAsync(x => x.UserId != id && x.Email.ToLower() == email.ToLower());
+        if (emailAlreadyUsed) return Conflict("This email address is already registered.");
+
+        var phoneHasChanged = !string.Equals(user.PhoneNumber ?? "", phoneNumber ?? "", StringComparison.Ordinal);
+        var nextPhoneChangeAt = user.PhoneUpdatedAt?.AddDays(30);
+        if (phoneHasChanged && nextPhoneChangeAt.HasValue && DateTimeOffset.UtcNow < nextPhoneChangeAt.Value)
+            return Conflict($"Phone number can only be changed once every 30 days. You can change it again on {nextPhoneChangeAt.Value:dd MMM yyyy}.");
+
+        user.FirstName = firstName;
+        user.LastName = lastName;
+        user.Email = email;
+        user.DateOfBirth = request.DateOfBirth;
+        user.Gender = string.IsNullOrWhiteSpace(request.Gender) ? null : request.Gender;
+        if (phoneHasChanged)
+        {
+            user.PhoneNumber = phoneNumber;
+            user.PhoneUpdatedAt = DateTimeOffset.UtcNow;
+        }
+
+        await _db.SaveChangesAsync();
+
+        var updatedNextPhoneChangeAt = user.PhoneUpdatedAt?.AddDays(30);
+        return Ok(new
+        {
+            userId = user.UserId,
+            firstName = user.FirstName,
+            lastName = user.LastName,
+            email = user.Email,
+            dateOfBirth = user.DateOfBirth?.ToString("yyyy-MM-dd"),
+            gender = user.Gender,
+            phoneNumber = user.PhoneNumber,
+            address = (string?)null,
+            phoneChangeAvailable = !updatedNextPhoneChangeAt.HasValue || DateTimeOffset.UtcNow >= updatedNextPhoneChangeAt.Value,
+            nextPhoneChangeAt = updatedNextPhoneChangeAt
+        });
+    }
+
     [HttpGet("categories")]
     public async Task<IActionResult> GetCategories([FromQuery] string userId)
     {
@@ -291,4 +379,16 @@ public sealed class CompleteOccurrenceRequest
 {
     public string PaymentMethodId { get; set; } = null!;
     public string? Description { get; set; }
+}
+
+public sealed class UpdateProfileRequest
+{
+    public string UserId { get; set; } = null!;
+    public string? FirstName { get; set; }
+    public string? LastName { get; set; }
+    public string? Email { get; set; }
+    public DateOnly? DateOfBirth { get; set; }
+    public string? Gender { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? Address { get; set; }
 }
