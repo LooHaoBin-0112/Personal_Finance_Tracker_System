@@ -1,0 +1,41 @@
+﻿# Visual Studio
+.vs/
+**/.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# .NET Build Output
+**/bin/
+**/obj/
+
+# Node.js
+**/node_modules/
+**/dist/
+**/coverage/
+
+# Local Environment Variables
+.env
+.env.*
+!.env.example
+
+# Local ASP.NET Core Settings
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/appsettings.*.local.json
+**/secrets*.json
+
+# Logs and Temporary Files
+*.log
+logs/
+temp/
+tmp/
+
+# Operating System
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.idea/
