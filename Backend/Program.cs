@@ -30,7 +30,7 @@ builder.Services.AddCors(options =>
                 if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
                 var isLocalHost = uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
                     || uri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase);
-                return isLocalHost && uri.Scheme == Uri.UriSchemeHttp && uri.Port >= 5173 && uri.Port <= 5179;
+                return isLocalHost && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
             })
             .AllowAnyHeader()
             .AllowAnyMethod();
