@@ -55,7 +55,7 @@ public class FinanceController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
 
-        var digits = System.Text.RegularExpressions.Regex.Replace(value, @"\\D", "");
+        var digits = System.Text.RegularExpressions.Regex.Replace(value, @"\D", "");
         if (digits.StartsWith("60", StringComparison.Ordinal)) digits = digits[2..];
         if (digits.StartsWith("0", StringComparison.Ordinal)) digits = digits[1..];
         return "+60" + digits;
@@ -85,7 +85,7 @@ public class FinanceController : ControllerBase
             return BadRequest("Please select a valid gender.");
         if (request.DateOfBirth.HasValue && request.DateOfBirth.Value > DateOnly.FromDateTime(DateTime.UtcNow))
             return BadRequest("Date of birth cannot be in the future.");
-        if (phoneNumber is not null && !System.Text.RegularExpressions.Regex.IsMatch(phoneNumber, @"^\\+60[0-9]{9,10}$"))
+        if (phoneNumber is not null && !System.Text.RegularExpressions.Regex.IsMatch(phoneNumber, @"^\+60[0-9]{9,10}$"))
             return BadRequest("Enter a Malaysian phone number with 9 to 10 digits after +60. Letters and symbols are not allowed.");
 
         var emailAlreadyUsed = await _db.Users.AnyAsync(x => x.UserId != id && x.Email.ToLower() == email.ToLower());
