@@ -11,6 +11,7 @@
 }
 .brand {
   display: flex;
+  min-height: 34px;
   align-items: center;
   gap: 10px;
   margin: 0 7px 43px;
@@ -57,9 +58,7 @@
   color: var(--color-primary);
   background: #eef2ff;
 }
-.side-link.active {
-  font-weight: 650;
-}
+.side-link.active { font-weight: 650; }
 .nav-symbol {
   width: 19px;
   flex: 0 0 19px;
@@ -88,7 +87,6 @@
   background: #f5f7ff;
   border-color: #e2e8ff;
 }
-/* Keep the initials avatar as one circle; no extra outer ring. */
 .avatar {
   display: grid;
   width: 34px;
@@ -106,10 +104,7 @@
   min-width: 0;
   gap: 3px;
 }
-.account-info b {
-  font-size: 12px;
-  font-weight: 650;
-}
+.account-info b { font-size: 12px; font-weight: 650; }
 .account-info small {
   overflow: hidden;
   color: var(--color-muted);
@@ -120,7 +115,7 @@
 .account-popover {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 9px);
+  bottom: calc(100% + 8px);
   left: 0;
   display: grid;
   padding: 6px;
@@ -142,9 +137,7 @@
   border-radius: 7px;
   font-size: 12px;
 }
-.account-popover button:hover {
-  background: #f5f6fa;
-}
+.account-popover button:hover { background: #f5f6fa; }
 .account-menu-icon {
   width: 17px;
   color: #8993a6;
@@ -157,9 +150,7 @@
   background: var(--color-border);
 }
 .account-popover button.logout-option,
-.account-popover button.logout-option .account-menu-icon {
-  color: #d65360;
-}
+.account-popover button.logout-option .account-menu-icon { color: #d65360; }
 .workspace {
   min-height: 100vh;
   margin-left: var(--sidebar-width);
@@ -169,7 +160,7 @@
   top: 0;
   z-index: 10;
   display: flex;
-  min-height: 64px;
+  min-height: 62px;
   align-items: center;
   justify-content: space-between;
   padding: 0 34px;
@@ -178,14 +169,11 @@
   backdrop-filter: blur(14px);
 }
 .breadcrumb,
-.top-actions {
-  display: flex;
-  align-items: center;
-}
+.top-actions { display: flex; align-items: center; }
 .breadcrumb {
   gap: 10px;
   color: #929aaa;
-  font-size: 12px;
+  font-size: 13px;
 }
 .breadcrumb-home {
   display: inline-flex;
@@ -194,45 +182,33 @@
 }
 .breadcrumb-home > span {
   color: #77839a;
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1;
 }
-.breadcrumb a:hover {
-  color: var(--color-primary);
-}
-.breadcrumb-separator {
-  color: #c8cdd7;
-}
-.breadcrumb-current {
-  color: #4e586c;
-  font-weight: 650;
-}
-.top-actions {
-  gap: 9px;
-}
+.breadcrumb a:hover { color: var(--color-primary); }
+.breadcrumb-separator { color: #c8cdd7; }
+.breadcrumb-current { color: #4e586c; font-weight: 650; }
+.top-actions { gap: 8px; }
 .eye-button {
   display: inline-flex;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   align-items: center;
   justify-content: center;
   color: #687286;
   background: #fff;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 14px;
 }
-.eye-button:hover {
-  color: var(--color-primary);
-  border-color: #cbd5fb;
-}
+.eye-button:hover { color: var(--color-primary); border-color: #cbd5fb; }
 .add-button {
   display: inline-flex;
-  height: 36px;
+  height: 34px;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 0 13px;
+  padding: 0 12px;
   color: #fff;
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
@@ -241,78 +217,37 @@
   font-size: 11px;
   font-weight: 650;
 }
-.add-button:hover {
-  background: var(--color-primary-dark);
-}
-.add-button span {
-  font-size: 16px;
-}
+.add-button:hover { background: var(--color-primary-dark); }
+.add-button span { font-size: 15px; }
 .main-content {
   width: min(100%, 1500px);
-  padding: 25px 34px 54px;
+  padding: 23px 34px 54px;
   margin: 0 auto;
 }
-@media (max-width: 991.98px) {
-  :root { --sidebar-width: 205px; }
-}
+@media (max-width: 991.98px) { :root { --sidebar-width: 205px; } }
 @media (max-width: 767.98px) {
   :root { --sidebar-width: 68px; }
-  .sidebar {
-    align-items: center;
-    padding: 15px 8px 12px;
-  }
-  .brand {
-    justify-content: center;
-    padding: 0;
-    margin-bottom: 34px;
-  }
+  .sidebar { align-items: center; padding: 15px 8px 12px; }
+  .brand { justify-content: center; padding: 0; margin-bottom: 34px; }
   .brand-name,
   .navigation-label,
   .side-link > span:last-child,
-  .account-info {
-    display: none;
-  }
+  .account-info { display: none; }
   .side-nav { width: 100%; }
-  .side-link {
-    justify-content: center;
-    padding: 0;
-  }
-  .account-button {
-    justify-content: center;
-    padding: 7px 0;
-  }
-  .global-topbar {
-    min-height: 60px;
-    padding: 0 15px;
-  }
+  .side-link { justify-content: center; padding: 0; }
+  .account-button { justify-content: center; padding: 7px 0; }
+  .global-topbar { min-height: 60px; padding: 0 15px; }
   .breadcrumb { display: none; }
-  .top-actions {
-    width: 100%;
-    justify-content: flex-end;
-    gap: 7px;
-  }
+  .top-actions { width: 100%; justify-content: flex-end; gap: 7px; }
   .eye-button,
-  .add-button { height: 35px; }
+  .add-button { height: 34px; }
   .add-button { padding: 0 10px; }
-  .main-content { padding: 22px 17px 40px; }
-  .account-popover {
-    right: -3px;
-    left: auto;
-    width: 190px;
-  }
+  .main-content { padding: 20px 17px 40px; }
+  .account-popover { right: -3px; left: auto; width: 190px; }
 }
 @media (max-width: 480px) {
   :root { --sidebar-width: 58px; }
-  .sidebar {
-    padding-right: 6px;
-    padding-left: 6px;
-  }
-  .brand-mark {
-    width: 32px;
-    height: 32px;
-  }
-  .main-content {
-    padding-right: 12px;
-    padding-left: 12px;
-  }
+  .sidebar { padding-right: 6px; padding-left: 6px; }
+  .brand-mark { width: 32px; height: 32px; }
+  .main-content { padding-right: 12px; padding-left: 12px; }
 }
