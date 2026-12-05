@@ -17,6 +17,12 @@ CREATE TABLE IF NOT EXISTS "User" (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_User_Email_Lower" ON "User" (LOWER("Email"));
 
+
+-- Local demonstration account matching the current EasyFin sidebar profile.
+INSERT INTO "User" ("User_ID", "Email", "Password", "First_Name", "Last_Name", "Failed_Login_Attempts")
+VALUES ('CUS0001', 'alex.carter@email.com', 'demo123', 'Alex', 'Carter', 0)
+ON CONFLICT ("User_ID") DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS "Category" (
     "Category_ID" VARCHAR(10) PRIMARY KEY CHECK ("Category_ID" ~ '^CAT[0-9]{4}$'),
     "Category_Name" VARCHAR(30) NOT NULL CHECK (char_length("Category_Name") BETWEEN 1 AND 30),
