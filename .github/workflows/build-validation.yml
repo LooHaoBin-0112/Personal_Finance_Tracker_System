@@ -106,12 +106,14 @@ jobs:
         run: |
           dotnet run --project Backend/Backend.csproj --configuration Release --no-build > /tmp/easyfin-api.log 2>&1 &
           API_PID=$!
-          trap 'kill $API_PID 2>/dev/null || true' EXIT
+          trap 'kill $API_PID 2>/dev/null || true; echo "--- API startup log ---"; cat /tmp/easyfin-api.log' EXIT
+          READY=false
           for attempt in $(seq 1 30); do
-            if curl -fsS "http://127.0.0.1:5012/api/finance/categories?userId=CUS0001" >/dev/null; then break; fi
+            HTTP_CODE=$(curl -sS -o /tmp/easyfin-ready.json -w '%{http_code}' "http://127.0.0.1:5012/api/finance/categories?userId=CUS0001" || true)
+            if [ "$HTTP_CODE" = "200" ]; then READY=true; break; fi
             sleep 2
           done
-          curl -fsS "http://127.0.0.1:5012/api/finance/categories?userId=CUS0001" >/dev/null
+          if [ "$READY" != "true" ]; then echo "API readiness failed with HTTP $HTTP_CODE"; cat /tmp/easyfin-ready.json; exit 1; fi
           curl -fsS "http://127.0.0.1:5012/api/finance/payment-methods?userId=CUS0001" >/dev/null
 
           CATEGORY=$(curl -fsS -X POST http://127.0.0.1:5012/api/finance/categories -H 'Content-Type: application/json' -d '{"categoryName":"Groceries","categoryType":"Expense","userId":"CUS0001"}')
