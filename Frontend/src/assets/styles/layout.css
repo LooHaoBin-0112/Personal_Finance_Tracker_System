@@ -5,53 +5,51 @@
   display: flex;
   width: var(--sidebar-width);
   flex-direction: column;
-  padding: 15px 15px 8px;
-  background: var(--color-surface);
-  border-right: 1px solid var(--color-border);
+  padding: 16px 16px 10px;
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
 }
 .brand {
   display: flex;
-  min-height: 34px;
+  min-height: 36px;
   align-items: center;
-  gap: 10px;
-  margin: 0 7px 43px;
+  gap: 11px;
+  margin: 0 8px 42px;
+  color: #172033;
   font-size: 20px;
   font-weight: 750;
   letter-spacing: -0.7px;
 }
 .brand-mark {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   place-items: center;
   color: #fff;
-  background: var(--color-primary);
-  border-radius: 10px;
-  box-shadow: 0 5px 12px #5577e833;
+  background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);
+  border-radius: 11px;
+  box-shadow: 0 5px 13px #4f46e53b;
   font-size: 19px;
 }
 .navigation-label {
-  margin: 0 10px 11px;
-  color: #a2a8b5;
-  font-size: 10px;
+  margin: 0 10px 12px;
+  color: #94a3b8;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 1.2px;
+  letter-spacing: 1.15px;
 }
-.side-nav {
-  display: grid;
-  gap: 4px;
-}
+.side-nav { display: grid; gap: 4px; }
 .side-link {
   display: flex;
   min-height: 43px;
   align-items: center;
   gap: 12px;
   padding: 0 11px;
-  color: #747d90;
-  border-radius: 8px;
-  font-size: 12px;
+  color: #64748b;
+  border-radius: 9px;
+  font-size: 13px;
   font-weight: 550;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color .15s ease, background-color .15s ease;
 }
 .side-link:hover,
 .side-link.active {
@@ -68,15 +66,15 @@
 .account-area {
   position: relative;
   margin-top: auto;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-border);
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
 }
 .account-button {
   display: flex;
   width: 100%;
   align-items: center;
   gap: 10px;
-  padding: 8px 6px;
+  padding: 9px 7px;
   text-align: left;
   background: transparent;
   border: 1px solid transparent;
@@ -85,29 +83,25 @@
 .account-button:hover,
 .account-button-active {
   background: #f5f7ff;
-  border-color: #e2e8ff;
+  border-color: #e0e7ff;
 }
 .avatar {
   display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   place-items: center;
-  color: #4b65bd;
-  background: #e9edff;
+  color: #4338ca;
+  background: #e0e7ff;
   border-radius: 50%;
   font-size: 11px;
   font-weight: 750;
 }
-.account-info {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-.account-info b { font-size: 12px; font-weight: 650; }
+.account-info { display: grid; min-width: 0; gap: 3px; }
+.account-info b { color: #1e293b; font-size: 12px; font-weight: 650; }
 .account-info small {
   overflow: hidden;
-  color: var(--color-muted);
+  color: #94a3b8;
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -120,100 +114,96 @@
   display: grid;
   padding: 6px;
   background: #fff;
-  border: 1px solid var(--color-border);
-  border-radius: 11px;
-  box-shadow: 0 12px 32px #2026371a;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #0f172a1a;
 }
 .account-popover button {
   display: flex;
-  min-height: 38px;
+  min-height: 39px;
   align-items: center;
   gap: 10px;
   padding: 0 10px;
-  color: #4d5668;
+  color: #475569;
   text-align: left;
   background: transparent;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   font-size: 12px;
 }
-.account-popover button:hover { background: #f5f6fa; }
+.account-popover button:hover { background: #f1f5f9; }
 .account-menu-icon {
   width: 17px;
-  color: #8993a6;
+  color: #94a3b8;
   text-align: center;
   font-size: 14px;
 }
 .account-menu-divider {
   height: 1px;
   margin: 5px 3px;
-  background: var(--color-border);
+  background: #e5e7eb;
 }
 .account-popover button.logout-option,
-.account-popover button.logout-option .account-menu-icon { color: #d65360; }
+.account-popover button.logout-option .account-menu-icon { color: #dc525e; }
 .workspace {
   min-height: 100vh;
   margin-left: var(--sidebar-width);
+  background: #f8fafc;
 }
 .global-topbar {
   position: sticky;
   top: 0;
   z-index: 10;
   display: flex;
-  min-height: 62px;
+  min-height: 60px;
   align-items: center;
   justify-content: space-between;
   padding: 0 34px;
-  background: #ffffffed;
-  border-bottom: 1px solid var(--color-border);
-  backdrop-filter: blur(14px);
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
 }
 .breadcrumb,
 .top-actions { display: flex; align-items: center; }
 .breadcrumb {
   gap: 10px;
-  color: #929aaa;
+  color: #64748b;
   font-size: 13px;
 }
-.breadcrumb-home {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
+.breadcrumb-home { display: inline-flex; align-items: center; gap: 6px; }
 .breadcrumb-home > span {
-  color: #77839a;
+  color: #64748b;
   font-size: 18px;
   line-height: 1;
 }
 .breadcrumb a:hover { color: var(--color-primary); }
-.breadcrumb-separator { color: #c8cdd7; }
-.breadcrumb-current { color: #4e586c; font-weight: 650; }
+.breadcrumb-separator { color: #cbd5e1; }
+.breadcrumb-current { color: #334155; font-weight: 650; }
 .top-actions { gap: 8px; }
 .eye-button {
   display: inline-flex;
-  width: 34px;
-  height: 34px;
+  width: 35px;
+  height: 35px;
   align-items: center;
   justify-content: center;
-  color: #687286;
+  color: #64748b;
   background: #fff;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
   font-size: 14px;
 }
-.eye-button:hover { color: var(--color-primary); border-color: #cbd5fb; }
+.eye-button:hover { color: var(--color-primary); border-color: #c7d2fe; }
 .add-button {
   display: inline-flex;
-  height: 34px;
+  height: 35px;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 0 12px;
+  padding: 0 13px;
   color: #fff;
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
-  border-radius: 8px;
-  box-shadow: 0 3px 8px #5577e82b;
+  border-radius: 9px;
+  box-shadow: 0 3px 8px #4f46e526;
   font-size: 11px;
   font-weight: 650;
 }
@@ -221,10 +211,11 @@
 .add-button span { font-size: 15px; }
 .main-content {
   width: min(100%, 1500px);
-  padding: 23px 34px 54px;
+  padding: 22px 34px 54px;
   margin: 0 auto;
+  background: #f8fafc;
 }
-@media (max-width: 991.98px) { :root { --sidebar-width: 205px; } }
+@media (max-width: 1100px) { :root { --sidebar-width: 230px; } }
 @media (max-width: 767.98px) {
   :root { --sidebar-width: 68px; }
   .sidebar { align-items: center; padding: 15px 8px 12px; }
