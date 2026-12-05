@@ -44,14 +44,14 @@ const phoneChangeHint = computed(() => {
 })
 
 function getPhoneDigits(value) {
-  let digits = String(value || '').replace(/\\D/g, '')
+  let digits = String(value || '').replace(/\D/g, '')
   if (digits.startsWith('60')) digits = digits.slice(2)
   if (digits.startsWith('0')) digits = digits.slice(1)
   return digits.slice(0, 10)
 }
 
 function updatePhoneDigits(event) {
-  profile.phoneNumber = event.target.value.replace(/\\D/g, '').slice(0, 10)
+  profile.phoneNumber = event.target.value.replace(/\D/g, '').slice(0, 10)
 }
 
 function copyProfileValues(source) {
