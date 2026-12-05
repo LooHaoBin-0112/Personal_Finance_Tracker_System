@@ -13,12 +13,24 @@ CREATE TABLE IF NOT EXISTS "User" (
     "Phone_Number" VARCHAR(20),
     "Phone_Updated_At" TIMESTAMPTZ,
     "Address" VARCHAR(255),
+    "Security_Question_1" VARCHAR(40),
+    "Security_Answer_Hash_1" VARCHAR(64),
+    "Security_Question_2" VARCHAR(40),
+    "Security_Answer_Hash_2" VARCHAR(64),
+    "Security_Question_3" VARCHAR(40),
+    "Security_Answer_Hash_3" VARCHAR(64),
     "Failed_Login_Attempts" INTEGER NOT NULL DEFAULT 0 CHECK ("Failed_Login_Attempts" >= 0),
     "Lockout_Until_Date" DATE,
     "Lockout_Until_Time" TIME
 );
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "Phone_Updated_At" TIMESTAMPTZ;
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "Address" VARCHAR(255);
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "Security_Question_1" VARCHAR(40);
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "Security_Answer_Hash_1" VARCHAR(64);
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "Security_Question_2" VARCHAR(40);
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "Security_Answer_Hash_2" VARCHAR(64);
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "Security_Question_3" VARCHAR(40);
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "Security_Answer_Hash_3" VARCHAR(64);
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_User_Email_Lower" ON "User" (LOWER("Email"));
 
 
