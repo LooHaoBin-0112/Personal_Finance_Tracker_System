@@ -12,11 +12,13 @@ CREATE TABLE IF NOT EXISTS "User" (
     "Date_Of_Birth" DATE CHECK ("Date_Of_Birth" IS NULL OR "Date_Of_Birth" <= CURRENT_DATE),
     "Phone_Number" VARCHAR(20),
     "Phone_Updated_At" TIMESTAMPTZ,
+    "Address" VARCHAR(255),
     "Failed_Login_Attempts" INTEGER NOT NULL DEFAULT 0 CHECK ("Failed_Login_Attempts" >= 0),
     "Lockout_Until_Date" DATE,
     "Lockout_Until_Time" TIME
 );
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "Phone_Updated_At" TIMESTAMPTZ;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "Address" VARCHAR(255);
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_User_Email_Lower" ON "User" (LOWER("Email"));
 
 
