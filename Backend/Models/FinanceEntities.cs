@@ -14,6 +14,12 @@ public class User
     public string? PhoneNumber { get; set; }
     public string? Address { get; set; }
     public DateTimeOffset? PhoneUpdatedAt { get; set; }
+    public string? SecurityQuestion1 { get; set; }
+    public string? SecurityAnswerHash1 { get; set; }
+    public string? SecurityQuestion2 { get; set; }
+    public string? SecurityAnswerHash2 { get; set; }
+    public string? SecurityQuestion3 { get; set; }
+    public string? SecurityAnswerHash3 { get; set; }
     public int FailedLoginAttempts { get; set; }
     public DateOnly? LockoutUntilDate { get; set; }
     public TimeOnly? LockoutUntilTime { get; set; }
