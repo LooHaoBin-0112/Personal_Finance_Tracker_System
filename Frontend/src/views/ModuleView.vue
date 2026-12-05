@@ -193,10 +193,10 @@ async function submitTransaction() {
   saving.value = true
   try {
     await api('/api/finance/transactions', { method: 'POST', body: JSON.stringify({ ...transactionDraft, amount: Number(transactionDraft.amount), transactionTime: transactionDraft.transactionTime.length === 5 ? transactionDraft.transactionTime + ':00' : transactionDraft.transactionTime, userId }) })
-    successMessage.value = 'Transaction added successfully.'
     Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
     showForm.value = false
     await loadModule()
+    successMessage.value = 'Transaction added successfully.'
   } catch (error) { fail(error) } finally { saving.value = false }
 }
 async function submitCategory() {
@@ -343,7 +343,8 @@ function closeTransactionForm() { showForm.value = false; Object.assign(transact
         </section>
       </div>
 
-      <section v-if="showForm" class="finance-panel finance-form-panel">
+      <div v-if="showForm" class="finance-form-backdrop" @click.self="closeTransactionForm">
+      <section class="finance-panel finance-form-panel finance-transaction-modal">
         <div class="finance-panel-heading"><div><h2>New Transaction</h2><p>Record an income or expense. This form stays here until you cancel or save successfully.</p></div><button class="finance-icon-button" type="button" aria-label="Cancel transaction" @click="closeTransactionForm">×</button></div>
         <form class="finance-form-grid" @submit.prevent="submitTransaction">
           <label>Transaction Type<select v-model="transactionDraft.transactionType"><option>Expense</option><option>Income</option></select></label>
@@ -357,6 +358,7 @@ function closeTransactionForm() { showForm.value = false; Object.assign(transact
         </form>
         <div v-if="!activeCategories.length || !activePaymentMethods.length" class="finance-inline-manage"><p>Set up your categories and payment methods before saving.</p><button type="button" @click="showCategoryForm = true">＋ Add Category</button><button type="button" @click="showPaymentForm = true">＋ Add Payment Method</button></div>
       </section>
+      </div>
 
       <section class="finance-panel finance-toolbar">
         <div class="finance-search"><span>⌕</span><input v-model="search" type="search" placeholder="Search transactions…" /></div>
