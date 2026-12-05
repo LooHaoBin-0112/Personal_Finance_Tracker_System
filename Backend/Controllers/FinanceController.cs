@@ -45,7 +45,7 @@ public class FinanceController : ControllerBase
             dateOfBirth = user.DateOfBirth?.ToString("yyyy-MM-dd"),
             gender = user.Gender,
             phoneNumber = user.PhoneNumber,
-            address = (string?)null,
+            address = user.Address,
             phoneChangeAvailable = !nextPhoneChangeAt.HasValue || DateTimeOffset.UtcNow >= nextPhoneChangeAt.Value,
             nextPhoneChangeAt
         });
@@ -87,6 +87,7 @@ public class FinanceController : ControllerBase
 
         user.FirstName = firstName;
         user.LastName = lastName;
+        user.Address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim();
         user.Email = email;
         user.DateOfBirth = request.DateOfBirth;
         user.Gender = string.IsNullOrWhiteSpace(request.Gender) ? null : request.Gender;
@@ -108,7 +109,7 @@ public class FinanceController : ControllerBase
             dateOfBirth = user.DateOfBirth?.ToString("yyyy-MM-dd"),
             gender = user.Gender,
             phoneNumber = user.PhoneNumber,
-            address = (string?)null,
+            address = user.Address,
             phoneChangeAvailable = !updatedNextPhoneChangeAt.HasValue || DateTimeOffset.UtcNow >= updatedNextPhoneChangeAt.Value,
             nextPhoneChangeAt = updatedNextPhoneChangeAt
         });
