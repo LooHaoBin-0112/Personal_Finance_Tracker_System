@@ -141,23 +141,31 @@
   background: #eef2ff;
 }
 .account-menu-icon {
-  display: inline-grid;
+  display: grid;
   width: 19px;
   height: 19px;
   flex: 0 0 19px;
   place-items: center;
+  align-self: center;
   color: #64748b;
   text-align: center;
   font-size: 17px;
 }
 .account-menu-avatar {
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
   color: #4338ca;
   background: #e0e7ff;
   border-radius: 50%;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
 }
-.account-menu-svg { width: 18px; height: 18px; }
+.account-menu-svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
 .account-menu-divider {
   height: 1px;
   margin: 3px 3px;
@@ -181,7 +189,7 @@
   display: flex;
   min-height: 60px;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 0 34px;
   background: #ffffff;
   border-bottom: 1px solid #e5e7eb;
@@ -206,7 +214,14 @@
 .breadcrumb a:hover { color: var(--color-primary); }
 .breadcrumb-separator { color: #cbd5e1; }
 .breadcrumb-current { color: #334155; font-weight: 650; }
-.top-actions { gap: 8px; }
+.top-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
 .eye-button {
   display: inline-flex;
   width: 35px;
