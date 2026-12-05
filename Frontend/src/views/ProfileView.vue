@@ -73,7 +73,10 @@ function confirmReset() {
 
         <div class="profile-field profile-field-wide">
           <label for="phone-number">Phone Number <span class="required-mark">*</span></label>
-          <input id="phone-number" v-model.trim="profile.phoneNumber" type="tel" maxlength="25" autocomplete="tel" placeholder="Enter your phone number (e.g., +60 12-345 6789)" required>
+          <div class="profile-phone-row">
+            <input id="phone-number" v-model.trim="profile.phoneNumber" type="tel" maxlength="25" autocomplete="tel" placeholder="Enter your phone number (e.g., +60 12-345 6789)" required>
+            <RouterLink class="profile-change-password-link" to="/settings#change-password">Change Password</RouterLink>
+          </div>
         </div>
 
         <div class="profile-field profile-field-wide">
