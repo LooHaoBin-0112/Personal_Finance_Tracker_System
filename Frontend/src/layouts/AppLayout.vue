@@ -8,12 +8,12 @@ const showAmounts = ref(true)
 const accountMenuOpen = ref(false)
 
 const navigationItems = [
-  { label: 'Dashboard', path: '/', icon: '▦' },
-  { label: 'Transactions', path: '/transactions', icon: '⇄' },
-  { label: 'Budgets', path: '/budget', icon: '▤' },
-  { label: 'Savings Goals', path: '/savings', icon: '◎' },
-  { label: 'Bills & Recurring', path: '/recurring', icon: '↻' },
-  { label: 'Borrow & Lend', path: '/debt', icon: '⇆' },
+  { label: 'Dashboard', path: '/home', icon: '▦' },
+  { label: 'Transactions', path: '/home/transactions', icon: '⇄' },
+  { label: 'Budgets', path: '/home/budget', icon: '▤' },
+  { label: 'Savings Goals', path: '/home/savings', icon: '◎' },
+  { label: 'Bills & Recurring', path: '/home/recurring', icon: '↻' },
+  { label: 'Borrow & Lend', path: '/home/debt', icon: '⇆' },
 ]
 
 function addTransaction() {
@@ -28,13 +28,15 @@ function openAccountPage(path) {
 
 function logOut() {
   accountMenuOpen.value = false
+  sessionStorage.removeItem('easyfin-demo-authenticated')
+  router.push('/login')
 }
 </script>
 
 <template>
   <div class="app-shell">
     <aside class="sidebar">
-      <RouterLink to="/" class="brand" aria-label="EasyFin home">
+      <RouterLink to="/home" class="brand" aria-label="EasyFin home">
         <span class="brand-mark">E</span>
         <span class="brand-name">EasyFin</span>
       </RouterLink>
@@ -98,7 +100,7 @@ function logOut() {
     <section class="workspace">
       <header class="global-topbar">
         <div class="breadcrumb" aria-label="Breadcrumb">
-          <RouterLink to="/" class="breadcrumb-home">
+          <RouterLink to="/home" class="breadcrumb-home">
             <span aria-hidden="true">⌂</span>
             Home
           </RouterLink>
