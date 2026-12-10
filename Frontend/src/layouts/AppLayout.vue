@@ -8,17 +8,17 @@ const showAmounts = ref(true)
 const accountMenuOpen = ref(false)
 
 const navigationItems = [
-  { label: 'Dashboard', path: '/', icon: '▦' },
-  { label: 'Transactions', path: '/transactions', icon: '⇄' },
-  { label: 'Budgets', path: '/budget', icon: '▤' },
-  { label: 'Savings Goals', path: '/savings', icon: '◎' },
-  { label: 'Bills & Recurring', path: '/recurring', icon: '↻' },
-  { label: 'Borrow & Lend', path: '/debt', icon: '⇆' },
+  { label: 'Dashboard', path: '/home', icon: '▦' },
+  { label: 'Transactions', path: '/home/transactions', icon: '⇄' },
+  { label: 'Budgets', path: '/home/budget', icon: '▤' },
+  { label: 'Savings Goals', path: '/home/savings', icon: '◎' },
+  { label: 'Bills & Recurring', path: '/home/recurring', icon: '↻' },
+  { label: 'Borrow & Lend', path: '/home/debt', icon: '⇆' },
 ]
 
 function addTransaction() {
   accountMenuOpen.value = false
-  router.push({ path: '/transactions', query: { action: 'new' } })
+  router.push({ path: '/home/transactions', query: { action: 'new' } })
 }
 
 function openAccountPage(path) {
@@ -28,13 +28,15 @@ function openAccountPage(path) {
 
 function logOut() {
   accountMenuOpen.value = false
+  sessionStorage.removeItem('easyfin-demo-authenticated')
+  router.push('/login')
 }
 </script>
 
 <template>
   <div class="app-shell">
     <aside class="sidebar">
-      <RouterLink to="/" class="brand" aria-label="EasyFin home">
+      <RouterLink to="/home" class="brand" aria-label="EasyFin home">
         <span class="brand-mark">E</span>
         <span class="brand-name">EasyFin</span>
       </RouterLink>
@@ -56,11 +58,11 @@ function logOut() {
 
       <div class="account-area">
         <div v-if="accountMenuOpen" class="account-popover" role="menu">
-          <button class="account-menu-link" type="button" role="menuitem" @click="openAccountPage('/profile')">
+          <button class="account-menu-link" type="button" role="menuitem" @click="openAccountPage('/home/profile')">
             <span class="account-menu-icon account-menu-avatar" aria-hidden="true">AC</span>
             <span>User Profile</span>
           </button>
-          <button class="account-menu-link" type="button" role="menuitem" @click="openAccountPage('/settings')">
+          <button class="account-menu-link" type="button" role="menuitem" @click="openAccountPage('/home/settings')">
             <svg class="account-menu-icon account-menu-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"></path>
@@ -80,7 +82,7 @@ function logOut() {
 
         <button
           class="account-button"
-          :class="{ 'account-button-active': accountMenuOpen || route.path === '/profile' || route.path === '/settings' }"
+          :class="{ 'account-button-active': accountMenuOpen || route.path === '/home/profile' || route.path === '/home/settings' }"
           type="button"
           :aria-expanded="accountMenuOpen"
           aria-haspopup="menu"
@@ -98,7 +100,7 @@ function logOut() {
     <section class="workspace">
       <header class="global-topbar">
         <div class="breadcrumb" aria-label="Breadcrumb">
-          <RouterLink to="/" class="breadcrumb-home">
+          <RouterLink to="/home" class="breadcrumb-home">
             <span aria-hidden="true">⌂</span>
             Home
           </RouterLink>

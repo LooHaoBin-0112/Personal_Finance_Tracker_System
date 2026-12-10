@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
         <h2>Recent Transactions</h2>
         <p>Your latest transactions</p>
       </div>
-      <RouterLink class="link-button" to="/transactions">View all →</RouterLink>
+      <RouterLink class="link-button" to="/home/transactions">View all →</RouterLink>
     </div>
 
     <div class="transaction-table">
