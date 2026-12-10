@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
@@ -22,6 +22,8 @@ const description = computed(() => {
 })
 
 const digits = computed(() => Array.from({ length: 6 }, (_, index) => pin.value[index] || ''))
+
+onMounted(focusPin)
 
 function focusPin() {
   nextTick(() => pinInput.value?.focus())
@@ -50,11 +52,13 @@ function handlePinInput(event) {
 
 function finishLogin() {
   sessionStorage.setItem('easyfin-demo-pin-entered', 'true')
+  sessionStorage.setItem('easyfin-demo-authenticated', 'true')
   router.replace('/home')
 }
 
 function finishRegistration() {
   sessionStorage.setItem('easyfin-demo-pin-created', 'true')
+  sessionStorage.setItem('easyfin-demo-authenticated', 'true')
   router.replace('/home')
 }
 
