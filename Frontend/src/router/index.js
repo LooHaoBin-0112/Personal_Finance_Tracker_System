@@ -1,3 +1,50 @@
-import{createRouter,createWebHistory}from'vue-router';import{loadCurrentUser,getCurrentUser}from'../api';import AppLayout from'../layouts/AppLayout.vue';import LoginView from'../views/LoginView.vue';import RegisterView from'../views/RegisterView.vue';import DashboardView from'../views/DashboardView.vue';import ModuleView from'../views/ModuleView.vue';import ProfileView from'../views/ProfileView.vue';import SettingsView from'../views/SettingsView.vue';
-const router=createRouter({history:createWebHistory(import.meta.env.BASE_URL),routes:[{path:'/login',name:'login',component:LoginView,meta:{guestOnly:true}},{path:'/register',name:'register',component:RegisterView,meta:{guestOnly:true}},{path:'/',component:AppLayout,meta:{requiresAuth:true},children:[{path:'',name:'dashboard',component:DashboardView,meta:{title:'Dashboard'}},{path:'transactions',component:ModuleView,meta:{title:'Transactions',description:'Track and manage your income and expenses.'}},{path:'budget',component:ModuleView,meta:{title:'Budgets',description:'Plan your spending and stay on top of your limits.'}},{path:'savings',component:ModuleView,meta:{title:'Savings Goals',description:'Set goals and track your savings progress.'}},{path:'recurring',component:ModuleView,meta:{title:'Bills & Recurring',description:'Manage scheduled income, expenses and upcoming bills.'}},{path:'debt',component:ModuleView,meta:{title:'Borrow & Lend',description:'Track money you borrow, lend and repay.'}},{path:'profile',name:'profile',component:ProfileView,meta:{title:'Profile',allowIncompleteProfile:true}},{path:'settings',name:'settings',component:SettingsView,meta:{title:'Settings'}}]},{path:'/:pathMatch(.*)*',redirect:'/'}]});
-router.beforeEach(async to=>{let u=getCurrentUser();if(!u&&(to.meta.requiresAuth||to.meta.guestOnly)){try{u=await loadCurrentUser()}catch{return'/login'}}if(to.meta.requiresAuth&&!u)return'/login';if(to.meta.guestOnly&&u)return u.profileCompleted?'/':'/profile';if(u&&!u.profileCompleted&&!to.meta.allowIncompleteProfile)return'/profile'});export default router
+import { createRouter, createWebHistory } from 'vue-router'
+import { loadCurrentUser, getCurrentUser } from '../api'
+import AppLayout from '../layouts/AppLayout.vue'
+import LoginView from '../views/LoginView.vue'
+import RegisterView from '../views/RegisterView.vue'
+import DashboardView from '../views/DashboardView.vue'
+import ModuleView from '../views/ModuleView.vue'
+import EmptyModuleView from '../views/EmptyModuleView.vue'
+import ProfileView from '../views/ProfileView.vue'
+import SettingsView from '../views/SettingsView.vue'
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
+    { path: '/register', name: 'register', component: RegisterView, meta: { guestOnly: true } },
+    {
+      path: '/',
+      component: AppLayout,
+      meta: { requiresAuth: true },
+      children: [
+        { path: '', name: 'dashboard', component: DashboardView, meta: { title: 'Dashboard' } },
+        { path: 'transactions', component: ModuleView, meta: { title: 'Transactions', description: 'Track and manage your income and expenses.' } },
+        { path: 'budget', component: ModuleView, meta: { title: 'Budgets', description: 'Plan your spending and stay on top of your limits.' } },
+        { path: 'savings', component: EmptyModuleView, meta: { title: 'Savings Goals' } },
+        { path: 'recurring', component: EmptyModuleView, meta: { title: 'Bills & Recurring' } },
+        { path: 'debt', component: EmptyModuleView, meta: { title: 'Borrow & Lend' } },
+        { path: 'profile', name: 'profile', component: ProfileView, meta: { title: 'Profile', allowIncompleteProfile: true } },
+        { path: 'settings', name: 'settings', component: SettingsView, meta: { title: 'Settings' } },
+      ],
+    },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+})
+
+router.beforeEach(async to => {
+  let user = getCurrentUser()
+  if (!user && (to.meta.requiresAuth || to.meta.guestOnly)) {
+    try {
+      user = await loadCurrentUser()
+    } catch {
+      return '/login'
+    }
+  }
+  if (to.meta.requiresAuth && !user) return '/login'
+  if (to.meta.guestOnly && user) return user.profileCompleted ? '/' : '/profile'
+  if (user && !user.profileCompleted && !to.meta.allowIncompleteProfile) return '/profile'
+})
+
+export default router
