@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS "User" (
     "User_ID" VARCHAR(10) PRIMARY KEY
         CHECK ("User_ID" ~ '^CUS[0-9]{7}$'),
     "Email" VARCHAR(30) NOT NULL
-        CHECK ("Email" ~ '^[0-9]{20}@gmail\.com$'),
+        CHECK ("Email" ~ '^[0-9]{20}@gmail\\.com$'),
     "Password_Hash" VARCHAR(255) NOT NULL,
     "First_Name" VARCHAR(30)
         CHECK (
@@ -133,10 +133,6 @@ CREATE TABLE IF NOT EXISTS "Budget" (
     CONSTRAINT "CHK_Budget_Date_Range"
         CHECK ("End_Date" >= "Start_Date")
 );
-
--- Existing database compatibility: allow the account to be created before first profile completion.
-ALTER TABLE "User" ALTER COLUMN "First_Name" DROP NOT NULL;
-ALTER TABLE "User" ALTER COLUMN "Last_Name" DROP NOT NULL;
 
 -- INDEXES
 CREATE INDEX IF NOT EXISTS "IX_Transaction_User_Date"
