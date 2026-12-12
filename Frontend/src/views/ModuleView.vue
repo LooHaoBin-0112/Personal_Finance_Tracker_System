@@ -531,19 +531,19 @@ function choosePaymentMethod(value) {
                 <button type="button" :class="{ active: transactionDraft.transactionType === 'Income' }" @click="transactionDraft.transactionType = 'Income'">Income</button>
               </div>
             </div>
-            <label class="transaction-field">Amount (RM) <b class="required-star">*</b>
+            <label class="transaction-field"><span>Amount (RM)<b class="required-star">*</b></span>
               <input v-model="transactionDraft.amount" :class="{ 'is-invalid': transactionErrors.amount }" type="number" min="0.01" step="any" inputmode="decimal" placeholder="0.00" />
               <small v-if="transactionErrors.amount" class="transaction-field-error">{{ transactionErrors.amount }}</small>
             </label>
-            <label class="transaction-field">Date<b class="required-star">*</b>
+            <label class="transaction-field"><span>Date<b class="required-star">*</b></span>
               <input v-model="transactionDraft.transactionDate" :class="{ 'is-invalid': transactionErrors.date }" type="date" :max="today" />
               <small v-if="transactionErrors.date" class="transaction-field-error">{{ transactionErrors.date }}</small>
             </label>
-            <label class="transaction-field">Time <b class="required-star">*</b><input v-model="transactionDraft.transactionTime" :class="{ 'is-invalid': transactionErrors.time }" type="time" /><small v-if="transactionErrors.time" class="transaction-field-error">{{ transactionErrors.time }}</small></label>
-            <div class="transaction-field">
-              <label for="transaction-category-select">Category <b class="required-star">*</b></label>
+            <label class="transaction-field"><span>Time<b class="required-star">*</b></span><input v-model="transactionDraft.transactionTime" :class="{ 'is-invalid': transactionErrors.time }" type="time" /><small v-if="transactionErrors.time" class="transaction-field-error">{{ transactionErrors.time }}</small></label>
+            <div class="transaction-field transaction-select-field">
+              <label for="transaction-category-select">Category<b class="required-star">*</b></label>
               <button id="transaction-category-select" class="transaction-category-trigger" type="button" :class="{ 'is-invalid': transactionErrors.category }" @click="showCategoryMenu = !showCategoryMenu">
-                <span>{{ activeCategories.find(x => x.categoryId === transactionDraft.categoryId)?.categoryName || 'Select category' }}</span><span class="transaction-select-chevron">⌄</span>
+                <span>{{ activeCategories.find(x => x.categoryId === transactionDraft.categoryId)?.categoryName || 'Select category' }}</span><span class="transaction-select-chevron" aria-hidden="true"></span>
               </button>
               <div v-if="showCategoryMenu" class="transaction-category-menu">
                 <div v-for="item in activeCategories" :key="item.categoryId" class="transaction-category-option">
@@ -580,7 +580,7 @@ function choosePaymentMethod(value) {
                 <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitPaymentMethod">Add payment method</button><button class="finance-secondary-button" type="button" @click="showPaymentForm = false; transactionErrors.paymentMethodName = ''">Cancel</button></div>
               </div>
             </div>
-            <label class="finance-full-field transaction-field">Description<input v-model.trim="transactionDraft.description" maxlength="30" placeholder="What was this transaction for?" /></label>
+            <label class="finance-full-field transaction-field"><span>Description</span><input v-model.trim="transactionDraft.description" maxlength="30" placeholder="What was this transaction for?" /></label>
             <div class="finance-form-footer finance-full-field">
               <button v-if="editingTransactionId" class="finance-danger-button" type="button" :disabled="saving" @click="deleteEditingTransaction">Delete</button>
               <button v-else class="finance-secondary-button" type="button" @click="closeTransactionForm">Cancel</button>
