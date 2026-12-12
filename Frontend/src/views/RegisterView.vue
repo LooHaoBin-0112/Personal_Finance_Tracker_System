@@ -8,21 +8,31 @@ const form = reactive({ email: '', password: '', confirmPassword: '' })
 const busy = ref(false)
 const error = ref('')
 const success = ref('')
+const invalidFields = ref({ email: false, password: false, confirmPassword: false })
+
+function clearFieldError(field) {
+  invalidFields.value[field] = false
+  error.value = ''
+}
 
 async function submit() {
   error.value = ''
   success.value = ''
+  invalidFields.value = { email: false, password: false, confirmPassword: false }
 
   const email = form.email.trim()
   if (!/^[0-9]{20}@gmail\.com$/.test(email)) {
-    error.value = 'Email must be exactly 20 digits followed by @gmail.com.'
+    invalidFields.value.email = true
+    error.value = 'Enter a valid email address.'
     return
   }
   if (form.password.length < 8 || form.password.length > 64 || /\s/.test(form.password)) {
+    invalidFields.value.password = true
     error.value = 'Password must be 8–64 characters without spaces.'
     return
   }
   if (form.password !== form.confirmPassword) {
+    invalidFields.value.confirmPassword = true
     error.value = 'Passwords do not match.'
     return
   }
@@ -37,10 +47,12 @@ async function submit() {
         confirmPassword: form.confirmPassword
       })
     })
-    success.value = 'Account created. Your User ID is ' + result.userId + '. Please log in.'
+    success.value = 'Account created successfully. Please log in.'
     window.setTimeout(() => router.push('/login'), 1500)
   } catch (requestError) {
-    error.value = requestError.message
+    error.value = requestError.message || 'Unable to create your account. Please try again.'
+    if (/email/i.test(error.value)) invalidFields.value.email = true
+    else if (/password/i.test(error.value)) invalidFields.value.password = true
   } finally {
     busy.value = false
   }
@@ -50,45 +62,57 @@ async function submit() {
 <template>
   <main class="auth-page">
     <section class="auth-shell auth-register">
-      <aside class="auth-promo">
-        <div class="promo-border"></div>
-        <b>EASYFIN</b>
-        <div>
-          <p class="auth-kicker">START YOUR FINANCIAL JOURNEY</p>
-          <h1>Make your<br />money matter.</h1>
-          <p>Understand your spending, plan your budget and reach your goals.</p>
-          <p class="benefits">
-            01　Track income and expenses<br /><br />
-            02　Stay on top of your budget<br /><br />
-            03　Build healthier money habits
-          </p>
-        </div>
-        <small>Your money. Your goals. Your future.</small>
-      </aside>
+      <aside class="auth-promo" aria-hidden="true"></aside>
 
       <section class="auth-panel">
         <div class="auth-content">
-          <span class="auth-kicker">CREATE YOUR ACCOUNT</span>
           <h2>Sign Up</h2>
-          <p>Create an account to get started.</p>
+          <p>Create your account to get started.</p>
 
-          <form @submit.prevent="submit">
-            <label>
+          <form @submit.prevent="submit" novalidate>
+            <label for="register-email">
               Email Address
-              <input v-model="form.email" type="email" maxlength="30" autocomplete="email" required />
+              <input
+                id="register-email"
+                v-model="form.email"
+                :class="{ 'is-invalid': invalidFields.email }"
+                type="email"
+                maxlength="30"
+                autocomplete="email"
+                placeholder="Enter email"
+                @input="clearFieldError('email')"
+              />
             </label>
-            <label>
+            <label for="register-password">
               Password
-              <input v-model="form.password" type="password" maxlength="64" autocomplete="new-password" required />
+              <input
+                id="register-password"
+                v-model="form.password"
+                :class="{ 'is-invalid': invalidFields.password }"
+                type="password"
+                maxlength="64"
+                autocomplete="new-password"
+                placeholder="Enter password"
+                @input="clearFieldError('password')"
+              />
             </label>
-            <label>
+            <label for="register-confirm-password">
               Confirm Password
-              <input v-model="form.confirmPassword" type="password" maxlength="64" autocomplete="new-password" required />
+              <input
+                id="register-confirm-password"
+                v-model="form.confirmPassword"
+                :class="{ 'is-invalid': invalidFields.confirmPassword }"
+                type="password"
+                maxlength="64"
+                autocomplete="new-password"
+                placeholder="Confirm password"
+                @input="clearFieldError('confirmPassword')"
+              />
             </label>
 
-            <p v-if="error" class="auth-error">{{ error }}</p>
-            <p v-if="success" class="auth-success">{{ success }}</p>
-            <button class="auth-submit" :disabled="busy">
+            <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
+            <p v-if="success" class="auth-success" role="status">{{ success }}</p>
+            <button class="auth-submit" type="submit" :disabled="busy">
               {{ busy ? 'Creating...' : 'Create Account' }}
             </button>
           </form>
