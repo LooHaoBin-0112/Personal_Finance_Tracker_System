@@ -8,17 +8,35 @@ const form = reactive({ email: '', password: '', rememberMe: false })
 const showPassword = ref(false)
 const busy = ref(false)
 const error = ref('')
+const emailInvalid = ref(false)
+const passwordInvalid = ref(false)
+
+function clearEmailError() {
+  emailInvalid.value = false
+  passwordInvalid.value = false
+  error.value = ''
+}
+
+function clearPasswordError() {
+  passwordInvalid.value = false
+  emailInvalid.value = false
+  error.value = ''
+}
 
 async function submit() {
   error.value = ''
+  emailInvalid.value = false
+  passwordInvalid.value = false
 
   const email = form.email.trim()
   if (!/^[0-9]{20}@gmail\.com$/.test(email)) {
-    error.value = 'Please enter a valid email address.'
+    emailInvalid.value = true
+    error.value = 'Enter a valid email address.'
     return
   }
   if (!form.password) {
-    error.value = 'Please enter your password.'
+    passwordInvalid.value = true
+    error.value = 'Enter your password.'
     return
   }
 
@@ -35,7 +53,9 @@ async function submit() {
     setCurrentUser(user)
     await router.replace(user.profileCompleted ? '/' : '/profile')
   } catch (requestError) {
-    error.value = requestError.message || 'Invalid account or password.'
+    // For credential failures, keep the email unchanged and highlight the password field.
+    passwordInvalid.value = true
+    error.value = 'Incorrect email or password. Please try again.'
   } finally {
     busy.value = false
   }
@@ -45,41 +65,26 @@ async function submit() {
 <template>
   <main class="auth-page">
     <section class="auth-shell">
-      <aside class="auth-promo">
-        <div class="promo-border"></div>
-        <b>EASYFIN</b>
-        <div>
-          <p class="auth-kicker">A SMARTER WAY TO MANAGE MONEY</p>
-          <h1>Smarter your<br />money.</h1>
-          <p>Take control of your finances, build better habits and make every ringgit count.</p>
-          <div class="promo-phone" aria-label="Decorative finance illustration">
-            <small>MY BALANCE</small>
-            <strong>RM 1,500.00</strong>
-            <div class="promo-bars">
-              <i v-for="n in 7" :key="n" :style="{ height: (n * 12 + 12) + '%' }"></i>
-            </div>
-          </div>
-        </div>
-        <small>Your money. Your goals. Your future.</small>
-      </aside>
+      <aside class="auth-promo" aria-hidden="true"></aside>
 
       <section class="auth-panel">
         <div class="auth-content">
           <h2>Log In</h2>
-          <p>Enter your account details to continue.</p>
+          <p>Sign in to continue.</p>
 
-          <form @submit.prevent="submit">
+          <form @submit.prevent="submit" novalidate>
             <label for="login-email">
               Email
               <input
                 id="login-email"
                 v-model="form.email"
+                :class="{ 'is-invalid': emailInvalid }"
                 type="email"
                 inputmode="email"
                 maxlength="30"
                 autocomplete="username"
                 placeholder="Enter email"
-                required
+                @input="clearEmailError"
               />
             </label>
 
@@ -89,10 +94,11 @@ async function submit() {
                 <input
                   id="login-password"
                   v-model="form.password"
+                  :class="{ 'is-invalid': passwordInvalid }"
                   :type="showPassword ? 'text' : 'password'"
                   autocomplete="current-password"
                   placeholder="Enter password"
-                  required
+                  @input="clearPasswordError"
                 />
                 <button
                   class="password-visibility"
@@ -120,7 +126,7 @@ async function submit() {
 
             <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
             <button class="auth-submit" type="submit" :disabled="busy">
-              {{ busy ? 'Logging in...' : 'Log In' }}
+              {{ busy ? 'Signing in...' : 'Log In' }}
             </button>
           </form>
 
