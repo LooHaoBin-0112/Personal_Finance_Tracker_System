@@ -146,9 +146,8 @@ public sealed class FinanceController : ControllerBase
 
         if (category is null)
             return BadRequest(new { message = "Choose an active category from your account." });
-        if (!string.IsNullOrWhiteSpace(input.PaymentMethodId) && method is null)
+        if (method is null)
             return BadRequest(new { message = "Choose an active payment method from your account." });
-        input.PaymentMethodId = string.IsNullOrWhiteSpace(input.PaymentMethodId) ? null : input.PaymentMethodId;
         if (category.CategoryType != input.TransactionType)
             return BadRequest(new { message = "Transaction type must match the selected category type." });
 
@@ -194,7 +193,7 @@ public sealed class FinanceController : ControllerBase
         var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == userId && x.Status == "Active");
         if (category is null || category.CategoryType != input.TransactionType)
             return BadRequest(new { message = "Choose an active category that matches the transaction type." });
-        if (!string.IsNullOrWhiteSpace(input.PaymentMethodId) &&
+        if (string.IsNullOrWhiteSpace(input.PaymentMethodId) ||
             !await _db.PaymentMethods.AnyAsync(x => x.PaymentMethodId == input.PaymentMethodId && x.UserId == userId && x.Status == "Active"))
             return BadRequest(new { message = "Choose an active payment method from your account." });
 
@@ -212,7 +211,7 @@ public sealed class FinanceController : ControllerBase
         existing.TransactionDateTime = input.TransactionDate.ToDateTime(input.TransactionTime);
         existing.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
         existing.CategoryId = input.CategoryId;
-        existing.PaymentMethodId = string.IsNullOrWhiteSpace(input.PaymentMethodId) ? null : input.PaymentMethodId;
+        existing.PaymentMethodId = input.PaymentMethodId;
         await _db.SaveChangesAsync();
         return Ok(new { message = "Transaction updated." });
     }
