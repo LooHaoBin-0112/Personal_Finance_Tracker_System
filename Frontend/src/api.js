@@ -33,10 +33,17 @@ export async function apiRequest(path, options = {}) {
 let currentUser = null
 let currentUserChecked = false
 let currentUserRequest = null
+const currentUserListeners = new Set()
 
 export function setCurrentUser(user) {
   currentUser = user
   currentUserChecked = true
+  currentUserListeners.forEach(listener => listener(user))
+}
+
+export function subscribeCurrentUser(listener) {
+  currentUserListeners.add(listener)
+  return () => currentUserListeners.delete(listener)
 }
 
 export function getCurrentUser() {
