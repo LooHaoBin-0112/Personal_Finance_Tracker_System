@@ -746,3 +746,10 @@
   .settings-accordion { width: 100%; }
   .settings-form-fields, .settings-form-actions, .settings-success-message { width: 100%; }
 }
+
+
+/* Keep the Change Password card itself compact and centered in the page. */
+.settings-page > .settings-card {
+  width: min(100%, 640px);
+  margin-inline: auto;
+}
