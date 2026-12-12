@@ -35,7 +35,10 @@ const router = createRouter({
 
 router.beforeEach(async to => {
   let user = getCurrentUser()
-  if (!user && (to.meta.requiresAuth || to.meta.guestOnly)) {
+  // Only protected routes need to resolve the server session.
+  // Guest pages must remain renderable when the API is offline; otherwise a
+  // failed /me request can redirect / to /login and then retry /me forever.
+  if (!user && to.meta.requiresAuth) {
     try {
       user = await loadCurrentUser()
     } catch {
