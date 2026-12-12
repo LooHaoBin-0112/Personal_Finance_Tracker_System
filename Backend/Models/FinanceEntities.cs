@@ -6,23 +6,13 @@ public class User
 {
     public string UserId { get; set; } = null!;
     public string Email { get; set; } = null!;
-    public string Password { get; set; } = null!; // Plain-text storage follows the current project specification; do not use for real accounts.
+    public string PasswordHash { get; set; } = null!;
     public string FirstName { get; set; } = null!;
     public string LastName { get; set; } = null!;
     public string? Gender { get; set; }
     public DateOnly? DateOfBirth { get; set; }
-    public string? PhoneNumber { get; set; }
-    public string? Address { get; set; }
-    public DateTimeOffset? PhoneUpdatedAt { get; set; }
-    public string? SecurityQuestion1 { get; set; }
-    public string? SecurityAnswerHash1 { get; set; }
-    public string? SecurityQuestion2 { get; set; }
-    public string? SecurityAnswerHash2 { get; set; }
-    public string? SecurityQuestion3 { get; set; }
-    public string? SecurityAnswerHash3 { get; set; }
     public int FailedLoginAttempts { get; set; }
-    public DateOnly? LockoutUntilDate { get; set; }
-    public TimeOnly? LockoutUntilTime { get; set; }
+    public DateTime? LockoutUntil { get; set; }
     public ICollection<Category> Categories { get; set; } = new List<Category>();
     public ICollection<PaymentMethod> PaymentMethods { get; set; } = new List<PaymentMethod>();
 }

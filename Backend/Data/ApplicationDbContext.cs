@@ -28,24 +28,14 @@ public class ApplicationDbContext : DbContext
             e.ToTable("User");
             e.HasKey(x => x.UserId);
             e.Property(x => x.UserId).HasColumnName("User_ID").HasMaxLength(10);
-            e.Property(x => x.Email).HasColumnName("Email").HasMaxLength(254).IsRequired();
-            e.Property(x => x.Password).HasColumnName("Password").HasMaxLength(20).IsRequired();
+            e.Property(x => x.Email).HasColumnName("Email").HasMaxLength(30).IsRequired();
+            e.Property(x => x.PasswordHash).HasColumnName("Password_Hash").HasMaxLength(255).IsRequired();
             e.Property(x => x.FirstName).HasColumnName("First_Name").HasMaxLength(30).IsRequired();
             e.Property(x => x.LastName).HasColumnName("Last_Name").HasMaxLength(30).IsRequired();
             e.Property(x => x.Gender).HasColumnName("Gender").HasMaxLength(10);
             e.Property(x => x.DateOfBirth).HasColumnName("Date_Of_Birth");
-            e.Property(x => x.PhoneNumber).HasColumnName("Phone_Number").HasMaxLength(20);
-            e.Property(x => x.Address).HasColumnName("Address").HasMaxLength(255);
-            e.Property(x => x.PhoneUpdatedAt).HasColumnName("Phone_Updated_At").HasColumnType("timestamp with time zone");
-            e.Property(x => x.SecurityQuestion1).HasColumnName("Security_Question_1").HasMaxLength(40);
-            e.Property(x => x.SecurityAnswerHash1).HasColumnName("Security_Answer_Hash_1").HasMaxLength(64);
-            e.Property(x => x.SecurityQuestion2).HasColumnName("Security_Question_2").HasMaxLength(40);
-            e.Property(x => x.SecurityAnswerHash2).HasColumnName("Security_Answer_Hash_2").HasMaxLength(64);
-            e.Property(x => x.SecurityQuestion3).HasColumnName("Security_Question_3").HasMaxLength(40);
-            e.Property(x => x.SecurityAnswerHash3).HasColumnName("Security_Answer_Hash_3").HasMaxLength(64);
             e.Property(x => x.FailedLoginAttempts).HasColumnName("Failed_Login_Attempts").HasDefaultValue(0);
-            e.Property(x => x.LockoutUntilDate).HasColumnName("Lockout_Until_Date");
-            e.Property(x => x.LockoutUntilTime).HasColumnName("Lockout_Until_Time");
+            e.Property(x => x.LockoutUntil).HasColumnName("Lockout_Until").HasColumnType("timestamp without time zone");
             e.HasIndex(x => x.Email).IsUnique();
         });
 
@@ -58,7 +48,7 @@ public class ApplicationDbContext : DbContext
             e.Property(x => x.Status).HasColumnName("Status").HasMaxLength(10).HasDefaultValue("Active");
             e.Property(x => x.UserId).HasColumnName("User_ID").HasMaxLength(10).IsRequired();
             e.HasIndex(x => new { x.UserId, x.CategoryName, x.CategoryType }).IsUnique();
-            e.HasOne<User>().WithMany(x => x.Categories).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany(x => x.Categories).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<PaymentMethod>(e =>

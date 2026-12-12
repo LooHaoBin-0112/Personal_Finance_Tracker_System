@@ -27,95 +27,6 @@ public class FinanceController : ControllerBase
     }
 
 
-    // Return the profile details and the server-calculated phone number change availability.
-    [HttpGet("profile")]
-    public async Task<IActionResult> GetProfile([FromQuery] string userId)
-    {
-        var id = RequireUser(userId);
-        var user = await _db.Users.SingleOrDefaultAsync(x => x.UserId == id);
-        if (user is null) return NotFound("User profile not found.");
-
-        var nextPhoneChangeAt = user.PhoneUpdatedAt?.AddDays(30);
-        return Ok(new
-        {
-            userId = user.UserId,
-            firstName = user.FirstName,
-            lastName = user.LastName,
-            email = user.Email,
-            dateOfBirth = user.DateOfBirth?.ToString("yyyy-MM-dd"),
-            gender = user.Gender,
-            phoneNumber = user.PhoneNumber,
-            address = user.Address,
-            phoneChangeAvailable = !nextPhoneChangeAt.HasValue || DateTimeOffset.UtcNow >= nextPhoneChangeAt.Value,
-            nextPhoneChangeAt
-        });
-    }
-
-    // Update profile details. A changed phone number can only be saved once every 30 days.
-    [HttpPut("profile")]
-    public async Task<IActionResult> UpdateProfile([FromQuery] string userId, [FromBody] UpdateProfileRequest request)
-    {
-        var id = RequireUser(userId);
-        if (request.UserId != id) return BadRequest("The profile user does not match the request user.");
-
-        var user = await _db.Users.SingleOrDefaultAsync(x => x.UserId == id);
-        if (user is null) return NotFound("User profile not found.");
-
-        var firstName = request.FirstName?.Trim() ?? "";
-        var lastName = request.LastName?.Trim() ?? "";
-        var email = request.Email?.Trim() ?? "";
-        var phoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
-
-        if (firstName.Length is < 1 or > 30 || lastName.Length is < 1 or > 30)
-            return BadRequest("First name and last name must contain between 1 and 30 characters.");
-        if (email.Length is < 3 or > 254 || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email))
-            return BadRequest("Please enter a valid email address.");
-        if (request.Gender is not (null or "" or "Male" or "Female"))
-            return BadRequest("Please select a valid gender.");
-        if (request.DateOfBirth.HasValue && request.DateOfBirth.Value > DateOnly.FromDateTime(DateTime.UtcNow))
-            return BadRequest("Date of birth cannot be in the future.");
-        if (phoneNumber?.Length > 20)
-            return BadRequest("Phone number cannot exceed 20 characters.");
-
-        var emailAlreadyUsed = await _db.Users.AnyAsync(x => x.UserId != id && x.Email.ToLower() == email.ToLower());
-        if (emailAlreadyUsed) return Conflict("This email address is already registered.");
-
-        var phoneHasChanged = !string.Equals(user.PhoneNumber ?? "", phoneNumber ?? "", StringComparison.Ordinal);
-        var nextPhoneChangeAt = user.PhoneUpdatedAt?.AddDays(30);
-        if (phoneHasChanged && nextPhoneChangeAt.HasValue && DateTimeOffset.UtcNow < nextPhoneChangeAt.Value)
-            return Conflict($"Phone number can only be changed once every 30 days. You can change it again on {nextPhoneChangeAt.Value:dd MMM yyyy}.");
-
-        user.FirstName = firstName;
-        user.LastName = lastName;
-        user.Address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim();
-        user.Email = email;
-        user.DateOfBirth = request.DateOfBirth;
-        user.Gender = string.IsNullOrWhiteSpace(request.Gender) ? null : request.Gender;
-        if (phoneHasChanged)
-        {
-            user.PhoneNumber = phoneNumber;
-            user.PhoneUpdatedAt = DateTimeOffset.UtcNow;
-        }
-
-        await _db.SaveChangesAsync();
-
-        var updatedNextPhoneChangeAt = user.PhoneUpdatedAt?.AddDays(30);
-        return Ok(new
-        {
-            userId = user.UserId,
-            firstName = user.FirstName,
-            lastName = user.LastName,
-            email = user.Email,
-            dateOfBirth = user.DateOfBirth?.ToString("yyyy-MM-dd"),
-            gender = user.Gender,
-            phoneNumber = user.PhoneNumber,
-            address = user.Address,
-            phoneChangeAvailable = !updatedNextPhoneChangeAt.HasValue || DateTimeOffset.UtcNow >= updatedNextPhoneChangeAt.Value,
-            nextPhoneChangeAt = updatedNextPhoneChangeAt
-        });
-    }
-
-
     // API and PostgreSQL connectivity diagnostic.
     [HttpGet("health")]
     public async Task<IActionResult> GetHealth()
@@ -129,62 +40,6 @@ public class FinanceController : ControllerBase
         {
             return StatusCode(503, new { api = "online", database = "unavailable", detail = exception.GetBaseException().Message });
         }
-    }
-
-    private static string HashSecurityAnswer(string answer) =>
-        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(answer.Trim().ToLowerInvariant())));
-
-    private static readonly string[] AllowedSecurityQuestions =
-    {
-        "Father's Name", "Mother's Name", "Primary School Name", "Secondary School Name", "Favourite Hobby"
-    };
-
-    [HttpGet("security-questions")]
-    public async Task<IActionResult> GetSecurityQuestions([FromQuery] string userId)
-    {
-        var id = RequireUser(userId);
-        var user = await _db.Users.SingleOrDefaultAsync(x => x.UserId == id);
-        if (user is null) return NotFound("User account not found.");
-        return Ok(new { questions = new[] {
-            new { question = user.SecurityQuestion1, hasAnswer = !string.IsNullOrWhiteSpace(user.SecurityAnswerHash1) },
-            new { question = user.SecurityQuestion2, hasAnswer = !string.IsNullOrWhiteSpace(user.SecurityAnswerHash2) },
-            new { question = user.SecurityQuestion3, hasAnswer = !string.IsNullOrWhiteSpace(user.SecurityAnswerHash3) }
-        }});
-    }
-
-    [HttpPut("security-questions")]
-    public async Task<IActionResult> SaveSecurityQuestions([FromQuery] string userId, [FromBody] SaveSecurityQuestionsRequest request)
-    {
-        var id = RequireUser(userId);
-        if (request.UserId != id) return BadRequest("The account does not match this request.");
-        var questions = new[] { request.Question1, request.Question2, request.Question3 };
-        var answers = new[] { request.Answer1, request.Answer2, request.Answer3 };
-        if (questions.Any(q => !AllowedSecurityQuestions.Contains(q ?? ""))) return BadRequest("Please select three valid security questions.");
-        if (questions.Distinct(StringComparer.Ordinal).Count() != 3) return BadRequest("Please choose three different security questions.");
-        if (answers.Any(a => string.IsNullOrWhiteSpace(a) || a.Trim().Length > 100)) return BadRequest("All three security answers are required and must be 100 characters or fewer.");
-        var user = await _db.Users.SingleOrDefaultAsync(x => x.UserId == id);
-        if (user is null) return NotFound("User account not found.");
-        user.SecurityQuestion1 = request.Question1; user.SecurityAnswerHash1 = HashSecurityAnswer(request.Answer1!);
-        user.SecurityQuestion2 = request.Question2; user.SecurityAnswerHash2 = HashSecurityAnswer(request.Answer2!);
-        user.SecurityQuestion3 = request.Question3; user.SecurityAnswerHash3 = HashSecurityAnswer(request.Answer3!);
-        await _db.SaveChangesAsync();
-        return Ok(new { message = "Your security questions have been saved." });
-    }
-
-    [HttpPut("change-password")]
-    public async Task<IActionResult> ChangePassword([FromQuery] string userId, [FromBody] ChangePasswordRequest request)
-    {
-        var id = RequireUser(userId);
-        if (request.UserId != id) return BadRequest("The account does not match this request.");
-        var user = await _db.Users.SingleOrDefaultAsync(x => x.UserId == id);
-        if (user is null) return NotFound("User account not found.");
-        if (request.CurrentPassword != user.Password) return BadRequest("Your current password is incorrect.");
-        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8 || request.NewPassword.Length > 20) return BadRequest("New password must be between 8 and 20 characters.");
-        if (request.NewPassword != request.ConfirmPassword) return BadRequest("The new passwords do not match.");
-        if (request.NewPassword == user.Password) return BadRequest("Please choose a password different from your current password.");
-        user.Password = request.NewPassword;
-        await _db.SaveChangesAsync();
-        return Ok(new { message = "Your password has been changed successfully." });
     }
 
     [HttpGet("categories")]
@@ -454,32 +309,8 @@ public sealed class CompleteOccurrenceRequest
     public string? Description { get; set; }
 }
 
-public sealed class UpdateProfileRequest
+public sealed class CompleteOccurrenceRequest
 {
-    public string UserId { get; set; } = null!;
-    public string? FirstName { get; set; }
-    public string? LastName { get; set; }
-    public string? Email { get; set; }
-    public DateOnly? DateOfBirth { get; set; }
-    public string? Gender { get; set; }
-    public string? PhoneNumber { get; set; }
-    public string? Address { get; set; }
-}
-
-public sealed class ChangePasswordRequest
-{
-    public string UserId { get; set; } = null!;
-    public string CurrentPassword { get; set; } = null!;
-    public string NewPassword { get; set; } = null!;
-    public string ConfirmPassword { get; set; } = null!;
-}
-public sealed class SaveSecurityQuestionsRequest
-{
-    public string UserId { get; set; } = null!;
-    public string? Question1 { get; set; }
-    public string? Answer1 { get; set; }
-    public string? Question2 { get; set; }
-    public string? Answer2 { get; set; }
-    public string? Question3 { get; set; }
-    public string? Answer3 { get; set; }
+    public string PaymentMethodId { get; set; } = null!;
+    public string? Description { get; set; }
 }
