@@ -46,7 +46,7 @@ const showCategoryMenu = ref(false)
 const categoryToDelete = ref(null)
 const categoryDraft = reactive({ categoryName: '', categoryType: 'Expense' })
 const paymentDraft = reactive({ paymentMethodName: '' })
-const transactionErrors = reactive({ amount: '', date: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
+const transactionErrors = reactive({ amount: '', date: '', time: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
 
 const currentDate = new Date()
 const today = [currentDate.getFullYear(), String(currentDate.getMonth() + 1).padStart(2, '0'), String(currentDate.getDate()).padStart(2, '0')].join('-')
@@ -139,7 +139,7 @@ async function loadShared() {
   categories.value = cats
   paymentMethods.value = methods
   const defaults = ['Food & Dining', 'Transport', 'Shopping', 'Utilities']
-  const activeNames = new Set(cats.filter(x => x.status === 'Active' && x.categoryType === 'Expense').map(x => x.categoryName.toLowerCase()))
+  const activeNames = new Set(cats.filter(x => x.categoryType === 'Expense').map(x => x.categoryName.toLowerCase()))
   for (const name of defaults) {
     if (!activeNames.has(name.toLowerCase())) {
       try { await api('/api/finance/categories', { method: 'POST', body: JSON.stringify({ categoryName: name, categoryType: 'Expense', userId }) }) } catch {}
@@ -206,10 +206,11 @@ onMounted(loadModule)
 
 async function submitTransaction() {
   resetMessages()
-  Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
+  Object.assign(transactionErrors, { amount: '', date: '', time: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
   const amount = Number(transactionDraft.amount)
   if (!transactionDraft.amount || !Number.isFinite(amount) || amount <= 0) transactionErrors.amount = 'Please enter an amount greater than RM 0.'
   if (!transactionDraft.transactionDate || transactionDraft.transactionDate > today) transactionErrors.date = 'Date cannot be later than today.'
+  if (!transactionDraft.transactionTime) transactionErrors.time = 'Please select a transaction time.'
   if (!transactionDraft.categoryId) transactionErrors.category = 'Please select a category.'
   if (Object.values(transactionErrors).some(Boolean)) return
   saving.value = true
@@ -465,7 +466,7 @@ function choosePaymentMethod(value) {
               <input v-model="transactionDraft.transactionDate" :class="{ 'is-invalid': transactionErrors.date }" type="date" :max="today" />
               <small v-if="transactionErrors.date" class="transaction-field-error">{{ transactionErrors.date }}</small>
             </label>
-            <label class="transaction-field">Time<input v-model="transactionDraft.transactionTime" type="time" /></label>
+            <label class="transaction-field">Time <b class="required-star">*</b><input v-model="transactionDraft.transactionTime" :class="{ 'is-invalid': transactionErrors.time }" type="time" /><small v-if="transactionErrors.time" class="transaction-field-error">{{ transactionErrors.time }}</small></label>
             <div class="transaction-field">
               <label for="transaction-category-select">Category <b class="required-star">*</b></label>
               <button id="transaction-category-select" class="transaction-category-trigger" type="button" :class="{ 'is-invalid': transactionErrors.category }" @click="showCategoryMenu = !showCategoryMenu">
