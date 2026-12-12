@@ -216,10 +216,11 @@ async function submitTransaction() {
   if (!transactionDraft.transactionDate || transactionDraft.transactionDate > today) transactionErrors.date = 'Date cannot be later than today.'
   if (!transactionDraft.transactionTime) transactionErrors.time = 'Please select a transaction time.'
   if (!transactionDraft.categoryId) transactionErrors.category = 'Please select a category.'
+  if (!transactionDraft.paymentMethodId) transactionErrors.paymentMethod = 'Please select a payment method.'
   if (Object.values(transactionErrors).some(Boolean)) return
   saving.value = true
   try {
-    const payload = { ...transactionDraft, amount: Number(transactionDraft.amount), transactionTime: transactionDraft.transactionTime.length === 5 ? transactionDraft.transactionTime + ':00' : transactionDraft.transactionTime, paymentMethodId: transactionDraft.paymentMethodId || null, userId }
+    const payload = { ...transactionDraft, amount: Number(transactionDraft.amount), transactionTime: transactionDraft.transactionTime.length === 5 ? transactionDraft.transactionTime + ':00' : transactionDraft.transactionTime, paymentMethodId: transactionDraft.paymentMethodId, userId }
     if (transactionDraft.transactionType === 'Expense' && Number(transactionDraft.amount) > availableIncomeBalance.value) { transactionErrors.amount = 'Expense cannot exceed your available income balance.'; return }
     await api(editingTransactionId.value ? '/api/finance/transactions/' + encodeURIComponent(editingTransactionId.value) : '/api/finance/transactions', { method: editingTransactionId.value ? 'PUT' : 'POST', body: JSON.stringify(payload) })
     Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
@@ -553,12 +554,13 @@ function choosePaymentMethod(value) {
               </div>
             </div>
             <div class="transaction-field">
-              <label for="transaction-payment-select">Payment Method <span class="optional-label">(Optional)</span></label>
-              <select id="transaction-payment-select" :value="transactionDraft.paymentMethodId" @change="choosePaymentMethod($event.target.value)">
-                <option value="">No payment method</option>
+              <label for="transaction-payment-select">Payment Method <b class="required-star">*</b></label>
+              <select id="transaction-payment-select" :value="transactionDraft.paymentMethodId" :class="{ 'is-invalid': transactionErrors.paymentMethod }" @change="choosePaymentMethod($event.target.value)">
+                <option value="">Select payment method</option>
                 <option v-for="item in activePaymentMethods" :key="item.paymentMethodId" :value="item.paymentMethodId">{{ item.paymentMethodName }}</option>
                 <option value="__add_new__">+ Add new payment method</option>
               </select>
+              <small v-if="transactionErrors.paymentMethod" class="transaction-field-error">{{ transactionErrors.paymentMethod }}</small>
               <div v-if="showPaymentForm" class="transaction-inline-create">
                 <input v-model.trim="paymentDraft.paymentMethodName" :class="{ 'is-invalid': transactionErrors.paymentMethodName }" maxlength="30" placeholder="New payment method name" />
                 <small v-if="transactionErrors.paymentMethodName" class="transaction-field-error">{{ transactionErrors.paymentMethodName }}</small>
