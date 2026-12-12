@@ -101,6 +101,7 @@ async function submit() {
                   :class="{ 'is-invalid': passwordInvalid }"
                   :type="showPassword ? 'text' : 'password'"
                   autocomplete="current-password"
+                  maxlength="20"
                   placeholder="Enter password"
                   @input="clearPasswordError"
                 />
