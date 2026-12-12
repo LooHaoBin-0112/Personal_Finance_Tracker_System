@@ -173,8 +173,8 @@ public sealed class AuthController : ControllerBase
         if (firstName.Length is < 1 or > 30 || lastName.Length is < 1 or > 30)
             return BadRequest(new { message = "First and last name must each contain 1–30 characters." });
 
-        if (request.Gender is not ("Male" or "Female" or "Other"))
-            return BadRequest(new { message = "Select a valid gender." });
+        if (request.Gender is not ("Male" or "Female"))
+            return BadRequest(new { message = "Select Male or Female." });
 
         if (!request.DateOfBirth.HasValue
             || request.DateOfBirth.Value > DateOnly.FromDateTime(DateTime.UtcNow))
@@ -198,6 +198,8 @@ public sealed class AuthController : ControllerBase
         if (user is null)
             return Unauthorized();
 
+        // Verify the existing credential first. Do not evaluate the new password
+        // or confirmation until the current password has been authenticated.
         if (string.IsNullOrEmpty(request.CurrentPassword)
             || _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword)
                 == PasswordVerificationResult.Failed)
