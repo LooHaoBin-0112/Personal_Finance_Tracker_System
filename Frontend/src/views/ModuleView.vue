@@ -341,7 +341,7 @@ function openCreate() {
   if (pageKey.value === 'transactions') {
     Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
     setTransactionDateTime()
-    Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '' })
+    Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
     showCategoryForm.value = false
     showPaymentForm.value = false
   }
@@ -351,13 +351,14 @@ function closeTransactionForm() {
   showForm.value = false
   Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
   setTransactionDateTime()
-  Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '' })
+  Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
   showCategoryForm.value = false
   showPaymentForm.value = false
 }
 function chooseCategory(value) {
   if (value === '__add_new__') {
     transactionDraft.categoryId = ''
+    transactionErrors.categoryName = ''
     categoryDraft.categoryName = ''
     categoryDraft.categoryType = transactionDraft.transactionType
     showCategoryForm.value = true
@@ -369,6 +370,7 @@ function chooseCategory(value) {
 function choosePaymentMethod(value) {
   if (value === '__add_new__') {
     transactionDraft.paymentMethodId = ''
+    transactionErrors.paymentMethodName = ''
     paymentDraft.paymentMethodName = ''
     showPaymentForm.value = true
   } else {
@@ -445,7 +447,7 @@ function choosePaymentMethod(value) {
             <small v-if="transactionErrors.category" class="transaction-field-error">{{ transactionErrors.category }}</small>
             <div v-if="showCategoryForm" class="transaction-inline-create">
               <input v-model.trim="categoryDraft.categoryName" :class="{ 'is-invalid': transactionErrors.categoryName }" maxlength="30" placeholder="New category name" /><small v-if="transactionErrors.categoryName" class="transaction-field-error">{{ transactionErrors.categoryName }}</small>
-              <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitCategory">Add category</button><button class="finance-secondary-button" type="button" @click="showCategoryForm = false">Cancel</button></div>
+              <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitCategory">Add category</button><button class="finance-secondary-button" type="button" @click="showCategoryForm = false; transactionErrors.categoryName = ''">Cancel</button></div>
             </div>
           </div>
           <div class="transaction-field">
@@ -459,7 +461,7 @@ function choosePaymentMethod(value) {
             <small v-if="transactionErrors.paymentMethod" class="transaction-field-error">{{ transactionErrors.paymentMethod }}</small>
             <div v-if="showPaymentForm" class="transaction-inline-create">
               <input v-model.trim="paymentDraft.paymentMethodName" :class="{ 'is-invalid': transactionErrors.paymentMethodName }" maxlength="30" placeholder="New payment method name" /><small v-if="transactionErrors.paymentMethodName" class="transaction-field-error">{{ transactionErrors.paymentMethodName }}</small>
-              <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitPaymentMethod">Add payment method</button><button class="finance-secondary-button" type="button" @click="showPaymentForm = false">Cancel</button></div>
+              <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitPaymentMethod">Add payment method</button><button class="finance-secondary-button" type="button" @click="showPaymentForm = false; transactionErrors.paymentMethodName = ''">Cancel</button></div>
             </div>
           </div>
           <label class="finance-full-field transaction-field">Description<input v-model.trim="transactionDraft.description" maxlength="255" placeholder="What was this transaction for?" /></label>
