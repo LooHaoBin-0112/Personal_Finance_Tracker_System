@@ -188,17 +188,6 @@ public sealed class AuthController : ControllerBase
 
         await _db.SaveChangesAsync();
 
-        var identity = new ClaimsIdentity(User.Claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        var nameClaim = identity.FindFirst(ClaimTypes.Name);
-        if (nameClaim is not null)
-            identity.RemoveClaim(nameClaim);
-        identity.AddClaim(new Claim(ClaimTypes.Name, $"{firstName} {lastName}"));
-
-        await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(identity),
-            new AuthenticationProperties { IsPersistent = Request.Cookies.ContainsKey("EasyFin.Auth") });
-
         return Ok(new { profileCompleted = true, message = "Profile saved." });
     }
 
