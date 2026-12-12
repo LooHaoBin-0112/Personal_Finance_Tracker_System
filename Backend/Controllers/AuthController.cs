@@ -16,7 +16,7 @@ namespace Backend.Controllers;
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
 {
-    private static readonly Regex EmailPattern = new(@"^[0-9]{20}@gmail\.com$", RegexOptions.Compiled);
+    private static readonly Regex EmailPattern = new(@"^[A-Za-z0-9.]{1,20}@gmail\.com$", RegexOptions.Compiled);
     private readonly ApplicationDbContext _db;
     private readonly IPasswordHasher<User> _passwordHasher;
 
@@ -33,7 +33,7 @@ public sealed class AuthController : ControllerBase
         var email = request.Email?.Trim() ?? string.Empty;
 
         if (!EmailPattern.IsMatch(email))
-            return BadRequest(new { message = "Email must be exactly 20 digits followed by @gmail.com." });
+            return BadRequest(new { message = "Email must contain 1–20 letters, digits or dots before @gmail.com." });
 
         if (!IsValidPassword(request.Password))
             return BadRequest(new { message = "Password must be 8–64 characters without whitespace." });
