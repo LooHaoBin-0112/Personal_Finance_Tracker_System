@@ -28,9 +28,9 @@ async function submit() {
     error.value = 'Please enter a valid email address.'
     return
   }
-  if (form.password.length < 6) {
+  if (form.password.length < 6 || form.password.length > 20) {
     invalidFields.value.password = true
-    error.value = 'Password must be at least 6 characters.'
+    error.value = 'Password must be 6–20 characters.'
     return
   }
   if (form.password !== form.confirmPassword) {
@@ -94,6 +94,7 @@ async function submit() {
                   :class="{ 'is-invalid': invalidFields.password }"
                   :type="showPassword ? 'text' : 'password'"
                   autocomplete="new-password"
+                  maxlength="20"
                   placeholder="Enter password"
                   @input="clearFieldError('password')"
                 />
@@ -118,6 +119,7 @@ async function submit() {
                   :class="{ 'is-invalid': invalidFields.confirmPassword }"
                   :type="showConfirmPassword ? 'text' : 'password'"
                   autocomplete="new-password"
+                  maxlength="20"
                   placeholder="Confirm password"
                   @input="clearFieldError('confirmPassword')"
                 />
