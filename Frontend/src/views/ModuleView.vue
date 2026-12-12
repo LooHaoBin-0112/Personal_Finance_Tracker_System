@@ -108,6 +108,7 @@ function percentage(value, target) { return target > 0 ? Math.min(100, Math.roun
 async function api(path, options = {}) {
   const response = await fetch(apiBase + path, {
     ...options,
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
   })
   const body = await response.text()
