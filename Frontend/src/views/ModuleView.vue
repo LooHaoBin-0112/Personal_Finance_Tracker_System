@@ -154,11 +154,7 @@ async function loadModule() {
   loading.value = true
   resetMessages()
   try {
-    if (pageKey.value === 'budgets') {
-    resetBudgetDraft()
-    budgetDraft.endDate = periodEnd(today, 'Weekly')
-  }
-  if (pageKey.value === 'transactions') {
+    if (pageKey.value === 'transactions') {
       const [rows] = await Promise.all([api(query('/api/finance/transactions')), loadShared()])
       transactions.value = rows
     } else if (pageKey.value === 'budgets') {
@@ -442,6 +438,10 @@ function setTransactionDateTime() {
 function openCreate() {
   resetMessages()
   editingTransactionId.value = ''
+  if (pageKey.value === 'budgets') {
+    resetBudgetDraft()
+    budgetDraft.endDate = periodEnd(today, 'Weekly')
+  }
   if (pageKey.value === 'transactions') {
     Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
     setTransactionDateTime()
