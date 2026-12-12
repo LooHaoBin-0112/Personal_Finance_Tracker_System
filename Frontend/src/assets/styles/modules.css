@@ -697,3 +697,52 @@
   box-shadow: 0 0 0 3px #d9303e14;
 }
 .profile-alert-error { padding: 0; color: #c62835; background: transparent; border: 0; }
+
+
+/* Unified Personal Information and Change Password section headers. */
+.profile-card-heading {
+  margin: 0 0 22px;
+  padding: 0 0 15px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.profile-card-heading h2 {
+  margin: 0;
+  color: #1e293b;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.profile-form-footer {
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+/* Compact, centered Change Password card with a clear form/action divider. */
+.settings-accordion {
+  width: min(100%, 640px);
+}
+.settings-expanded-content {
+  gap: 20px;
+}
+.settings-form-fields {
+  width: min(100%, 460px);
+  margin-inline: auto;
+}
+.settings-form-fields > .profile-field:nth-of-type(3) {
+  padding-bottom: 19px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.settings-form-actions {
+  width: min(100%, 460px);
+  margin: 2px auto 0;
+  justify-content: flex-start;
+}
+.settings-success-message {
+  width: min(100%, 460px);
+  margin-inline: auto;
+}
+@media (max-width: 640px) {
+  .profile-card-heading { padding-bottom: 13px; }
+  .settings-accordion { width: 100%; }
+  .settings-form-fields, .settings-form-actions, .settings-success-message { width: 100%; }
+}
