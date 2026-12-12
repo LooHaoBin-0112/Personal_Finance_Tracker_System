@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 var builder=WebApplication.CreateBuilder(args);
-builder.Services.AddControllers();builder.Services.AddOpenApi();
+builder.Services.AddControllers();builder.Services.AddAuthorization();builder.Services.AddOpenApi();
 builder.Services.AddDbContext<ApplicationDbContext>(o=>o.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IPasswordHasher<Backend.Models.User>,PasswordHasher<Backend.Models.User>>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o=>{
