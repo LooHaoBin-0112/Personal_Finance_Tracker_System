@@ -898,3 +898,7 @@
 .transaction-confirm-dialog h2 { margin:0 0 10px; font-size:18px; }
 .transaction-confirm-dialog p { margin:0 0 20px; color:#667085; font-size:13px; line-height:1.6; }
 .transaction-confirm-dialog > div { display:flex; justify-content:flex-end; gap:9px; }
+
+.transaction-entry-form .transaction-field select { padding-right:34px; background-position:right 12px center; }
+.transaction-entry-form .transaction-field input[type="date"],
+.transaction-entry-form .transaction-field input[type="time"] { padding-right:12px; }
