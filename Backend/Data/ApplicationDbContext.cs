@@ -30,8 +30,8 @@ public class ApplicationDbContext : DbContext
             e.Property(x => x.UserId).HasColumnName("User_ID").HasMaxLength(10);
             e.Property(x => x.Email).HasColumnName("Email").HasMaxLength(30).IsRequired();
             e.Property(x => x.PasswordHash).HasColumnName("Password_Hash").HasMaxLength(255).IsRequired();
-            e.Property(x => x.FirstName).HasColumnName("First_Name").HasMaxLength(30).IsRequired();
-            e.Property(x => x.LastName).HasColumnName("Last_Name").HasMaxLength(30).IsRequired();
+            e.Property(x => x.FirstName).HasColumnName("First_Name").HasMaxLength(30);
+            e.Property(x => x.LastName).HasColumnName("Last_Name").HasMaxLength(30);
             e.Property(x => x.Gender).HasColumnName("Gender").HasMaxLength(10);
             e.Property(x => x.DateOfBirth).HasColumnName("Date_Of_Birth");
             e.Property(x => x.FailedLoginAttempts).HasColumnName("Failed_Login_Attempts").HasDefaultValue(0);
