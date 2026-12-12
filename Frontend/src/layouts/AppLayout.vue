@@ -1,11 +1,14 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { apiRequest, setCurrentUser } from '../api'
 import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
 const showAmounts = ref(true)
 const accountMenuOpen = ref(false)
+const account = ref({ firstName: 'User', lastName: '', email: '' })
+onMounted(async () => { try { const u = await apiRequest('/api/auth/me'); account.value = u; setCurrentUser(u) } catch { await router.replace('/login') } })
 
 const navigationItems = [
   { label: 'Dashboard', path: '/', icon: '▦' },
@@ -26,9 +29,7 @@ function openAccountPage(path) {
   router.push(path)
 }
 
-function logOut() {
-  accountMenuOpen.value = false
-}
+async function logOut() { accountMenuOpen.value = false; try { await apiRequest('/api/auth/logout', { method: 'POST' }) } finally { setCurrentUser(null); await router.replace('/login') } }
 </script>
 
 <template>
@@ -88,8 +89,8 @@ function logOut() {
         >
           <span class="avatar" aria-hidden="true">AC</span>
           <span class="account-info">
-            <b>Alex Carter</b>
-            <small>alex.carter@email.com</small>
+            <b>{{ account.firstName }} {{ account.lastName }}</b>
+            <small>{{ account.email }}</small>
           </span>
         </button>
       </div>

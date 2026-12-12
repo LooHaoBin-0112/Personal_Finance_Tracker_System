@@ -1,0 +1,3 @@
+const base=(import.meta.env.VITE_API_BASE_URL||'http://localhost:5012').replace(/\/$/,'')
+export async function apiRequest(path,options={}){const r=await fetch(base+path,{...options,credentials:'include',headers:{...(options.body?{'Content-Type':'application/json'}:{}),...options.headers}});const t=await r.text();let d=null;if(t){try{d=JSON.parse(t)}catch{d={message:t}}}if(!r.ok){const e=new Error(d?.message||d?.title||`HTTP ${r.status}`);e.status=r.status;throw e}return d}
+let user=null;export const setCurrentUser=u=>user=u;export const getCurrentUser=()=>user;export async function loadCurrentUser(){try{return user=await apiRequest('/api/auth/me')}catch(e){user=null;if(e.status===401)return null;throw e}}
