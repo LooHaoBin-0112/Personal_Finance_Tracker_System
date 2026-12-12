@@ -753,3 +753,9 @@
   width: min(100%, 640px);
   margin-inline: auto;
 }
+
+
+/* Keep the Change Password action aligned to the right edge of its form. */
+.settings-form-actions {
+  justify-content: flex-end;
+}
