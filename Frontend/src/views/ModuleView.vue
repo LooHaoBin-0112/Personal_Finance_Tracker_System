@@ -43,6 +43,7 @@ const showCategoryForm = ref(false)
 const showPaymentForm = ref(false)
 const categoryDraft = reactive({ categoryName: '', categoryType: 'Expense' })
 const paymentDraft = reactive({ paymentMethodName: '' })
+const transactionErrors = reactive({ amount: '', date: '', category: '', paymentMethod: '' })
 
 const currentDate = new Date()
 const today = [currentDate.getFullYear(), String(currentDate.getMonth() + 1).padStart(2, '0'), String(currentDate.getDate()).padStart(2, '0')].join('-')
@@ -196,7 +197,13 @@ onMounted(loadModule)
 
 async function submitTransaction() {
   resetMessages()
-  if (!transactionDraft.categoryId || !transactionDraft.paymentMethodId) { errorMessage.value = 'Please choose a category and payment method.'; return }
+  Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '' })
+  const amount = Number(transactionDraft.amount)
+  if (!transactionDraft.amount || !Number.isFinite(amount) || amount <= 0) transactionErrors.amount = 'Please enter an amount greater than RM 0.'
+  if (!transactionDraft.transactionDate || transactionDraft.transactionDate > today) transactionErrors.date = 'Date cannot be later than today.'
+  if (!transactionDraft.categoryId) transactionErrors.category = 'Please select a category.'
+  if (!transactionDraft.paymentMethodId) transactionErrors.paymentMethod = 'Please select a payment method.'
+  if (Object.values(transactionErrors).some(Boolean)) return
   saving.value = true
   try {
     await api('/api/finance/transactions', { method: 'POST', body: JSON.stringify({ ...transactionDraft, amount: Number(transactionDraft.amount), transactionTime: transactionDraft.transactionTime.length === 5 ? transactionDraft.transactionTime + ':00' : transactionDraft.transactionTime, userId }) })
@@ -208,23 +215,32 @@ async function submitTransaction() {
 }
 async function submitCategory() {
   resetMessages()
+  const name = categoryDraft.categoryName.trim()
+  const type = transactionDraft.transactionType
+  if (!name) return
   saving.value = true
   try {
-    await api('/api/finance/categories', { method: 'POST', body: JSON.stringify({ ...categoryDraft, userId }) })
-    Object.assign(categoryDraft, { categoryName: '', categoryType: 'Expense' })
-    showCategoryForm.value = false
+    await api('/api/finance/categories', { method: 'POST', body: JSON.stringify({ categoryName: name, categoryType: type, userId }) })
     await loadShared()
+    const created = activeCategories.value.find(item => item.categoryName.toLowerCase() === name.toLowerCase())
+    if (created) transactionDraft.categoryId = created.categoryId
+    categoryDraft.categoryName = ''
+    showCategoryForm.value = false
     successMessage.value = 'Category created.'
   } catch (error) { fail(error) } finally { saving.value = false }
 }
 async function submitPaymentMethod() {
   resetMessages()
+  const name = paymentDraft.paymentMethodName.trim()
+  if (!name) return
   saving.value = true
   try {
-    await api('/api/finance/payment-methods', { method: 'POST', body: JSON.stringify({ ...paymentDraft, userId }) })
+    await api('/api/finance/payment-methods', { method: 'POST', body: JSON.stringify({ paymentMethodName: name, userId }) })
+    await loadShared()
+    const created = activePaymentMethods.value.find(item => item.paymentMethodName.toLowerCase() === name.toLowerCase())
+    if (created) transactionDraft.paymentMethodId = created.paymentMethodId
     paymentDraft.paymentMethodName = ''
     showPaymentForm.value = false
-    await loadShared()
     successMessage.value = 'Payment method created.'
   } catch (error) { fail(error) } finally { saving.value = false }
 }
@@ -310,15 +326,59 @@ async function submitRepayment() {
 function budgetSpent(budget) {
   return transactions.value.filter(x => x.transactionType === 'Expense' && x.categoryId === budget.categoryId && x.transactionDate >= budget.startDate && x.transactionDate <= budget.endDate).reduce((sum, x) => sum + Number(x.amount), 0)
 }
-function openCreate() { showForm.value = true; resetMessages() }
-function closeTransactionForm() { showForm.value = false; Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' }) }
+function setTransactionDateTime() {
+  const now = new Date()
+  const localDate = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+  transactionDraft.transactionDate = localDate
+  transactionDraft.transactionTime = now.toTimeString().slice(0, 5)
+}
+function openCreate() {
+  resetMessages()
+  if (pageKey.value === 'transactions') {
+    Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
+    setTransactionDateTime()
+    Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '' })
+    showCategoryForm.value = false
+    showPaymentForm.value = false
+  }
+  showForm.value = true
+}
+function closeTransactionForm() {
+  showForm.value = false
+  Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
+  setTransactionDateTime()
+  Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '' })
+  showCategoryForm.value = false
+  showPaymentForm.value = false
+}
+function chooseCategory(value) {
+  if (value === '__add_new__') {
+    transactionDraft.categoryId = ''
+    categoryDraft.categoryName = ''
+    categoryDraft.categoryType = transactionDraft.transactionType
+    showCategoryForm.value = true
+  } else {
+    transactionDraft.categoryId = value
+    transactionErrors.category = ''
+  }
+}
+function choosePaymentMethod(value) {
+  if (value === '__add_new__') {
+    transactionDraft.paymentMethodId = ''
+    paymentDraft.paymentMethodName = ''
+    showPaymentForm.value = true
+  } else {
+    transactionDraft.paymentMethodId = value
+    transactionErrors.paymentMethod = ''
+  }
+}
 </script>
 
 <template>
   <div class="finance-module">
     <div class="page-heading finance-page-heading">
       <div><h1>{{ pageTitle }}</h1><p>{{ pageDescription }}</p></div>
-      <button v-if="['budgets','savings','recurring','debts'].includes(pageKey)" class="finance-primary-button" type="button" @click="openCreate">
+      <button v-if="['transactions','budgets','savings','recurring','debts'].includes(pageKey)" class="finance-primary-button" type="button" @click="openCreate">
         <span aria-hidden="true">＋</span> {{ pageKey === 'transactions' ? 'Add Transaction' : pageKey === 'budgets' ? 'Create Budget' : pageKey === 'savings' ? 'New Goal' : pageKey === 'recurring' ? 'New Schedule' : 'Add Record' }}
       </button>
     </div>
@@ -352,18 +412,55 @@ function closeTransactionForm() { showForm.value = false; Object.assign(transact
 
       <div v-if="showForm" class="finance-form-backdrop" @click.self="closeTransactionForm">
       <section class="finance-panel finance-form-panel finance-transaction-modal">
-        <div class="finance-panel-heading"><div><h2>New Transaction</h2><p>Record an income or expense. This form stays here until you cancel or save successfully.</p></div><button class="finance-icon-button" type="button" aria-label="Cancel transaction" @click="closeTransactionForm">×</button></div>
-        <form class="finance-form-grid" @submit.prevent="submitTransaction">
-          <label>Transaction Type<select v-model="transactionDraft.transactionType"><option>Expense</option><option>Income</option></select></label>
-          <label>Amount (RM)<input v-model="transactionDraft.amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></label>
-          <label>Date<input v-model="transactionDraft.transactionDate" type="date" required /></label>
-          <label>Time<input v-model="transactionDraft.transactionTime" type="time" required /></label>
-          <label>Category<select v-model="transactionDraft.categoryId" required><option value="" disabled>Select category</option><option v-for="item in activeCategories" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option></select></label>
-          <label>Payment Method<select v-model="transactionDraft.paymentMethodId" required><option value="" disabled>Select payment method</option><option v-for="item in activePaymentMethods" :key="item.paymentMethodId" :value="item.paymentMethodId">{{ item.paymentMethodName }}</option></select></label>
-          <label class="finance-full-field">Description<input v-model.trim="transactionDraft.description" maxlength="255" placeholder="What was this transaction for?" /></label>
-          <div class="finance-form-footer finance-full-field"><button class="finance-secondary-button" type="button" @click="closeTransactionForm">Cancel</button><span>Category and payment method are required.</span><button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save Transaction' }}</button></div>
+        <div class="finance-panel-heading"><div><h2>New Transaction</h2></div><button class="finance-icon-button" type="button" aria-label="Cancel transaction" @click="closeTransactionForm">×</button></div>
+        <form class="finance-form-grid transaction-entry-form" novalidate @submit.prevent="submitTransaction">
+          <div class="transaction-type-field finance-full-field">
+            <span class="transaction-field-label">Transaction Type</span>
+            <div class="transaction-type-switch" role="group" aria-label="Transaction type">
+              <button type="button" :class="{ active: transactionDraft.transactionType === 'Expense' }" @click="transactionDraft.transactionType = 'Expense'">Expense</button>
+              <button type="button" :class="{ active: transactionDraft.transactionType === 'Income' }" @click="transactionDraft.transactionType = 'Income'">Income</button>
+            </div>
+          </div>
+          <label class="transaction-field">Amount (RM)
+            <input v-model="transactionDraft.amount" :class="{ 'is-invalid': transactionErrors.amount }" type="number" min="0.01" step="any" inputmode="decimal" placeholder="0.00" />
+            <small v-if="transactionErrors.amount" class="transaction-field-error">{{ transactionErrors.amount }}</small>
+          </label>
+          <label class="transaction-field">Date
+            <input v-model="transactionDraft.transactionDate" :class="{ 'is-invalid': transactionErrors.date }" type="date" :max="today" />
+            <small v-if="transactionErrors.date" class="transaction-field-error">{{ transactionErrors.date }}</small>
+          </label>
+          <label class="transaction-field">Time<input v-model="transactionDraft.transactionTime" type="time" /></label>
+          <div class="transaction-field">
+            <label for="transaction-category-select">Category</label>
+            <select id="transaction-category-select" :value="transactionDraft.categoryId" :class="{ 'is-invalid': transactionErrors.category }" @change="chooseCategory($event.target.value)">
+              <option value="" disabled>Select category</option>
+              <option v-for="item in activeCategories" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option>
+              <option disabled value="__separator_category__">────────────────</option>
+              <option value="__add_new__">+ Add new category</option>
+            </select>
+            <small v-if="transactionErrors.category" class="transaction-field-error">{{ transactionErrors.category }}</small>
+            <form v-if="showCategoryForm" class="transaction-inline-create" @submit.prevent="submitCategory">
+              <input v-model.trim="categoryDraft.categoryName" maxlength="30" placeholder="New category name" />
+              <div><button class="finance-primary-button" type="submit" :disabled="saving">Add category</button><button class="finance-secondary-button" type="button" @click="showCategoryForm = false">Cancel</button></div>
+            </form>
+          </div>
+          <div class="transaction-field">
+            <label for="transaction-payment-select">Payment Method</label>
+            <select id="transaction-payment-select" :value="transactionDraft.paymentMethodId" :class="{ 'is-invalid': transactionErrors.paymentMethod }" @change="choosePaymentMethod($event.target.value)">
+              <option value="" disabled>Select payment method</option>
+              <option v-for="item in activePaymentMethods" :key="item.paymentMethodId" :value="item.paymentMethodId">{{ item.paymentMethodName }}</option>
+              <option disabled value="__separator_payment__">────────────────</option>
+              <option value="__add_new__">+ Add new payment method</option>
+            </select>
+            <small v-if="transactionErrors.paymentMethod" class="transaction-field-error">{{ transactionErrors.paymentMethod }}</small>
+            <form v-if="showPaymentForm" class="transaction-inline-create" @submit.prevent="submitPaymentMethod">
+              <input v-model.trim="paymentDraft.paymentMethodName" maxlength="30" placeholder="New payment method name" />
+              <div><button class="finance-primary-button" type="submit" :disabled="saving">Add payment method</button><button class="finance-secondary-button" type="button" @click="showPaymentForm = false">Cancel</button></div>
+            </form>
+          </div>
+          <label class="finance-full-field transaction-field">Description<input v-model.trim="transactionDraft.description" maxlength="255" placeholder="What was this transaction for?" /></label>
+          <div class="finance-form-footer finance-full-field"><button class="finance-secondary-button" type="button" @click="closeTransactionForm">Cancel</button><button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Add Transaction' }}</button></div>
         </form>
-        <div v-if="!activeCategories.length || !activePaymentMethods.length" class="finance-inline-manage"><p>Set up your categories and payment methods before saving.</p><button type="button" @click="showCategoryForm = true">＋ Add Category</button><button type="button" @click="showPaymentForm = true">＋ Add Payment Method</button></div>
       </section>
       </div>
 
