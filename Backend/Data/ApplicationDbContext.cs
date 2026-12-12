@@ -72,7 +72,7 @@ public sealed class ApplicationDbContext : DbContext
             e.Property(x => x.Description).HasColumnName("Description").HasMaxLength(30);
             e.Property(x => x.UserId).HasColumnName("User_ID").HasMaxLength(10).IsRequired();
             e.Property(x => x.CategoryId).HasColumnName("Category_ID").HasMaxLength(10).IsRequired();
-            e.Property(x => x.PaymentMethodId).HasColumnName("Payment_Method_ID").HasMaxLength(10).IsRequired();
+            e.Property(x => x.PaymentMethodId).HasColumnName("Payment_Method_ID").HasMaxLength(10).IsRequired(false);
             e.HasIndex(x => new { x.UserId, x.TransactionDateTime }).HasDatabaseName("IX_Transaction_User_Date");
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Category>().WithMany()
