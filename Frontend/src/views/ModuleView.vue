@@ -627,7 +627,7 @@ function choosePaymentMethod(value) {
         </div>
         <div v-else class="finance-empty"><span>▤</span><b>No budgets created</b><p>Create a budget to track spending by category and period.</p><button class="finance-primary-button" type="button" @click="openCreate">Create Budget</button></div>
       </section>
-      <div v-if="budgetDeleteTarget" class="finance-form-backdrop" @click.self="budgetDeleteTarget = null">
+      <div v-if="budgetDeleteTarget" class="finance-form-backdrop budget-delete-backdrop" @click.self="budgetDeleteTarget = null">
         <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
           <h2>Delete Budget?</h2>
           <p>Are you sure you want to deactivate the {{ categoryName(budgetDeleteTarget.categoryId) }} budget? Its record and transaction history will be preserved.</p>
