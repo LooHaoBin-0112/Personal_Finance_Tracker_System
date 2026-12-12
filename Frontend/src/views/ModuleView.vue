@@ -525,7 +525,7 @@ function choosePaymentMethod(value) {
         </div>
         <div v-if="filteredTransactions.length" class="finance-table-wrap">
           <table class="finance-table transaction-record-table">
-            <thead><tr><th>DATE &amp; TIME</th><th>TYPE</th><th>CATEGORY</th><th>PAYMENT METHOD</th><th class="finance-align-right">AMOUNT</th><th></th></tr></thead>
+            <thead><tr><th>TRANSACTION TIME</th><th>TYPE</th><th>CATEGORY</th><th>PAYMENT METHOD</th><th class="finance-align-right">AMOUNT</th><th></th></tr></thead>
             <tbody><tr v-for="item in filteredTransactions" :key="item.transactionId">
               <td><b>{{ dateLabel(item.transactionDate) }}</b><small>{{ item.transactionTime?.slice(0,5) }}</small></td>
               <td><span class="finance-pill" :class="item.transactionType === 'Income' ? 'pill-income' : 'pill-expense'">{{ item.transactionType }}</span></td>
