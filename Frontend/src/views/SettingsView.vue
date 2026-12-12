@@ -19,9 +19,9 @@ function showServerError(message) {
   if (/current password/i.test(message)) {
     fieldErrors.currentPassword = message
   } else if (/new passwords do not match/i.test(message)) {
-    fieldErrors.confirmPassword = message
+    fieldErrors.confirmPassword = 'Confirm New Password does not match New Password.'
   } else if (/new password|different password/i.test(message)) {
-    fieldErrors.newPassword = message
+    fieldErrors.newPassword = 'New Password must contain 6–20 characters and must be different from your current password.'
   } else {
     fieldErrors.currentPassword = message || 'Unable to update your password. Please try again.'
   }
