@@ -941,3 +941,5 @@
   .budget-card-grid { grid-template-columns:1fr; }
   .budget-form-footer { flex-wrap:wrap; }
 }
+
+.budget-modal + .finance-form-backdrop { z-index:100; }
