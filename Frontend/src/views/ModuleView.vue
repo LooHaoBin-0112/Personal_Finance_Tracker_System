@@ -341,7 +341,7 @@ async function submitRepayment() {
 function budgetSpent(budget) {
   return transactions.value.filter(x => x.transactionType === 'Expense' && x.categoryId === budget.categoryId && x.transactionDate >= budget.startDate && x.transactionDate <= budget.endDate).reduce((sum, x) => sum + Number(x.amount), 0)
 }
-async function confirmDeleteCategory() {
+async async function confirmDeleteCategory() {
   if (!categoryToDelete.value) return
   saving.value = true
   try {
@@ -524,11 +524,10 @@ function choosePaymentMethod(value) {
         </div>
         <div v-if="filteredTransactions.length" class="finance-table-wrap">
           <table class="finance-table transaction-record-table">
-            <thead><tr><th>TRANSACTION TIME</th><th>TYPE</th><th>DATE</th><th>CATEGORY</th><th>PAYMENT METHOD</th><th class="finance-align-right">AMOUNT</th><th></th></tr></thead>
+            <thead><tr><th>DATE &amp; TIME</th><th>TYPE</th><th>CATEGORY</th><th>PAYMENT METHOD</th><th class="finance-align-right">AMOUNT</th><th></th></tr></thead>
             <tbody><tr v-for="item in filteredTransactions" :key="item.transactionId">
-              <td><b>{{ item.transactionId }}</b><small>{{ item.description || '—' }}</small></td>
+              <td><b>{{ dateLabel(item.transactionDate) }}</b><small>{{ item.transactionTime?.slice(0,5) }}</small></td>
               <td><span class="finance-pill" :class="item.transactionType === 'Income' ? 'pill-income' : 'pill-expense'">{{ item.transactionType }}</span></td>
-              <td>{{ dateLabel(item.transactionDate) }}<small>{{ item.transactionTime?.slice(0,5) }}</small></td>
               <td>{{ categoryName(item.categoryId) }}</td>
               <td>{{ item.paymentMethodId ? paymentName(item.paymentMethodId) : '—' }}</td>
               <td class="finance-align-right" :class="item.transactionType === 'Income' ? 'finance-positive' : 'finance-negative'"><b>{{ item.transactionType === 'Income' ? '+' : '−' }} {{ money(item.amount) }}</b></td>
