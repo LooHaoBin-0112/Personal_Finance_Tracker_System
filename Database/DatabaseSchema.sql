@@ -16,12 +16,13 @@ CREATE TABLE IF NOT EXISTS "User" (
         CHECK ("First_Name" IS NULL OR char_length(BTRIM("First_Name")) BETWEEN 1 AND 30),
     "Last_Name" VARCHAR(30)
         CHECK ("Last_Name" IS NULL OR char_length(BTRIM("Last_Name")) BETWEEN 1 AND 30),
-    "Gender" VARCHAR(10)
-        CHECK ("Gender" IS NULL OR "Gender" IN ('Male', 'Female', 'Other')),
+    "Gender" VARCHAR(10),
     "Date_Of_Birth" DATE,
     "Failed_Login_Attempts" INTEGER NOT NULL DEFAULT 0
         CHECK ("Failed_Login_Attempts" >= 0),
     "Lockout_Until" TIMESTAMP,
+    CONSTRAINT "CHK_User_Gender"
+        CHECK ("Gender" IS NULL OR "Gender" IN ('Male', 'Female')),
     CONSTRAINT "UQ_User_Email" UNIQUE ("Email")
 );
 
