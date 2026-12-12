@@ -134,6 +134,10 @@ CREATE TABLE IF NOT EXISTS "Budget" (
         CHECK ("End_Date" >= "Start_Date")
 );
 
+-- Existing database compatibility: allow the account to be created before first profile completion.
+ALTER TABLE "User" ALTER COLUMN "First_Name" DROP NOT NULL;
+ALTER TABLE "User" ALTER COLUMN "Last_Name" DROP NOT NULL;
+
 -- INDEXES
 CREATE INDEX IF NOT EXISTS "IX_Transaction_User_Date"
     ON "Transaction" ("User_ID", "Transaction_Date_Time" DESC);
