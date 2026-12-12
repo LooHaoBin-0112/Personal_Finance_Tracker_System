@@ -83,6 +83,16 @@ public sealed class FinanceController : ControllerBase
     public async Task<IActionResult> GetPaymentMethods()
         => Ok(await _db.PaymentMethods.Where(x => x.UserId == CurrentUserId).OrderBy(x => x.PaymentMethodName).ToListAsync());
 
+    [HttpDelete("payment-methods/{id}")]
+    public async Task<IActionResult> DeactivatePaymentMethod(string id)
+    {
+        var paymentMethod = await _db.PaymentMethods.SingleOrDefaultAsync(x => x.PaymentMethodId == id && x.UserId == CurrentUserId);
+        if (paymentMethod is null) return NotFound(new { message = "Payment method not found." });
+        paymentMethod.Status = "Inactive";
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
     [HttpPost("payment-methods")]
     public async Task<IActionResult> CreatePaymentMethod(PaymentMethod input)
     {
