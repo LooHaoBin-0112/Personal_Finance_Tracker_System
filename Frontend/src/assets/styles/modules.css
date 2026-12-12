@@ -942,4 +942,4 @@
   .budget-form-footer { flex-wrap:wrap; }
 }
 
-.budget-modal + .finance-form-backdrop { z-index:100; }
+.budget-delete-backdrop { z-index:100; }
