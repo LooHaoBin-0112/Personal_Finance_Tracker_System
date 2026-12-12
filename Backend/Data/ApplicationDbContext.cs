@@ -45,7 +45,7 @@ public sealed class ApplicationDbContext : DbContext
             e.HasAlternateKey(x => new { x.UserId, x.CategoryId }).HasName("UQ_Category_User_ID");
             e.HasIndex(x => new { x.UserId, x.CategoryName, x.CategoryType }).IsUnique().HasDatabaseName("UQ_Category_User_Name_Type");
             e.HasIndex(x => new { x.UserId, x.Status }).HasDatabaseName("IX_Category_User_Status");
-            e.HasOne(x => x.User).WithMany(x => x.Categories).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<User>().WithMany(x => x.Categories).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<PaymentMethod>(e =>
@@ -59,7 +59,7 @@ public sealed class ApplicationDbContext : DbContext
             e.HasAlternateKey(x => new { x.UserId, x.PaymentMethodId }).HasName("UQ_Payment_Method_User_ID");
             e.HasIndex(x => new { x.UserId, x.PaymentMethodName }).IsUnique().HasDatabaseName("UQ_Payment_Method_User_Name");
             e.HasIndex(x => new { x.UserId, x.Status }).HasDatabaseName("IX_Payment_Method_User_Status");
-            e.HasOne(x => x.User).WithMany(x => x.PaymentMethods).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<User>().WithMany(x => x.PaymentMethods).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<FinanceTransaction>(e =>
