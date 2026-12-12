@@ -231,13 +231,46 @@ public sealed class FinanceController : ControllerBase
     public async Task<IActionResult> GetBudgets()
         => Ok(await _db.Budgets.Where(x => x.UserId == CurrentUserId).OrderByDescending(x => x.StartDate).ToListAsync());
 
+    [HttpPut("budgets/{id}")]
+    public async Task<IActionResult> UpdateBudget(string id, Budget input)
+    {
+        var userId = CurrentUserId;
+        var existing = await _db.Budgets.SingleOrDefaultAsync(x => x.BudgetId == id && x.UserId == userId);
+        if (existing is null) return NotFound(new { message = "Budget not found." });
+        if (input.AllocatedAmount <= 0 || input.EndDate < input.StartDate)
+            return BadRequest(new { message = "Check the budget amount and date range." });
+        if (input.PeriodType is not ("Weekly" or "Monthly" or "Yearly" or "Custom"))
+            return BadRequest(new { message = "Select a valid budget period." });
+        var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == userId && x.Status == "Active" && x.CategoryType == "Expense");
+        if (category is null) return BadRequest(new { message = "A budget must use one of your active expense categories." });
+        if (existing.Status == "Active" && await _db.Budgets.AnyAsync(x => x.BudgetId != id && x.UserId == userId && x.CategoryId == input.CategoryId && x.Status == "Active" && x.StartDate <= input.EndDate && input.StartDate <= x.EndDate))
+            return Conflict(new { message = "An active budget for this category already overlaps the selected date range." });
+        existing.AllocatedAmount = input.AllocatedAmount;
+        existing.PeriodType = input.PeriodType;
+        existing.StartDate = input.StartDate;
+        existing.EndDate = input.EndDate;
+        existing.CategoryId = input.CategoryId;
+        await _db.SaveChangesAsync();
+        return Ok(existing);
+    }
+
+    [HttpDelete("budgets/{id}")]
+    public async Task<IActionResult> DeactivateBudget(string id)
+    {
+        var budget = await _db.Budgets.SingleOrDefaultAsync(x => x.BudgetId == id && x.UserId == CurrentUserId);
+        if (budget is null) return NotFound(new { message = "Budget not found." });
+        budget.Status = "Inactive";
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
     [HttpPost("budgets")]
     public async Task<IActionResult> CreateBudget(Budget input)
     {
         input.UserId = CurrentUserId;
         if (input.AllocatedAmount <= 0 || input.EndDate < input.StartDate)
             return BadRequest(new { message = "Check the budget amount and date range." });
-        if (input.PeriodType is not ("Weekly" or "Monthly" or "Custom"))
+        if (input.PeriodType is not ("Weekly" or "Monthly" or "Yearly" or "Custom"))
             return BadRequest(new { message = "Select a valid budget period." });
 
         var category = await _db.Categories.SingleOrDefaultAsync(x =>
