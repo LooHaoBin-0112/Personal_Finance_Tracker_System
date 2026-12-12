@@ -33,7 +33,7 @@ public sealed class AuthController : ControllerBase
         var email = request.Email?.Trim() ?? string.Empty;
 
         if (!EmailPattern.IsMatch(email))
-            return BadRequest(new { message = "Email must contain 1–20 letters or digits before @gmail.com." });
+            return BadRequest(new { message = "Please enter a valid email address." });
 
         if (!IsValidPassword(request.Password))
             return BadRequest(new { message = "Password must be at least 6 characters." });
