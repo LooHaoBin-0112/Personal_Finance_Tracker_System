@@ -132,6 +132,8 @@ public sealed class FinanceController : ControllerBase
         input.UserId = CurrentUserId;
         if (input.Amount <= 0 || input.TransactionType is not ("Income" or "Expense"))
             return BadRequest(new { message = "Enter a positive amount and select Income or Expense." });
+        if (input.TransactionDate > DateOnly.FromDateTime(DateTime.Today))
+            return BadRequest(new { message = "Transaction date cannot be later than today." });
 
         input.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
         if (input.Description?.Length > 30)
@@ -187,6 +189,8 @@ public sealed class FinanceController : ControllerBase
         if (existing is null) return NotFound(new { message = "Transaction not found." });
         if (input.Amount <= 0 || input.TransactionType is not ("Income" or "Expense"))
             return BadRequest(new { message = "Enter a positive amount and select Income or Expense." });
+        if (input.TransactionDate > DateOnly.FromDateTime(DateTime.Today))
+            return BadRequest(new { message = "Transaction date cannot be later than today." });
         var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == userId && x.Status == "Active");
         if (category is null || category.CategoryType != input.TransactionType)
             return BadRequest(new { message = "Choose an active category that matches the transaction type." });
