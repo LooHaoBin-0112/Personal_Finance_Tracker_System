@@ -1,4 +1,4 @@
-const base = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5012').replace(/\\/$/, '')
+const base = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5012').replace(/\/$/, '')
 
 export async function apiRequest(path, options = {}) {
   const response = await fetch(base + path, {
