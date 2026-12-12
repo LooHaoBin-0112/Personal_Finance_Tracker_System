@@ -47,7 +47,9 @@ const budgetDeleteTarget = ref(null)
 const budgetErrors = reactive({ category: '', amount: '', startDate: '', endDate: '' })
 const budgetPeriods = [{ value: 'Weekly', label: 'Weekly', icon: '▦' }, { value: 'Monthly', label: 'Monthly', icon: '▤' }, { value: 'Yearly', label: 'Yearly', icon: '▧' }, { value: 'Custom', label: 'Custom', icon: '⚙' }]
 const showCategoryMenu = ref(false)
+const showPaymentMenu = ref(false)
 const categoryToDelete = ref(null)
+const paymentMethodToDelete = ref(null)
 const categoryDraft = reactive({ categoryName: '', categoryType: 'Expense' })
 const paymentDraft = reactive({ paymentMethodName: '' })
 const transactionErrors = reactive({ amount: '', date: '', time: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
@@ -416,6 +418,18 @@ async function confirmDeleteCategory() {
     successMessage.value = 'Category deactivated. Existing transaction history is preserved.'
   } catch (error) { fail(error) } finally { saving.value = false }
 }
+async function confirmDeletePaymentMethod() {
+  if (!paymentMethodToDelete.value) return
+  saving.value = true
+  try {
+    const id = paymentMethodToDelete.value.paymentMethodId
+    await api('/api/finance/payment-methods/' + encodeURIComponent(id), { method: 'DELETE' })
+    if (transactionDraft.paymentMethodId === id) transactionDraft.paymentMethodId = ''
+    paymentMethodToDelete.value = null
+    await loadShared()
+    successMessage.value = 'Payment method deactivated. Existing transaction history is preserved.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
 function openEdit(item) {
   resetMessages()
   editingTransactionId.value = item.transactionId
@@ -480,15 +494,8 @@ function chooseCategory(value) {
   }
 }
 function choosePaymentMethod(value) {
-  if (value === '__add_new__') {
-    transactionDraft.paymentMethodId = ''
-    transactionErrors.paymentMethodName = ''
-    paymentDraft.paymentMethodName = ''
-    showPaymentForm.value = true
-  } else {
-    transactionDraft.paymentMethodId = value
-    transactionErrors.paymentMethod = ''
-  }
+  transactionDraft.paymentMethodId = value
+  transactionErrors.paymentMethod = ''
 }
 </script>
 
@@ -496,7 +503,7 @@ function choosePaymentMethod(value) {
   <div class="finance-module">
     <div class="page-heading finance-page-heading">
       <div><h1>{{ pageTitle }}</h1><p>{{ pageDescription }}</p></div>
-      <button v-if="['transactions','budgets','savings','recurring','debts'].includes(pageKey)" class="finance-primary-button" type="button" @click="openCreate">
+      <button v-if="['budgets','savings','recurring','debts'].includes(pageKey)" class="finance-primary-button" type="button" @click="openCreate">
         <span aria-hidden="true">＋</span> {{ pageKey === 'transactions' ? 'Add Transaction' : pageKey === 'budgets' ? 'Create Budget' : pageKey === 'savings' ? 'New Goal' : pageKey === 'recurring' ? 'New Schedule' : 'Add Record' }}
       </button>
     </div>
@@ -518,7 +525,7 @@ function choosePaymentMethod(value) {
           <div class="finance-panel-heading"><div><h2>{{ editingTransactionId ? 'Edit Transaction' : 'New Transaction' }}</h2></div><button class="finance-icon-button" type="button" aria-label="Close" @click="closeTransactionForm">×</button></div>
           <form class="finance-form-grid transaction-entry-form" novalidate @submit.prevent="submitTransaction">
             <div class="transaction-type-field">
-              <span class="transaction-field-label">Transaction Type <b class="required-star">*</b></span>
+              <span class="transaction-field-label">Transaction Type<b class="required-star">*</b></span>
               <div class="transaction-type-switch" role="group" aria-label="Transaction type">
                 <button type="button" :class="{ active: transactionDraft.transactionType === 'Expense' }" @click="transactionDraft.transactionType = 'Expense'">Expense</button>
                 <button type="button" :class="{ active: transactionDraft.transactionType === 'Income' }" @click="transactionDraft.transactionType = 'Income'">Income</button>
@@ -528,7 +535,7 @@ function choosePaymentMethod(value) {
               <input v-model="transactionDraft.amount" :class="{ 'is-invalid': transactionErrors.amount }" type="number" min="0.01" step="any" inputmode="decimal" placeholder="0.00" />
               <small v-if="transactionErrors.amount" class="transaction-field-error">{{ transactionErrors.amount }}</small>
             </label>
-            <label class="transaction-field">Date <b class="required-star">*</b>
+            <label class="transaction-field">Date<b class="required-star">*</b>
               <input v-model="transactionDraft.transactionDate" :class="{ 'is-invalid': transactionErrors.date }" type="date" :max="today" />
               <small v-if="transactionErrors.date" class="transaction-field-error">{{ transactionErrors.date }}</small>
             </label>
@@ -553,13 +560,19 @@ function choosePaymentMethod(value) {
                 <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitCategory">Add category</button><button class="finance-secondary-button" type="button" @click="showCategoryForm = false; transactionErrors.categoryName = ''">Cancel</button></div>
               </div>
             </div>
-            <div class="transaction-field">
-              <label for="transaction-payment-select">Payment Method <b class="required-star">*</b></label>
-              <select id="transaction-payment-select" :value="transactionDraft.paymentMethodId" :class="{ 'is-invalid': transactionErrors.paymentMethod }" @change="choosePaymentMethod($event.target.value)">
-                <option value="">Select payment method</option>
-                <option v-for="item in activePaymentMethods" :key="item.paymentMethodId" :value="item.paymentMethodId">{{ item.paymentMethodName }}</option>
-                <option value="__add_new__">+ Add new payment method</option>
-              </select>
+            <div class="transaction-field transaction-select-field">
+              <label for="transaction-payment-select">Payment Method<b class="required-star">*</b></label>
+              <button id="transaction-payment-select" class="transaction-category-trigger" type="button" :class="{ 'is-invalid': transactionErrors.paymentMethod }" @click="showPaymentMenu = !showPaymentMenu; showCategoryMenu = false">
+                <span>{{ activePaymentMethods.find(x => x.paymentMethodId === transactionDraft.paymentMethodId)?.paymentMethodName || 'Select payment method' }}</span><span class="transaction-select-chevron" aria-hidden="true"></span>
+              </button>
+              <div v-if="showPaymentMenu" class="transaction-category-menu">
+                <div v-for="item in activePaymentMethods" :key="item.paymentMethodId" class="transaction-category-option">
+                  <button type="button" @click="transactionDraft.paymentMethodId = item.paymentMethodId; transactionErrors.paymentMethod = ''; showPaymentMenu = false">{{ item.paymentMethodName }}</button>
+                  <button type="button" class="transaction-category-remove" aria-label="Delete payment method" @click="paymentMethodToDelete = item; showPaymentMenu = false">×</button>
+                </div>
+                <div class="transaction-select-divider"></div>
+                <button type="button" class="transaction-category-add" @click="showPaymentMenu = false; showPaymentForm = true; paymentDraft.paymentMethodName = ''; transactionErrors.paymentMethodName = ''">+ Add new payment method</button>
+              </div>
               <small v-if="transactionErrors.paymentMethod" class="transaction-field-error">{{ transactionErrors.paymentMethod }}</small>
               <div v-if="showPaymentForm" class="transaction-inline-create">
                 <input v-model.trim="paymentDraft.paymentMethodName" :class="{ 'is-invalid': transactionErrors.paymentMethodName }" maxlength="30" placeholder="New payment method name" />
@@ -567,7 +580,7 @@ function choosePaymentMethod(value) {
                 <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitPaymentMethod">Add payment method</button><button class="finance-secondary-button" type="button" @click="showPaymentForm = false; transactionErrors.paymentMethodName = ''">Cancel</button></div>
               </div>
             </div>
-            <label class="finance-full-field transaction-field">Description <span class="optional-label">(Optional)</span><input v-model.trim="transactionDraft.description" maxlength="30" placeholder="What was this transaction for?" /></label>
+            <label class="finance-full-field transaction-field">Description<input v-model.trim="transactionDraft.description" maxlength="30" placeholder="What was this transaction for?" /></label>
             <div class="finance-form-footer finance-full-field">
               <button v-if="editingTransactionId" class="finance-danger-button" type="button" :disabled="saving" @click="deleteEditingTransaction">Delete</button>
               <button v-else class="finance-secondary-button" type="button" @click="closeTransactionForm">Cancel</button>
@@ -576,11 +589,11 @@ function choosePaymentMethod(value) {
           </form>
         </section>
       </div>
-      <div v-if="categoryToDelete" class="finance-form-backdrop" @click.self="categoryToDelete = null">
+      <div v-if="categoryToDelete || paymentMethodToDelete" class="finance-form-backdrop" @click.self="categoryToDelete = null; paymentMethodToDelete = null">
         <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
-          <h2>Delete Category?</h2>
-          <p>Are you sure you want to delete “{{ categoryToDelete.categoryName }}”? This will deactivate it only. Existing transaction history will be preserved.</p>
-          <div><button class="finance-secondary-button" type="button" @click="categoryToDelete = null">Cancel</button><button class="finance-danger-button" type="button" :disabled="saving" @click="confirmDeleteCategory">Delete</button></div>
+          <h2>Delete {{ categoryToDelete ? 'Category' : 'Payment Method' }}?</h2>
+          <p>Are you sure you want to delete “{{ categoryToDelete?.categoryName || paymentMethodToDelete?.paymentMethodName }}”? This will only change its status to Inactive. Existing transaction history will be preserved.</p>
+          <div><button class="finance-secondary-button" type="button" @click="categoryToDelete = null; paymentMethodToDelete = null">Cancel</button><button class="finance-danger-button" type="button" :disabled="saving" @click="categoryToDelete ? confirmDeleteCategory() : confirmDeletePaymentMethod()">Delete</button></div>
         </section>
       </div>
       <section class="finance-panel">
