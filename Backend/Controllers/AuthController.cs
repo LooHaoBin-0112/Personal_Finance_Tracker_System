@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Backend.Controllers;
 
@@ -41,12 +42,11 @@ public sealed class AuthController : ControllerBase
         if (!string.Equals(request.Password, request.ConfirmPassword, StringComparison.Ordinal))
             return BadRequest(new { message = "Passwords do not match." });
 
-        if (await _db.Users.AnyAsync(user => user.Email == email))
-            return Conflict(new { message = "Email is already registered." });
-
+        // The unique database constraint is the authoritative duplicate check.
+        // Avoid a separate SELECT before INSERT to reduce registration round trips.
         var user = new User
         {
-            UserId = await GenerateUserId(),
+            UserId = GenerateUserId(),
             Email = email
         };
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password!);
@@ -57,9 +57,13 @@ public sealed class AuthController : ControllerBase
         {
             await _db.SaveChangesAsync();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
-            return Conflict(new { message = "Email or generated User ID already exists. Please retry." });
+            if (exception.InnerException is PostgresException postgresException
+                && postgresException.ConstraintName == "UQ_User_Email")
+                return Conflict(new { message = "Email is already registered." });
+
+            return Conflict(new { message = "Unable to create your account. Please try again." });
         }
 
         return StatusCode(201, new
@@ -230,17 +234,8 @@ public sealed class AuthController : ControllerBase
             : _db.Users.SingleOrDefaultAsync(user => user.UserId == userId);
     }
 
-    private async Task<string> GenerateUserId()
-    {
-        for (var attempt = 0; attempt < 10; attempt++)
-        {
-            var userId = $"CUS{RandomNumberGenerator.GetInt32(0, 10_000_000):D7}";
-            if (!await _db.Users.AnyAsync(user => user.UserId == userId))
-                return userId;
-        }
-
-        throw new InvalidOperationException("Unable to generate a User ID.");
-    }
+    private static string GenerateUserId() =>
+        $"CUS{RandomNumberGenerator.GetInt32(0, 10_000_000):D7}";
 
     private static bool IsProfileComplete(User user) =>
         !string.IsNullOrWhiteSpace(user.FirstName)
