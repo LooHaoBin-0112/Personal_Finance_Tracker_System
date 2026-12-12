@@ -669,3 +669,31 @@
   .settings-expanded-content { padding: 20px 18px; }
 }
 
+
+
+/* Final Account validation and Change Password layout alignment. */
+.settings-expanded-content { border-top: 0; }
+.settings-section-title {
+  display: block;
+  width: 100%;
+  padding-bottom: 14px;
+  margin: 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+.settings-form-fields { width: min(100%, 460px); margin: 0; }
+.settings-form-actions { justify-content: flex-start; width: 100%; margin: 0; }
+.settings-form-actions .profile-save-button { min-width: 160px; }
+.profile-field .field-error {
+  display: block;
+  margin-top: 1px;
+  color: #c62835;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.profile-field input.is-invalid,
+.profile-field select.is-invalid {
+  border: 1.5px solid #d9303e;
+  background: #fffafa;
+  box-shadow: 0 0 0 3px #d9303e14;
+}
+.profile-alert-error { padding: 0; color: #c62835; background: transparent; border: 0; }
