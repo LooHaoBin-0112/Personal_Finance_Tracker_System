@@ -622,7 +622,7 @@ function choosePaymentMethod(value) {
             <div class="budget-amount-line"><span>Spent</span><b>{{ money(budgetSpent(item)) }}</b></div>
             <div class="finance-progress"><i :class="budgetSpent(item) > item.allocatedAmount ? 'progress-over' : ''" :style="{ width: percentage(budgetSpent(item), item.allocatedAmount) + '%' }"></i></div>
             <div class="budget-progress-caption"><b>{{ percentage(budgetSpent(item), item.allocatedAmount) }}% used</b><span>{{ money(Number(item.allocatedAmount)-budgetSpent(item)) }} remaining</span></div>
-            <div class="budget-card-actions"><button type="button" class="finance-secondary-button" @click="openEditBudget(item)">Edit</button></div>
+            <div v-if="item.status === 'Active'" class="budget-card-actions"><button type="button" class="finance-secondary-button" @click="openEditBudget(item)">Edit</button></div>
           </article>
         </div>
         <div v-else class="finance-empty"><span>▤</span><b>No budgets created</b><p>Create a budget to track spending by category and period.</p><button class="finance-primary-button" type="button" @click="openCreate">Create Budget</button></div>
