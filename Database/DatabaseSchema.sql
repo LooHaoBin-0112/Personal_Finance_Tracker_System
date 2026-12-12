@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS "User" (
         CHECK ("User_ID" ~ '^CUS[0-9]{7}$'),
     "Email" VARCHAR(30) NOT NULL,
     CONSTRAINT "CHK_User_Email_Format"
-        CHECK ("Email" ~ '^[0-9]{1,20}@gmail[.]com$'),
+        CHECK ("Email" ~ '^[A-Za-z0-9]{1,20}@gmail[.]com$'),
     "Password_Hash" VARCHAR(255) NOT NULL,
     "First_Name" VARCHAR(30)
         CHECK ("First_Name" IS NULL OR char_length(BTRIM("First_Name")) BETWEEN 1 AND 30),
