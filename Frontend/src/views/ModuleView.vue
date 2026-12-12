@@ -43,6 +43,7 @@ const showCategoryForm = ref(false)
 const showPaymentForm = ref(false)
 const editingTransactionId = ref('')
 const editingBudgetId = ref('')
+const budgetDeleteTarget = ref(null)
 const budgetErrors = reactive({ category: '', amount: '', startDate: '', endDate: '' })
 const budgetPeriods = [{ value: 'Weekly', label: 'Weekly', icon: '▦' }, { value: 'Monthly', label: 'Monthly', icon: '▤' }, { value: 'Yearly', label: 'Yearly', icon: '▧' }, { value: 'Custom', label: 'Custom', icon: '⚙' }]
 const showCategoryMenu = ref(false)
@@ -316,11 +317,16 @@ function openEditBudget(item) {
   showForm.value = true
 }
 function closeBudgetForm() { showForm.value = false; resetBudgetDraft() }
-async function deleteEditingBudget() {
+function deleteEditingBudget() {
   if (!editingBudgetId.value) return
+  budgetDeleteTarget.value = budgets.value.find(item => item.budgetId === editingBudgetId.value) || null
+}
+async function confirmDeleteBudget() {
+  if (!budgetDeleteTarget.value) return
   saving.value = true
   try {
-    await api('/api/finance/budgets/' + encodeURIComponent(editingBudgetId.value), { method: 'DELETE' })
+    await api('/api/finance/budgets/' + encodeURIComponent(budgetDeleteTarget.value.budgetId), { method: 'DELETE' })
+    budgetDeleteTarget.value = null
     closeBudgetForm()
     await loadModule()
     successMessage.value = 'Budget deactivated.'
@@ -621,6 +627,13 @@ function choosePaymentMethod(value) {
         </div>
         <div v-else class="finance-empty"><span>▤</span><b>No budgets created</b><p>Create a budget to track spending by category and period.</p><button class="finance-primary-button" type="button" @click="openCreate">Create Budget</button></div>
       </section>
+      <div v-if="budgetDeleteTarget" class="finance-form-backdrop" @click.self="budgetDeleteTarget = null">
+        <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
+          <h2>Delete Budget?</h2>
+          <p>Are you sure you want to deactivate the {{ categoryName(budgetDeleteTarget.categoryId) }} budget? Its record and transaction history will be preserved.</p>
+          <div><button class="finance-secondary-button" type="button" @click="budgetDeleteTarget = null">Cancel</button><button class="finance-danger-button" type="button" :disabled="saving" @click="confirmDeleteBudget">Delete</button></div>
+        </section>
+      </div>
       <div v-if="showForm" class="finance-form-backdrop" @click.self="closeBudgetForm">
         <section class="finance-panel finance-form-panel finance-transaction-modal budget-modal">
           <div class="finance-panel-heading"><div><h2>{{ editingBudgetId ? 'Edit Budget' : 'Create Budget' }}</h2></div><button class="finance-icon-button" type="button" aria-label="Close" @click="closeBudgetForm">×</button></div>
