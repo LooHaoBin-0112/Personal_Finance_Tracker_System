@@ -31,7 +31,7 @@ public class Category
 public class PaymentMethod
 {
     [ValidateNever]
-    public string PaymentMethodId { get; set; } = null!;
+    public string? PaymentMethodId { get; set; }
     public string PaymentMethodName { get; set; } = null!;
     public string Status { get; set; } = "Active";
     public string UserId { get; set; } = null!;
