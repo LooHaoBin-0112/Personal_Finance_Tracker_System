@@ -62,7 +62,7 @@ public class FinanceController : ControllerBase
             return BadRequest("Invalid category name or type.");
         if (await _db.Categories.AnyAsync(x => x.UserId == input.UserId && x.CategoryName == input.CategoryName && x.CategoryType == input.CategoryType))
             return Conflict("This category already exists.");
-        input.CategoryId = await NextIdAsync(_db.Categories, nameof(Category.CategoryId), "CAT", 4);
+        input.CategoryId = await NextIdAsync(_db.Categories, nameof(Category.CategoryId), "CAT", 7);
         input.Status = "Active";
         _db.Categories.Add(input);
         await _db.SaveChangesAsync();
@@ -85,7 +85,7 @@ public class FinanceController : ControllerBase
         if (input.PaymentMethodName.Length > 30) return BadRequest("Payment method name is too long.");
         if (await _db.PaymentMethods.AnyAsync(x => x.UserId == input.UserId && x.PaymentMethodName == input.PaymentMethodName))
             return Conflict("This payment method already exists.");
-        input.PaymentMethodId = await NextIdAsync(_db.PaymentMethods, nameof(PaymentMethod.PaymentMethodId), "PMT", 4);
+        input.PaymentMethodId = await NextIdAsync(_db.PaymentMethods, nameof(PaymentMethod.PaymentMethodId), "PMT", 7);
         input.Status = "Active";
         _db.PaymentMethods.Add(input);
         await _db.SaveChangesAsync();
@@ -132,7 +132,7 @@ public class FinanceController : ControllerBase
         if (category is null) return BadRequest("A budget must use one of your active expense categories.");
         if (input.Status == "Active" && await _db.Budgets.AnyAsync(x => x.UserId == input.UserId && x.CategoryId == input.CategoryId && x.Status == "Active" && x.StartDate <= input.EndDate && input.StartDate <= x.EndDate))
             return Conflict("An active budget for this category already overlaps the selected date range.");
-        input.BudgetId = await NextIdAsync(_db.Budgets, nameof(Budget.BudgetId), "BDG", 4);
+        input.BudgetId = await NextIdAsync(_db.Budgets, nameof(Budget.BudgetId), "BUD", 7);
         _db.Budgets.Add(input);
         await _db.SaveChangesAsync();
         return Ok(input);
@@ -315,11 +315,6 @@ public class FinanceController : ControllerBase
     }
 }
 
-public sealed class CompleteOccurrenceRequest
-{
-    public string PaymentMethodId { get; set; } = null!;
-    public string? Description { get; set; }
-}
 
 public sealed class CompleteOccurrenceRequest
 {
