@@ -54,14 +54,29 @@ public sealed class FinanceController : ControllerBase
         input.CategoryName = input.CategoryName?.Trim() ?? string.Empty;
         if (input.CategoryName.Length is < 1 or > 30 || input.CategoryType is not ("Income" or "Expense"))
             return BadRequest(new { message = "Enter a category name (1–30 characters) and a valid type." });
-        if (await _db.Categories.AnyAsync(x => x.UserId == input.UserId && x.CategoryName == input.CategoryName && x.CategoryType == input.CategoryType))
-            return Conflict(new { message = "This category already exists." });
+        var existing = await _db.Categories.FirstOrDefaultAsync(x => x.UserId == input.UserId && x.CategoryName.ToLower() == input.CategoryName.ToLower() && x.CategoryType == input.CategoryType);
+        if (existing is not null)
+        {
+            existing.Status = "Active";
+            await _db.SaveChangesAsync();
+            return Ok(existing);
+        }
 
         input.CategoryId = await NextIdAsync(_db.Categories, nameof(Category.CategoryId), "CAT", 7);
         input.Status = "Active";
         _db.Categories.Add(input);
         await _db.SaveChangesAsync();
         return Ok(input);
+    }
+
+    [HttpDelete("categories/{id}")]
+    public async Task<IActionResult> DeactivateCategory(string id)
+    {
+        var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == id && x.UserId == CurrentUserId);
+        if (category is null) return NotFound(new { message = "Category not found." });
+        category.Status = "Inactive";
+        await _db.SaveChangesAsync();
+        return NoContent();
     }
 
     [HttpGet("payment-methods")]
@@ -124,13 +139,26 @@ public sealed class FinanceController : ControllerBase
 
         var category = await _db.Categories.SingleOrDefaultAsync(x =>
             x.CategoryId == input.CategoryId && x.UserId == input.UserId && x.Status == "Active");
-        var method = await _db.PaymentMethods.SingleOrDefaultAsync(x =>
+        var method = string.IsNullOrWhiteSpace(input.PaymentMethodId) ? null : await _db.PaymentMethods.SingleOrDefaultAsync(x =>
             x.PaymentMethodId == input.PaymentMethodId && x.UserId == input.UserId && x.Status == "Active");
 
-        if (category is null || method is null)
-            return BadRequest(new { message = "Choose an active category and payment method from your account." });
+        if (category is null)
+            return BadRequest(new { message = "Choose an active category from your account." });
+        if (!string.IsNullOrWhiteSpace(input.PaymentMethodId) && method is null)
+            return BadRequest(new { message = "Choose an active payment method from your account." });
+        input.PaymentMethodId = string.IsNullOrWhiteSpace(input.PaymentMethodId) ? null : input.PaymentMethodId;
         if (category.CategoryType != input.TransactionType)
             return BadRequest(new { message = "Transaction type must match the selected category type." });
+
+        var balances = await (from transaction in _db.Transactions
+                              join cat in _db.Categories on new { transaction.UserId, transaction.CategoryId } equals new { cat.UserId, cat.CategoryId }
+                              where transaction.UserId == input.UserId
+                              group transaction by cat.CategoryType into g
+                              select new { Type = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
+        var income = balances.Where(x => x.Type == "Income").Sum(x => x.Total);
+        var expense = balances.Where(x => x.Type == "Expense").Sum(x => x.Total);
+        if (input.TransactionType == "Expense" && input.Amount > income - expense)
+            return BadRequest(new { message = "Expense cannot exceed your available income balance." });
 
         input.TransactionId = await NextIdAsync(_db.Transactions, nameof(FinanceTransaction.TransactionId), "TRN", 6);
         input.TransactionDateTime = input.TransactionDate.ToDateTime(input.TransactionTime);
@@ -149,6 +177,50 @@ public sealed class FinanceController : ControllerBase
             input.CategoryId,
             input.PaymentMethodId
         });
+    }
+
+    [HttpPut("transactions/{id}")]
+    public async Task<IActionResult> UpdateTransaction(string id, FinanceTransaction input)
+    {
+        var userId = CurrentUserId;
+        var existing = await _db.Transactions.SingleOrDefaultAsync(x => x.TransactionId == id && x.UserId == userId);
+        if (existing is null) return NotFound(new { message = "Transaction not found." });
+        if (input.Amount <= 0 || input.TransactionType is not ("Income" or "Expense"))
+            return BadRequest(new { message = "Enter a positive amount and select Income or Expense." });
+        var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == userId && x.Status == "Active");
+        if (category is null || category.CategoryType != input.TransactionType)
+            return BadRequest(new { message = "Choose an active category that matches the transaction type." });
+        if (!string.IsNullOrWhiteSpace(input.PaymentMethodId) &&
+            !await _db.PaymentMethods.AnyAsync(x => x.PaymentMethodId == input.PaymentMethodId && x.UserId == userId && x.Status == "Active"))
+            return BadRequest(new { message = "Choose an active payment method from your account." });
+
+        var totals = await (from transaction in _db.Transactions
+                            join cat in _db.Categories on new { transaction.UserId, transaction.CategoryId } equals new { cat.UserId, cat.CategoryId }
+                            where transaction.UserId == userId && transaction.TransactionId != id
+                            group transaction by cat.CategoryType into g
+                            select new { Type = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
+        var income = totals.Where(x => x.Type == "Income").Sum(x => x.Total);
+        var expense = totals.Where(x => x.Type == "Expense").Sum(x => x.Total);
+        if (input.TransactionType == "Expense" && input.Amount > income - expense)
+            return BadRequest(new { message = "Expense cannot exceed your available income balance." });
+
+        existing.Amount = input.Amount;
+        existing.TransactionDateTime = input.TransactionDate.ToDateTime(input.TransactionTime);
+        existing.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
+        existing.CategoryId = input.CategoryId;
+        existing.PaymentMethodId = string.IsNullOrWhiteSpace(input.PaymentMethodId) ? null : input.PaymentMethodId;
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "Transaction updated." });
+    }
+
+    [HttpDelete("transactions/{id}")]
+    public async Task<IActionResult> DeleteTransaction(string id)
+    {
+        var transaction = await _db.Transactions.SingleOrDefaultAsync(x => x.TransactionId == id && x.UserId == CurrentUserId);
+        if (transaction is null) return NotFound(new { message = "Transaction not found." });
+        _db.Transactions.Remove(transaction);
+        await _db.SaveChangesAsync();
+        return NoContent();
     }
 
     [HttpGet("budgets")]
