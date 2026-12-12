@@ -114,7 +114,13 @@ async function api(path, options = {}) {
   const body = await response.text()
   let data
   try { data = body ? JSON.parse(body) : null } catch { data = body }
-  if (!response.ok) throw new Error(typeof data === 'string' ? data : data?.title || data?.detail || data?.message || 'The request could not be completed.')
+  if (!response.ok) {
+    const message = typeof data === 'string' ? data : data?.title || data?.detail || data?.message
+    if (response.status === 401) {
+      throw new Error(message || 'Your session has expired. Please log in again.')
+    }
+    throw new Error(message || `The request failed (HTTP ${response.status}). Please try again.`)
+  }
   return data
 }
 function query(path) { return path + '?userId=' + encodeURIComponent(userId) }
