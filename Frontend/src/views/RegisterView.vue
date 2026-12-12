@@ -50,7 +50,7 @@ async function submit() {
       })
     })
     success.value = 'Account created successfully. Please log in.'
-    window.setTimeout(() => router.push('/login'), 1500)
+    await router.replace('/login')
   } catch (requestError) {
     error.value = requestError.message || 'Unable to create your account. Please try again.'
     if (/email/i.test(error.value)) invalidFields.value.email = true
