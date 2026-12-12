@@ -19,7 +19,7 @@ public sealed class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<User>(e =>
         {
-            e.ToTable("User");
+            e.ToTable("User", table => table.HasCheckConstraint("CHK_User_Gender", "\"Gender\" IS NULL OR \"Gender\" IN ('Male', 'Female')"));
             e.HasKey(x => x.UserId).HasName("User_pkey");
             e.Property(x => x.UserId).HasColumnName("User_ID").HasMaxLength(10);
             e.Property(x => x.Email).HasColumnName("Email").HasMaxLength(30).IsRequired();
