@@ -36,7 +36,7 @@ public sealed class AuthController : ControllerBase
             return BadRequest(new { message = "Please enter a valid email address." });
 
         if (!IsValidPassword(request.Password))
-            return BadRequest(new { message = "Password must be at least 6 characters." });
+            return BadRequest(new { message = "Password must be 6–20 characters." });
 
         if (!string.Equals(request.Password, request.ConfirmPassword, StringComparison.Ordinal))
             return BadRequest(new { message = "Passwords do not match." });
@@ -204,7 +204,7 @@ public sealed class AuthController : ControllerBase
             return BadRequest(new { message = "Current password is incorrect." });
 
         if (!IsValidPassword(request.NewPassword))
-            return BadRequest(new { message = "New password must be at least 6 characters." });
+            return BadRequest(new { message = "New password must be 6–20 characters." });
 
         if (!string.Equals(request.NewPassword, request.ConfirmPassword, StringComparison.Ordinal))
             return BadRequest(new { message = "New passwords do not match." });
@@ -247,7 +247,7 @@ public sealed class AuthController : ControllerBase
         && user.DateOfBirth.HasValue;
 
     private static bool IsValidPassword(string? password) =>
-        password is { Length: >= 6 };
+        password is { Length: >= 6 and <= 20 };
 }
 
 public sealed class RegisterRequest
