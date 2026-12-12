@@ -81,7 +81,12 @@ async function save() {
     setCurrentUser(await apiRequest('/api/auth/me'))
     await router.replace('/')
   } catch (requestError) {
-    error.value = requestError.message || 'Unable to save your profile. Please try again.'
+    const message = requestError.message || 'Unable to save your profile. Please try again.'
+    if (/first name/i.test(message)) fieldErrors.firstName = message
+    else if (/last name/i.test(message)) fieldErrors.lastName = message
+    else if (/gender/i.test(message)) fieldErrors.gender = message
+    else if (/date of birth/i.test(message)) fieldErrors.dateOfBirth = message
+    else error.value = message
   } finally {
     busy.value = false
   }
