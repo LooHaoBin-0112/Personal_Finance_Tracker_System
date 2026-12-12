@@ -54,8 +54,12 @@ async function submit() {
     await router.replace(user.profileCompleted ? '/' : '/profile')
   } catch (requestError) {
     // For credential failures, keep the email unchanged and highlight the password field.
-    passwordInvalid.value = true
-    error.value = 'Incorrect email or password. Please try again.'
+    if (requestError.status === 401) {
+      passwordInvalid.value = true
+      error.value = 'Incorrect email or password. Please try again.'
+    } else {
+      error.value = requestError.message || 'Unable to sign in. Please try again.'
+    }
   } finally {
     busy.value = false
   }
