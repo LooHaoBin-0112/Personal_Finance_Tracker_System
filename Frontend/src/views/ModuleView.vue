@@ -178,7 +178,7 @@ watch(pageKey, () => {
   loadModule()
 })
 watch(() => route.query.action, action => {
-  if (action === 'new' && pageKey.value === 'transactions') { showForm.value = true; router.replace({ path: '/transactions' }) }
+  if (action === 'new' && pageKey.value === 'transactions') { openCreate(); router.replace({ path: '/transactions' }) }
 }, { immediate: true })
 watch(() => transactionDraft.transactionType, () => {
   transactionDraft.categoryId = ''
