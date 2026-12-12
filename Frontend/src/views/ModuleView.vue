@@ -439,10 +439,10 @@ function choosePaymentMethod(value) {
               <option value="__add_new__">+ Add new category</option>
             </select>
             <small v-if="transactionErrors.category" class="transaction-field-error">{{ transactionErrors.category }}</small>
-            <form v-if="showCategoryForm" class="transaction-inline-create" @submit.prevent="submitCategory">
+            <div v-if="showCategoryForm" class="transaction-inline-create">
               <input v-model.trim="categoryDraft.categoryName" maxlength="30" placeholder="New category name" />
-              <div><button class="finance-primary-button" type="submit" :disabled="saving">Add category</button><button class="finance-secondary-button" type="button" @click="showCategoryForm = false">Cancel</button></div>
-            </form>
+              <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitCategory">Add category</button><button class="finance-secondary-button" type="button" @click="showCategoryForm = false">Cancel</button></div>
+            </div>
           </div>
           <div class="transaction-field">
             <label for="transaction-payment-select">Payment Method</label>
@@ -453,10 +453,10 @@ function choosePaymentMethod(value) {
               <option value="__add_new__">+ Add new payment method</option>
             </select>
             <small v-if="transactionErrors.paymentMethod" class="transaction-field-error">{{ transactionErrors.paymentMethod }}</small>
-            <form v-if="showPaymentForm" class="transaction-inline-create" @submit.prevent="submitPaymentMethod">
+            <div v-if="showPaymentForm" class="transaction-inline-create">
               <input v-model.trim="paymentDraft.paymentMethodName" maxlength="30" placeholder="New payment method name" />
-              <div><button class="finance-primary-button" type="submit" :disabled="saving">Add payment method</button><button class="finance-secondary-button" type="button" @click="showPaymentForm = false">Cancel</button></div>
-            </form>
+              <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitPaymentMethod">Add payment method</button><button class="finance-secondary-button" type="button" @click="showPaymentForm = false">Cancel</button></div>
+            </div>
           </div>
           <label class="finance-full-field transaction-field">Description<input v-model.trim="transactionDraft.description" maxlength="255" placeholder="What was this transaction for?" /></label>
           <div class="finance-form-footer finance-full-field"><button class="finance-secondary-button" type="button" @click="closeTransactionForm">Cancel</button><button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Add Transaction' }}</button></div>
