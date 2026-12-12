@@ -23,7 +23,7 @@ async function submit() {
   invalidFields.value = { email: false, password: false, confirmPassword: false }
 
   const email = form.email.trim()
-  if (!/^[A-Za-z0-9]{1,20}@gmail\.com$/.test(email)) {
+  if (!/^[0-9]{1,20}@gmail\.com$/.test(email)) {
     invalidFields.value.email = true
     error.value = 'Please enter a valid email address.'
     return
