@@ -95,19 +95,20 @@ public sealed class FinanceController : ControllerBase
                 on new { transaction.UserId, transaction.CategoryId } equals new { category.UserId, category.CategoryId }
             where transaction.UserId == userId
             orderby transaction.TransactionDateTime descending
-            select new
-            {
-                transaction.TransactionId,
-                transaction.Amount,
-                TransactionDate = DateOnly.FromDateTime(transaction.TransactionDateTime),
-                TransactionTime = TimeOnly.FromDateTime(transaction.TransactionDateTime),
-                TransactionType = category.CategoryType,
-                transaction.Description,
-                transaction.UserId,
-                transaction.CategoryId,
-                transaction.PaymentMethodId
-            }).ToListAsync();
-        return Ok(rows);
+            select new { Transaction = transaction, category.CategoryType }).ToListAsync();
+
+        return Ok(rows.Select(row => new
+        {
+            row.Transaction.TransactionId,
+            row.Transaction.Amount,
+            TransactionDate = DateOnly.FromDateTime(row.Transaction.TransactionDateTime),
+            TransactionTime = TimeOnly.FromDateTime(row.Transaction.TransactionDateTime),
+            TransactionType = row.CategoryType,
+            row.Transaction.Description,
+            row.Transaction.UserId,
+            row.Transaction.CategoryId,
+            row.Transaction.PaymentMethodId
+        }));
     }
 
     [HttpPost("transactions")]
