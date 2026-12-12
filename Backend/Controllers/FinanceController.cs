@@ -53,7 +53,9 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("categories")]
-    public async Task<IActionResult> CreateCategory(Category input)\n    {\n        input.UserId = RequireUser(input.UserId);
+    public async Task<IActionResult> CreateCategory(Category input)
+    {
+        input.UserId = RequireUser(input.UserId);
         if (string.IsNullOrWhiteSpace(input.UserId) || string.IsNullOrWhiteSpace(input.CategoryName))
             return BadRequest("User_ID and Category_Name are required.");
         if (input.CategoryName.Length > 30 || input.CategoryType is not ("Income" or "Expense"))
@@ -75,7 +77,9 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("payment-methods")]
-    public async Task<IActionResult> CreatePaymentMethod(PaymentMethod input)\n    {\n        input.UserId = RequireUser(input.UserId);
+    public async Task<IActionResult> CreatePaymentMethod(PaymentMethod input)
+    {
+        input.UserId = RequireUser(input.UserId);
         if (string.IsNullOrWhiteSpace(input.UserId) || string.IsNullOrWhiteSpace(input.PaymentMethodName))
             return BadRequest("User_ID and Payment_Method_Name are required.");
         if (input.PaymentMethodName.Length > 30) return BadRequest("Payment method name is too long.");
@@ -96,7 +100,9 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("transactions")]
-    public async Task<IActionResult> CreateTransaction(FinanceTransaction input)\n    {\n        input.UserId = RequireUser(input.UserId);
+    public async Task<IActionResult> CreateTransaction(FinanceTransaction input)
+    {
+        input.UserId = RequireUser(input.UserId);
         if (string.IsNullOrWhiteSpace(input.UserId) || input.Amount <= 0 || input.TransactionType is not ("Income" or "Expense"))
             return BadRequest("Please provide a valid user, amount and transaction type.");
         var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == input.UserId && x.Status == "Active");
@@ -117,7 +123,9 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("budgets")]
-    public async Task<IActionResult> CreateBudget(Budget input)\n    {\n        input.UserId = RequireUser(input.UserId);
+    public async Task<IActionResult> CreateBudget(Budget input)
+    {
+        input.UserId = RequireUser(input.UserId);
         if (string.IsNullOrWhiteSpace(input.UserId) || input.AllocatedAmount <= 0 || input.EndDate < input.StartDate)
             return BadRequest("Please check the budget amount and date range.");
         var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == input.UserId && x.Status == "Active" && x.CategoryType == "Expense");
@@ -140,7 +148,9 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("savings-goals")]
-    public async Task<IActionResult> CreateSavingsGoal(SavingsGoal input)\n    {\n        input.UserId = RequireUser(input.UserId);
+    public async Task<IActionResult> CreateSavingsGoal(SavingsGoal input)
+    {
+        input.UserId = RequireUser(input.UserId);
         if (string.IsNullOrWhiteSpace(input.UserId) || string.IsNullOrWhiteSpace(input.GoalName) || input.TargetAmount <= 0)
             return BadRequest("Goal name and a positive target amount are required.");
         input.GoalId = await NextIdAsync(_db.SavingsGoals, nameof(SavingsGoal.GoalId), "GOL", 4);
@@ -157,7 +167,9 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("savings-contributions")]
-    public async Task<IActionResult> CreateContribution(SavingsContribution input)\n    {\n        input.UserId = RequireUser(input.UserId);
+    public async Task<IActionResult> CreateContribution(SavingsContribution input)
+    {
+        input.UserId = RequireUser(input.UserId);
         if (string.IsNullOrWhiteSpace(input.UserId) || input.Amount <= 0) return BadRequest("A positive contribution amount is required.");
         var goal = await _db.SavingsGoals.SingleOrDefaultAsync(x => x.GoalId == input.GoalId && x.UserId == input.UserId);
         if (goal is null) return NotFound("Savings goal not found.");
@@ -177,7 +189,9 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("recurring-schedules")]
-    public async Task<IActionResult> CreateRecurringSchedule(RecurringSchedule input)\n    {\n        input.UserId = RequireUser(input.UserId);
+    public async Task<IActionResult> CreateRecurringSchedule(RecurringSchedule input)
+    {
+        input.UserId = RequireUser(input.UserId);
         if (string.IsNullOrWhiteSpace(input.UserId) || input.Amount <= 0 || input.ScheduleType is not ("Income" or "Expense"))
             return BadRequest("Please provide a valid recurring schedule.");
         var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == input.UserId && x.Status == "Active");
@@ -264,7 +278,9 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("debts")]
-    public async Task<IActionResult> CreateDebt(DebtRecord input)\n    {\n        input.UserId = RequireUser(input.UserId);
+    public async Task<IActionResult> CreateDebt(DebtRecord input)
+    {
+        input.UserId = RequireUser(input.UserId);
         if (string.IsNullOrWhiteSpace(input.UserId) || input.PrincipalAmount <= 0 || input.DebtType is not ("Borrowed" or "Lent") || string.IsNullOrWhiteSpace(input.PersonName))
             return BadRequest("Please provide a valid Borrowed or Lent record.");
         input.DebtId = await NextIdAsync(_db.DebtRecords, nameof(DebtRecord.DebtId), "DBT", 4);
@@ -282,7 +298,9 @@ public class FinanceController : ControllerBase
     }
 
     [HttpPost("debt-repayments")]
-    public async Task<IActionResult> CreateRepayment(DebtRepayment input)\n    {\n        input.UserId = RequireUser(input.UserId);
+    public async Task<IActionResult> CreateRepayment(DebtRepayment input)
+    {
+        input.UserId = RequireUser(input.UserId);
         if (string.IsNullOrWhiteSpace(input.UserId) || input.Amount <= 0) return BadRequest("A positive repayment amount is required.");
         var debt = await _db.DebtRecords.SingleOrDefaultAsync(x => x.DebtId == input.DebtId && x.UserId == input.UserId);
         if (debt is null) return NotFound("Borrow & Lend record not found.");
