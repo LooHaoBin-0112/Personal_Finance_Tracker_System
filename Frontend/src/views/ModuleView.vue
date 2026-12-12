@@ -23,7 +23,7 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const showForm = ref(false)
 const search = ref('')
-const filterType = ref('Income')
+const filterType = ref('All')
 const categoryFilter = ref('All')
 const paymentFilter = ref('All')
 const chartSlide = ref(0)
@@ -42,6 +42,8 @@ const selectedDebtId = ref('')
 const showCategoryForm = ref(false)
 const showPaymentForm = ref(false)
 const editingTransactionId = ref('')
+const showCategoryMenu = ref(false)
+const categoryToDelete = ref(null)
 const categoryDraft = reactive({ categoryName: '', categoryType: 'Expense' })
 const paymentDraft = reactive({ paymentMethodName: '' })
 const transactionErrors = reactive({ amount: '', date: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
@@ -64,6 +66,10 @@ const expenseCategories = computed(() => categories.value.filter(x => x.status =
 const filteredTransactions = computed(() => transactions.value.filter(x => filterType.value === 'All' || x.transactionType === filterType.value))
 const totalIncome = computed(() => transactions.value.filter(x => x.transactionType === 'Income').reduce((s, x) => s + Number(x.amount), 0))
 const totalExpense = computed(() => transactions.value.filter(x => x.transactionType === 'Expense').reduce((s, x) => s + Number(x.amount), 0))
+const availableIncomeBalance = computed(() => {
+  const editing = transactions.value.find(x => x.transactionId === editingTransactionId.value)
+  return totalIncome.value - totalExpense.value + (editing?.transactionType === 'Expense' ? Number(editing.amount) : 0)
+})
 const expenseCategoryBreakdown = computed(() => {
   const totals = new Map()
   transactions.value.filter(x => x.transactionType === 'Expense').forEach(x => {
@@ -132,6 +138,14 @@ async function loadShared() {
   ])
   categories.value = cats
   paymentMethods.value = methods
+  const defaults = ['Food & Dining', 'Transport', 'Shopping', 'Utilities']
+  const activeNames = new Set(cats.filter(x => x.status === 'Active' && x.categoryType === 'Expense').map(x => x.categoryName.toLowerCase()))
+  for (const name of defaults) {
+    if (!activeNames.has(name.toLowerCase())) {
+      try { await api('/api/finance/categories', { method: 'POST', body: JSON.stringify({ categoryName: name, categoryType: 'Expense', userId }) }) } catch {}
+    }
+  }
+  if (defaults.some(name => !activeNames.has(name.toLowerCase()))) categories.value = await api(query('/api/finance/categories'))
 }
 async function loadModule() {
   loading.value = true
@@ -201,7 +215,7 @@ async function submitTransaction() {
   saving.value = true
   try {
     const payload = { ...transactionDraft, amount: Number(transactionDraft.amount), transactionTime: transactionDraft.transactionTime.length === 5 ? transactionDraft.transactionTime + ':00' : transactionDraft.transactionTime, paymentMethodId: transactionDraft.paymentMethodId || null, userId }
-    if (transactionDraft.transactionType === 'Expense' && Number(transactionDraft.amount) > totalIncome - totalExpense) { transactionErrors.amount = 'Expense cannot exceed your available income balance.'; return }
+    if (transactionDraft.transactionType === 'Expense' && Number(transactionDraft.amount) > availableIncomeBalance.value) { transactionErrors.amount = 'Expense cannot exceed your available income balance.'; return }
     await api(editingTransactionId.value ? '/api/finance/transactions/' + encodeURIComponent(editingTransactionId.value) : '/api/finance/transactions', { method: editingTransactionId.value ? 'PUT' : 'POST', body: JSON.stringify(payload) })
     Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
     editingTransactionId.value = ''
@@ -327,6 +341,18 @@ async function submitRepayment() {
 function budgetSpent(budget) {
   return transactions.value.filter(x => x.transactionType === 'Expense' && x.categoryId === budget.categoryId && x.transactionDate >= budget.startDate && x.transactionDate <= budget.endDate).reduce((sum, x) => sum + Number(x.amount), 0)
 }
+async function confirmDeleteCategory() {
+  if (!categoryToDelete.value) return
+  saving.value = true
+  try {
+    const id = categoryToDelete.value.categoryId
+    await api('/api/finance/categories/' + encodeURIComponent(id), { method: 'DELETE' })
+    if (transactionDraft.categoryId === id) transactionDraft.categoryId = ''
+    categoryToDelete.value = null
+    await loadShared()
+    successMessage.value = 'Category deactivated. Existing transaction history is preserved.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
 function openEdit(item) {
   resetMessages()
   editingTransactionId.value = item.transactionId
@@ -442,11 +468,17 @@ function choosePaymentMethod(value) {
             <label class="transaction-field">Time<input v-model="transactionDraft.transactionTime" type="time" /></label>
             <div class="transaction-field">
               <label for="transaction-category-select">Category <b class="required-star">*</b></label>
-              <select id="transaction-category-select" :value="transactionDraft.categoryId" :class="{ 'is-invalid': transactionErrors.category }" @change="chooseCategory($event.target.value)">
-                <option value="" disabled>Select category</option>
-                <option v-for="item in activeCategories" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option>
-                <option value="__add_new__">+ Add new category</option>
-              </select>
+              <button id="transaction-category-select" class="transaction-category-trigger" type="button" :class="{ 'is-invalid': transactionErrors.category }" @click="showCategoryMenu = !showCategoryMenu">
+                <span>{{ activeCategories.find(x => x.categoryId === transactionDraft.categoryId)?.categoryName || 'Select category' }}</span><span class="transaction-select-chevron">⌄</span>
+              </button>
+              <div v-if="showCategoryMenu" class="transaction-category-menu">
+                <div v-for="item in activeCategories" :key="item.categoryId" class="transaction-category-option">
+                  <button type="button" @click="transactionDraft.categoryId = item.categoryId; transactionErrors.category = ''; showCategoryMenu = false">{{ item.categoryName }}</button>
+                  <button type="button" class="transaction-category-remove" aria-label="Delete category" @click="categoryToDelete = item; showCategoryMenu = false">×</button>
+                </div>
+                <div class="transaction-select-divider"></div>
+                <button type="button" class="transaction-category-add" @click="showCategoryMenu = false; showCategoryForm = true; categoryDraft.categoryName = ''; categoryDraft.categoryType = transactionDraft.transactionType; transactionErrors.categoryName = ''">+ Add new category</button>
+              </div>
               <small v-if="transactionErrors.category" class="transaction-field-error">{{ transactionErrors.category }}</small>
               <div v-if="showCategoryForm" class="transaction-inline-create">
                 <input v-model.trim="categoryDraft.categoryName" :class="{ 'is-invalid': transactionErrors.categoryName }" maxlength="30" placeholder="New category name" />
@@ -474,6 +506,13 @@ function choosePaymentMethod(value) {
               <button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : editingTransactionId ? 'Save Changes' : 'Add Transaction' }}</button>
             </div>
           </form>
+        </section>
+      </div>
+      <div v-if="categoryToDelete" class="finance-form-backdrop" @click.self="categoryToDelete = null">
+        <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
+          <h2>Delete Category?</h2>
+          <p>Are you sure you want to delete “{{ categoryToDelete.categoryName }}”? This will deactivate it only. Existing transaction history will be preserved.</p>
+          <div><button class="finance-secondary-button" type="button" @click="categoryToDelete = null">Cancel</button><button class="finance-danger-button" type="button" :disabled="saving" @click="confirmDeleteCategory">Delete</button></div>
         </section>
       </div>
       <section class="finance-panel">
