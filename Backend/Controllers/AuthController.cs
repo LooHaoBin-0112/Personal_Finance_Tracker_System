@@ -221,9 +221,10 @@ public sealed class AuthController : ControllerBase
 
         user.PasswordHash = _passwordHasher.HashPassword(user, request.NewPassword!);
         await _db.SaveChangesAsync();
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
-        return Ok(new { message = "Password changed. Please log in again." });
+        // Keep the existing authenticated cookie valid after a password change.
+        // The user explicitly chose to remain signed in on this device.
+        return Ok(new { message = "Password changed successfully." });
     }
 
     private Task<User?> GetCurrentUser()
