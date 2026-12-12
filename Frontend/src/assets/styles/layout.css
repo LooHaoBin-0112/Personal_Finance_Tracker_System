@@ -284,7 +284,15 @@
   .add-button { height: 34px; }
   .add-button { padding: 0 10px; }
   .main-content { padding: 20px 17px 40px; }
-  .account-popover { right: -3px; left: auto; width: 190px; }
+  /* Open the account menu into the workspace instead of off-screen to the left. */
+  .account-popover {
+    position: fixed;
+    right: auto;
+    bottom: 12px;
+    left: calc(var(--sidebar-width) + 8px);
+    z-index: 30;
+    width: 190px;
+  }
 }
 @media (max-width: 480px) {
   :root { --sidebar-width: 58px; }
