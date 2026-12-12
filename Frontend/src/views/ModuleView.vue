@@ -477,12 +477,10 @@ function choosePaymentMethod(value) {
       </section>
 
       <div class="finance-reference-grid">
-        <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Categories</h2><p>{{ categories.length }} categories configured</p></div><button class="finance-secondary-button" type="button" @click="showCategoryForm = !showCategoryForm">＋ Add Category</button></div>
-          <form v-if="showCategoryForm" class="finance-quick-form" @submit.prevent="submitCategory"><input v-model.trim="categoryDraft.categoryName" maxlength="30" placeholder="Category name" required /><select v-model="categoryDraft.categoryType"><option>Expense</option><option>Income</option></select><button class="finance-primary-button" :disabled="saving">Add</button></form>
+        <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Categories</h2><p>{{ categories.length }} categories configured</p></div></div>
           <div v-if="categories.length" class="finance-chip-list"><span v-for="item in categories" :key="item.categoryId" class="finance-chip">{{ item.categoryName }} · {{ item.categoryType }}</span></div><div v-else class="finance-reference-empty">No categories yet. Add a category to classify transactions.</div>
         </section>
-        <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Payment Methods</h2><p>{{ paymentMethods.length }} payment methods configured</p></div><button class="finance-secondary-button" type="button" @click="showPaymentForm = !showPaymentForm">＋ Add Method</button></div>
-          <form v-if="showPaymentForm" class="finance-quick-form" @submit.prevent="submitPaymentMethod"><input v-model.trim="paymentDraft.paymentMethodName" maxlength="30" placeholder="e.g. Cash, TNG, Shopee" required /><button class="finance-primary-button" :disabled="saving">Add</button></form>
+        <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Payment Methods</h2><p>{{ paymentMethods.length }} payment methods configured</p></div></div>
           <div v-if="paymentMethods.length" class="finance-chip-list"><span v-for="item in paymentMethods" :key="item.paymentMethodId" class="finance-chip">{{ item.paymentMethodName }}</span></div><div v-else class="finance-reference-empty">No payment methods yet. Add one to record how you paid.</div>
         </section>
       </div>
