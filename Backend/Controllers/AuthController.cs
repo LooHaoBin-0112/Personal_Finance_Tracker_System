@@ -74,12 +74,11 @@ public sealed class AuthController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Login(LoginRequest request)
     {
-        var account = request.Account?.Trim() ?? string.Empty;
-        if (account.Length == 0 || string.IsNullOrEmpty(request.Password))
-            return BadRequest(new { message = "Account and password are required." });
+        var email = request.Email?.Trim() ?? string.Empty;
+        if (email.Length == 0 || string.IsNullOrEmpty(request.Password))
+            return BadRequest(new { message = "Email and password are required." });
 
-        var user = await _db.Users.SingleOrDefaultAsync(x =>
-            x.Email == account || x.UserId == account.ToUpperInvariant());
+        var user = await _db.Users.SingleOrDefaultAsync(x => x.Email == email);
 
         if (user is null)
             return Unauthorized(new { message = "Invalid account or password." });
@@ -260,7 +259,7 @@ public sealed class RegisterRequest
 
 public sealed class LoginRequest
 {
-    public string? Account { get; set; }
+    public string? Email { get; set; }
     public string? Password { get; set; }
     public bool RememberMe { get; set; }
 }
