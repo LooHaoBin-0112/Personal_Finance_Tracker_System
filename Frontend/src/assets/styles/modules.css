@@ -873,7 +873,7 @@
 .transaction-entry-form .transaction-type-switch { min-height:43px; height:43px; padding:3px; gap:0; background:#f1f4fb; border:1px solid #d9e1f1; }
 .transaction-entry-form .transaction-type-switch button { height:35px; min-height:35px; border-radius:6px; }
 .transaction-entry-form .transaction-type-switch button.active { color:#fff; background:#3b67d9; box-shadow:none; }
-.required-star { color:#d9303e; font-weight:700; }
+.required-star { margin-left:2px; color:#d9303e; font-weight:700; }
 .optional-label { color:#87909f; font-size:11px; font-weight:450; }
 .transaction-type-filter { display:flex; align-items:center; gap:9px; color:#667085; font-size:12px; font-weight:600; }
 .transaction-type-filter select { min-width:115px; min-height:36px; padding:0 30px 0 10px; border:1px solid #d7dce5; border-radius:7px; }
