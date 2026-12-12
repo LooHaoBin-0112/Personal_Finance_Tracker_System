@@ -5,6 +5,8 @@ import { apiRequest } from '../api'
 
 const router = useRouter()
 const form = reactive({ email: '', password: '', confirmPassword: '' })
+const showPassword = ref(false)
+const showConfirmPassword = ref(false)
 const busy = ref(false)
 const error = ref('')
 const success = ref('')
@@ -26,9 +28,9 @@ async function submit() {
     error.value = 'Enter a valid email address.'
     return
   }
-  if (form.password.length < 8 || form.password.length > 64 || /\s/.test(form.password)) {
+  if (form.password.length < 6) {
     invalidFields.value.password = true
-    error.value = 'Password must be 8–64 characters without spaces.'
+    error.value = 'Password must be at least 6 characters.'
     return
   }
   if (form.password !== form.confirmPassword) {
@@ -85,29 +87,51 @@ async function submit() {
             </label>
             <label for="register-password">
               Password
-              <input
-                id="register-password"
-                v-model="form.password"
-                :class="{ 'is-invalid': invalidFields.password }"
-                type="password"
-                maxlength="64"
-                autocomplete="new-password"
-                placeholder="Enter password"
-                @input="clearFieldError('password')"
-              />
+              <div class="auth-password">
+                <input
+                  id="register-password"
+                  v-model="form.password"
+                  :class="{ 'is-invalid': invalidFields.password }"
+                  :type="showPassword ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  placeholder="Enter password"
+                  @input="clearFieldError('password')"
+                />
+                <button class="password-visibility" type="button" :aria-label="showPassword ? 'Hide password' : 'Show password'" :aria-pressed="showPassword" @click="showPassword = !showPassword">
+                  <svg v-if="!showPassword" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                    <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8" />
+                  </svg>
+                </button>
+              </div>
             </label>
             <label for="register-confirm-password">
               Confirm Password
-              <input
-                id="register-confirm-password"
-                v-model="form.confirmPassword"
-                :class="{ 'is-invalid': invalidFields.confirmPassword }"
-                type="password"
-                maxlength="64"
-                autocomplete="new-password"
-                placeholder="Confirm password"
-                @input="clearFieldError('confirmPassword')"
-              />
+              <div class="auth-password">
+                <input
+                  id="register-confirm-password"
+                  v-model="form.confirmPassword"
+                  :class="{ 'is-invalid': invalidFields.confirmPassword }"
+                  :type="showConfirmPassword ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  placeholder="Confirm password"
+                  @input="clearFieldError('confirmPassword')"
+                />
+                <button class="password-visibility" type="button" :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'" :aria-pressed="showConfirmPassword" @click="showConfirmPassword = !showConfirmPassword">
+                  <svg v-if="!showConfirmPassword" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                    <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8" />
+                  </svg>
+                </button>
+              </div>
             </label>
 
             <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
