@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace Backend.Models;
@@ -41,14 +42,19 @@ public class FinanceTransaction
     [ValidateNever]
     public string TransactionId { get; set; } = null!;
     public decimal Amount { get; set; }
-    public DateOnly TransactionDate { get; set; }
-    public TimeOnly TransactionTime { get; set; }
-    public string TransactionType { get; set; } = null!;
+    public DateTime TransactionDateTime { get; set; }
     public string? Description { get; set; }
-    public string? OccurrenceId { get; set; }
     public string UserId { get; set; } = null!;
     public string CategoryId { get; set; } = null!;
     public string PaymentMethodId { get; set; } = null!;
+
+    // Request/response compatibility fields. These are derived and are not database columns.
+    [NotMapped]
+    public DateOnly TransactionDate { get; set; }
+    [NotMapped]
+    public TimeOnly TransactionTime { get; set; }
+    [NotMapped]
+    public string TransactionType { get; set; } = null!;
 }
 
 public class Budget
@@ -62,78 +68,4 @@ public class Budget
     public string Status { get; set; } = "Active";
     public string UserId { get; set; } = null!;
     public string CategoryId { get; set; } = null!;
-}
-
-public class SavingsGoal
-{
-    [ValidateNever]
-    public string GoalId { get; set; } = null!;
-    public decimal TargetAmount { get; set; }
-    public DateOnly? TargetDate { get; set; }
-    public string? Description { get; set; }
-    public string UserId { get; set; } = null!;
-    public string GoalName { get; set; } = null!;
-}
-
-public class SavingsContribution
-{
-    [ValidateNever]
-    public string ContributionId { get; set; } = null!;
-    public decimal Amount { get; set; }
-    public DateOnly ContributionDate { get; set; }
-    public string? Description { get; set; }
-    public string GoalId { get; set; } = null!;
-    public string UserId { get; set; } = null!;
-}
-
-public class RecurringSchedule
-{
-    [ValidateNever]
-    public string ScheduleId { get; set; } = null!;
-    public string ScheduleTitle { get; set; } = null!;
-    public string ScheduleType { get; set; } = null!;
-    public decimal Amount { get; set; }
-    public string Frequency { get; set; } = null!;
-    public DateOnly NextDueDate { get; set; }
-    public string? DescriptionSchedule { get; set; }
-    public string Status { get; set; } = "Active";
-    public string UserId { get; set; } = null!;
-    public string CategoryId { get; set; } = null!;
-}
-
-public class RecurringOccurrence
-{
-    [ValidateNever]
-    public string OccurrenceId { get; set; } = null!;
-    public DateOnly DueDate { get; set; }
-    public decimal ScheduledAmount { get; set; }
-    public string Status { get; set; } = "Pending";
-    public string UserId { get; set; } = null!;
-    public string ScheduleId { get; set; } = null!;
-}
-
-public class DebtRecord
-{
-    [ValidateNever]
-    public string DebtId { get; set; } = null!;
-    public string DebtType { get; set; } = null!;
-    public string PersonName { get; set; } = null!;
-    public decimal PrincipalAmount { get; set; }
-    public DateOnly DebtDate { get; set; }
-    public DateOnly? DueDate { get; set; }
-    public int? RepaymentDurationMonths { get; set; }
-    public string? Description { get; set; }
-    public string Status { get; set; } = "Active";
-    public string UserId { get; set; } = null!;
-}
-
-public class DebtRepayment
-{
-    [ValidateNever]
-    public string RepaymentId { get; set; } = null!;
-    public decimal Amount { get; set; }
-    public DateOnly RepaymentDate { get; set; }
-    public string? Description { get; set; }
-    public string DebtId { get; set; } = null!;
-    public string UserId { get; set; } = null!;
 }
