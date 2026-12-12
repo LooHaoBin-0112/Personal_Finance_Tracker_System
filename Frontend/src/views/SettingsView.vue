@@ -1,9 +1,7 @@
 <script setup>
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { apiRequest } from '../api'
 
-const router = useRouter()
 const form = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
 const showPassword = reactive({ current: false, next: false, confirm: false })
 const fieldErrors = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
@@ -44,8 +42,9 @@ async function save() {
       method: 'PUT',
       body: JSON.stringify(form)
     })
-    success.value = 'Your password has been updated. Please log in again.'
-    window.setTimeout(() => router.replace('/login'), 1200)
+    Object.assign(form, { currentPassword: '', newPassword: '', confirmPassword: '' })
+    Object.keys(showPassword).forEach((field) => { showPassword[field] = false })
+    success.value = 'Your password has been updated successfully.'
   } catch (requestError) {
     showServerError(requestError.message)
   } finally {
