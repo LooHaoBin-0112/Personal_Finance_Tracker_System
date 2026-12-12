@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { apiRequest, setCurrentUser } from '../api'
+import { apiRequest, getCurrentUser, setCurrentUser } from '../api'
 
 const router = useRouter()
 const profile = reactive({ firstName: '', lastName: '', gender: '', dateOfBirth: '' })
@@ -69,16 +69,21 @@ async function save() {
 
   busy.value = true
   try {
+    const updatedProfile = {
+      firstName: profile.firstName.trim(),
+      lastName: profile.lastName.trim(),
+      gender: profile.gender,
+      dateOfBirth: profile.dateOfBirth
+    }
     await apiRequest('/api/auth/profile', {
       method: 'PUT',
-      body: JSON.stringify({
-        firstName: profile.firstName.trim(),
-        lastName: profile.lastName.trim(),
-        gender: profile.gender,
-        dateOfBirth: profile.dateOfBirth
-      })
+      body: JSON.stringify(updatedProfile)
     })
-    setCurrentUser(await apiRequest('/api/auth/me'))
+    setCurrentUser({
+      ...(getCurrentUser() || {}),
+      ...updatedProfile,
+      profileCompleted: true
+    })
     await router.replace('/')
   } catch (requestError) {
     const message = requestError.message || 'Unable to save your profile. Please try again.'
@@ -105,7 +110,6 @@ async function save() {
     <section class="profile-card">
       <div class="profile-card-heading">
         <h2>Personal Information</h2>
-        <p>All fields are required.</p>
       </div>
 
       <form class="profile-form" novalidate @submit.prevent="save">
