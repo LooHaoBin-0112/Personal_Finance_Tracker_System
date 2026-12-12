@@ -43,7 +43,7 @@ const showCategoryForm = ref(false)
 const showPaymentForm = ref(false)
 const categoryDraft = reactive({ categoryName: '', categoryType: 'Expense' })
 const paymentDraft = reactive({ paymentMethodName: '' })
-const transactionErrors = reactive({ amount: '', date: '', category: '', paymentMethod: '' })
+const transactionErrors = reactive({ amount: '', date: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
 
 const currentDate = new Date()
 const today = [currentDate.getFullYear(), String(currentDate.getMonth() + 1).padStart(2, '0'), String(currentDate.getDate()).padStart(2, '0')].join('-')
@@ -197,7 +197,7 @@ onMounted(loadModule)
 
 async function submitTransaction() {
   resetMessages()
-  Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '' })
+  Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
   const amount = Number(transactionDraft.amount)
   if (!transactionDraft.amount || !Number.isFinite(amount) || amount <= 0) transactionErrors.amount = 'Please enter an amount greater than RM 0.'
   if (!transactionDraft.transactionDate || transactionDraft.transactionDate > today) transactionErrors.date = 'Date cannot be later than today.'
@@ -217,13 +217,15 @@ async function submitCategory() {
   resetMessages()
   const name = categoryDraft.categoryName.trim()
   const type = transactionDraft.transactionType
-  if (!name) return
+  if (!name) { transactionErrors.categoryName = 'Please enter a category name.'; return }
+  transactionErrors.categoryName = ''
   saving.value = true
   try {
     await api('/api/finance/categories', { method: 'POST', body: JSON.stringify({ categoryName: name, categoryType: type, userId }) })
     await loadShared()
     const created = activeCategories.value.find(item => item.categoryName.toLowerCase() === name.toLowerCase())
     if (created) transactionDraft.categoryId = created.categoryId
+    transactionErrors.category = ''
     categoryDraft.categoryName = ''
     showCategoryForm.value = false
     successMessage.value = 'Category created.'
@@ -232,13 +234,15 @@ async function submitCategory() {
 async function submitPaymentMethod() {
   resetMessages()
   const name = paymentDraft.paymentMethodName.trim()
-  if (!name) return
+  if (!name) { transactionErrors.paymentMethodName = 'Please enter a payment method name.'; return }
+  transactionErrors.paymentMethodName = ''
   saving.value = true
   try {
     await api('/api/finance/payment-methods', { method: 'POST', body: JSON.stringify({ paymentMethodName: name, userId }) })
     await loadShared()
     const created = activePaymentMethods.value.find(item => item.paymentMethodName.toLowerCase() === name.toLowerCase())
     if (created) transactionDraft.paymentMethodId = created.paymentMethodId
+    transactionErrors.paymentMethod = ''
     paymentDraft.paymentMethodName = ''
     showPaymentForm.value = false
     successMessage.value = 'Payment method created.'
@@ -440,7 +444,7 @@ function choosePaymentMethod(value) {
             </select>
             <small v-if="transactionErrors.category" class="transaction-field-error">{{ transactionErrors.category }}</small>
             <div v-if="showCategoryForm" class="transaction-inline-create">
-              <input v-model.trim="categoryDraft.categoryName" maxlength="30" placeholder="New category name" />
+              <input v-model.trim="categoryDraft.categoryName" :class="{ 'is-invalid': transactionErrors.categoryName }" maxlength="30" placeholder="New category name" /><small v-if="transactionErrors.categoryName" class="transaction-field-error">{{ transactionErrors.categoryName }}</small>
               <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitCategory">Add category</button><button class="finance-secondary-button" type="button" @click="showCategoryForm = false">Cancel</button></div>
             </div>
           </div>
@@ -454,7 +458,7 @@ function choosePaymentMethod(value) {
             </select>
             <small v-if="transactionErrors.paymentMethod" class="transaction-field-error">{{ transactionErrors.paymentMethod }}</small>
             <div v-if="showPaymentForm" class="transaction-inline-create">
-              <input v-model.trim="paymentDraft.paymentMethodName" maxlength="30" placeholder="New payment method name" />
+              <input v-model.trim="paymentDraft.paymentMethodName" :class="{ 'is-invalid': transactionErrors.paymentMethodName }" maxlength="30" placeholder="New payment method name" /><small v-if="transactionErrors.paymentMethodName" class="transaction-field-error">{{ transactionErrors.paymentMethodName }}</small>
               <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitPaymentMethod">Add payment method</button><button class="finance-secondary-button" type="button" @click="showPaymentForm = false">Cancel</button></div>
             </div>
           </div>
