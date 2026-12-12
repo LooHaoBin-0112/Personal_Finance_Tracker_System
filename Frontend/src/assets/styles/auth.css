@@ -154,3 +154,13 @@
     transition: none;
   }
 }
+
+
+/* Optional full-panel artwork can be added later without changing the layout. */
+.auth-promo {
+  background-image:
+    linear-gradient(145deg, rgba(98, 82, 217, 0.90), rgba(51, 36, 141, 0.88)),
+    var(--auth-promo-image, none);
+  background-position: center;
+  background-size: cover;
+}
