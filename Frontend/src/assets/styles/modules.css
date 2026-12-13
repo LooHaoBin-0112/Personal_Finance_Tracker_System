@@ -1052,7 +1052,6 @@
   max-height: none;
   overflow: visible;
 }
-.transaction-modal-backdrop { overflow-y: auto; }
 .transaction-form-actions {
   align-items: center;
   justify-content: space-between !important;
