@@ -309,6 +309,8 @@ async function submitCategory() {
   const name = categoryDraft.categoryName.trim()
   const type = transactionDraft.transactionType
   if (!name) { transactionErrors.categoryName = 'Please enter a category name.'; return }
+  if (Array.from(name).length > 30) { transactionErrors.categoryName = 'Category name cannot exceed 30 characters.'; return }
+  if (hasControlCharacters(name)) { transactionErrors.categoryName = 'Category name contains unsupported characters.'; return }
   transactionErrors.categoryName = ''
   saving.value = true
   try {
@@ -327,6 +329,8 @@ async function submitPaymentMethod() {
   resetMessages()
   const name = paymentDraft.paymentMethodName.trim()
   if (!name) { transactionErrors.paymentMethodName = 'Please enter a payment method name.'; return }
+  if (Array.from(name).length > 30) { transactionErrors.paymentMethodName = 'Payment method name cannot exceed 30 characters.'; return }
+  if (hasControlCharacters(name)) { transactionErrors.paymentMethodName = 'Payment method name contains unsupported characters.'; return }
   transactionErrors.paymentMethodName = ''
   saving.value = true
   try {
