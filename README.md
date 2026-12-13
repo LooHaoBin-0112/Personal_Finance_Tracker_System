@@ -1,0 +1,1 @@
+SQL are provide in the source code file ,but still paste in notepad for quick reference.
