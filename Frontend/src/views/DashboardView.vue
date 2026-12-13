@@ -145,7 +145,7 @@ function renderCharts() {
         const meta = chartInstance.getDatasetMeta(datasetIndex)
         meta.data.forEach((bar, index) => {
           const value = dataset.data[index]
-          if (value > 0) ctx.fillText(props.showAmounts ? compactAmount(value) : '•••', bar.x, bar.y - 5)
+          ctx.fillText(props.showAmounts ? compactAmount(value) : '•••', bar.x, bar.y - 5)
         })
       })
       ctx.restore()
