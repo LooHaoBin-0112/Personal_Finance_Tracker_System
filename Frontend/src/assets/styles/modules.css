@@ -1734,3 +1734,29 @@
 .finance-module-transactions .transaction-record-table .transaction-col-actions { width: 10%; }
 .finance-module-transactions .transaction-record-table th:nth-child(2) { width: 18%; }
 .finance-module-transactions .transaction-record-table th:nth-child(2) .transaction-header-filter { width: 100%; }
+
+
+/* Keep Transaction and Budget workspaces aligned to the same compact module rhythm. */
+.finance-module-transactions,.finance-module-budgets { gap:12px; }
+.finance-module-transactions > .page-heading,.finance-module-budgets > .page-heading { margin-bottom:0; }
+.finance-module-budgets .budget-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.finance-module-budgets .budget-summary-grid .finance-stat-card { height:88px; min-height:88px; max-height:88px; align-content:center; padding:12px 17px; gap:5px; }
+.finance-module-budgets .budget-records-panel { margin-top:0; }
+.finance-module-budgets .budget-records-panel .finance-panel-heading { margin-bottom:9px; }
+.finance-module-budgets .budget-records-panel .finance-panel-heading p { margin-top:2px; }
+.finance-module-transactions .transaction-record-table th { vertical-align:top; }
+.finance-module-transactions .transaction-record-table th:nth-child(1),
+.finance-module-transactions .transaction-record-table th:nth-child(2),
+.finance-module-transactions .transaction-record-table th:nth-child(3),
+.finance-module-transactions .transaction-record-table th:nth-child(4),
+.finance-module-transactions .transaction-record-table th:nth-child(5) { padding-top:8px; }
+.finance-module-transactions .transaction-record-table th:nth-child(1) .transaction-header-filter,
+.finance-module-transactions .transaction-record-table th:nth-child(2) .transaction-header-filter,
+.finance-module-transactions .transaction-record-table th:nth-child(3) .transaction-table-filter-dropdown,
+.finance-module-transactions .transaction-record-table th:nth-child(4) .transaction-table-filter-dropdown,
+.finance-module-transactions .transaction-record-table th:nth-child(5) .transaction-header-filter-spacer { margin-top:5px; }
+.finance-module-transactions .transaction-record-table th:nth-child(5) .transaction-header-filter-spacer { height:32px; }
+@media(max-width:700px) {
+ .finance-module-budgets .budget-summary-grid { grid-template-columns:1fr; }
+ .finance-module-budgets .budget-summary-grid .finance-stat-card { height:auto; min-height:82px; max-height:none; }
+}
