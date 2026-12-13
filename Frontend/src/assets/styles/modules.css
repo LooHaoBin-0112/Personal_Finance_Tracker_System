@@ -1726,10 +1726,11 @@
 
 
 /* Use balanced header widths so Type is not compressed and Amount aligns with the filter row. */
-.finance-module-transactions .transaction-record-table .transaction-col-time { width: 20%; }
-.finance-module-transactions .transaction-record-table .transaction-col-type { width: 14%; }
+.finance-module-transactions .transaction-record-table .transaction-col-time { width: 18%; }
+.finance-module-transactions .transaction-record-table .transaction-col-type { width: 18%; }
 .finance-module-transactions .transaction-record-table .transaction-col-category { width: 18%; }
 .finance-module-transactions .transaction-record-table .transaction-col-payment { width: 18%; }
-.finance-module-transactions .transaction-record-table .transaction-col-amount { width: 20%; }
+.finance-module-transactions .transaction-record-table .transaction-col-amount { width: 18%; }
 .finance-module-transactions .transaction-record-table .transaction-col-actions { width: 10%; }
-.finance-module-transactions .transaction-record-table th:nth-child(2) { width: 14%; }
+.finance-module-transactions .transaction-record-table th:nth-child(2) { width: 18%; }
+.finance-module-transactions .transaction-record-table th:nth-child(2) .transaction-header-filter { width: 100%; }
