@@ -1778,3 +1778,11 @@
  .finance-module-budgets .budget-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); height:auto; min-height:88px; max-height:none; }
  .finance-module-budgets .budget-summary-grid .finance-stat-card { height:88px; min-height:88px; max-height:88px; padding:9px; }
 }
+
+
+/* Keep the empty payment-method message tucked directly beneath the All option. */
+.transaction-table-filter-menu .transaction-option-empty {
+  margin:2px 0 0;
+  padding:5px 9px 6px;
+  line-height:1.25;
+}
