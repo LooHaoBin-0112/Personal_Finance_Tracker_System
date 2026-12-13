@@ -227,14 +227,14 @@ ALTER TABLE "Transaction"
 
 -- USER DATE VALIDATION
 -- ============================================
--- Date of birth cannot be in the future in Malaysia.
+-- Date of birth cannot be later than the UTC date, matching AuthController.
 -- Lockout_Until is UTC; an unchanged expired lockout timestamp is allowed
 -- when another user field is updated.
 CREATE OR REPLACE FUNCTION validate_user_dates()
 RETURNS TRIGGER AS $$
 BEGIN
     IF NEW."Date_Of_Birth" IS NOT NULL
-       AND NEW."Date_Of_Birth" > (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::DATE THEN
+       AND NEW."Date_Of_Birth" > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::DATE THEN
         RAISE EXCEPTION 'Date of birth cannot be in the future.';
     END IF;
 
