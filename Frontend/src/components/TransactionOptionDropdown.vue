@@ -1,9 +1,6 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 
-// Share one open-menu key across dropdown instances so only one selector can be expanded at a time.
-let dropdownSequence = 0
-
 const props = defineProps({
   label: { type: String, required: true },
   modelValue: { type: String, default: '' },
@@ -19,7 +16,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'add', 'remove', 'clearError'])
 const sharedOpenKey = inject('financeOpenDropdown', null)
-const instanceKey = `finance-dropdown-${++dropdownSequence}`
+const instanceKey = Symbol('finance-dropdown')
 const localOpen = ref(false)
 const isOpen = computed(() => sharedOpenKey ? sharedOpenKey.value === instanceKey : localOpen.value)
 // Open this menu and automatically collapse any other custom dropdown in the same finance view.
