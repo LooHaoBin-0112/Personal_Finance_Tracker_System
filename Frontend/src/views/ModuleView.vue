@@ -1,6 +1,8 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+// Finance module view: coordinate Transaction, Budget, Savings, Recurring, and Debt module screens.
+import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import TransactionOptionDropdown from '../components/TransactionOptionDropdown.vue'
 
 const props = defineProps({ showAmounts: { type: Boolean, default: true } })
 const route = useRoute()
@@ -17,16 +19,19 @@ const pageKey = computed(() => ({
 const pageTitle = computed(() => route.meta.title || 'Transactions')
 const pageDescription = computed(() => route.meta.description || '')
 
+// Coordinate all custom selectors in this view; opening one closes the previously expanded selector.
+const openFinanceDropdown = ref('')
+provide('financeOpenDropdown', openFinanceDropdown)
 const loading = ref(false)
 const saving = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 const showForm = ref(false)
 const search = ref('')
-const filterType = ref('Income')
+const filterType = ref('All')
+const dateFilter = ref('')
 const categoryFilter = ref('All')
 const paymentFilter = ref('All')
-const chartSlide = ref(0)
 const transactions = ref([])
 const categories = ref([])
 const paymentMethods = ref([])
@@ -41,14 +46,40 @@ const selectedGoalId = ref('')
 const selectedDebtId = ref('')
 const showCategoryForm = ref(false)
 const showPaymentForm = ref(false)
+const editingTransactionId = ref('')
+const editingBudgetId = ref('')
+const budgetDeleteTarget = ref(null)
+const budgetOverlapTarget = ref(null)
+const transactionDeleteTarget = ref(null)
+const budgetErrors = reactive({ category: '', amount: '', startDate: '', endDate: '' })
+const budgetPeriods = [{ value: 'Weekly', label: 'Weekly' }, { value: 'Monthly', label: 'Monthly' }, { value: 'Yearly', label: 'Yearly' }, { value: 'Custom', label: 'Custom' }]
+const categoryToDelete = ref(null)
+const paymentMethodToDelete = ref(null)
 const categoryDraft = reactive({ categoryName: '', categoryType: 'Expense' })
 const paymentDraft = reactive({ paymentMethodName: '' })
+const transactionErrors = reactive({ amount: '', date: '', time: '', category: '', paymentMethod: '', description: '', categoryName: '', paymentMethodName: '' })
 
-const currentDate = new Date()
-const today = [currentDate.getFullYear(), String(currentDate.getMonth() + 1).padStart(2, '0'), String(currentDate.getDate()).padStart(2, '0')].join('-')
-const nowTime = currentDate.toTimeString().slice(0, 5)
+function getLocalDate() {
+  const now = new Date()
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+}
+function getLocalTime() { return new Date().toTimeString().slice(0, 5) }
+function isValidDateOnly(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false
+  const parsed = new Date(value + 'T00:00:00')
+  return Number.isFinite(parsed.getTime()) && parsed.getFullYear() === Number(value.slice(0, 4)) && parsed.getMonth() + 1 === Number(value.slice(5, 7)) && parsed.getDate() === Number(value.slice(8, 10))
+}
+function isValidMoneyInput(value) {
+  const raw = String(value ?? '').trim()
+  if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) return false
+  const amount = Number(raw)
+  return Number.isFinite(amount) && amount > 0 && amount <= 99999999.99
+}
+function hasControlCharacters(value) { return /[\u0000-\u001F\u007F]/.test(value || '') }
+const today = getLocalDate()
+const nowTime = getLocalTime()
 const transactionDraft = reactive({ amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
-const budgetDraft = reactive({ allocatedAmount: '', periodType: 'Monthly', startDate: today.slice(0, 8) + '01', endDate: today, categoryId: '' })
+const budgetDraft = reactive({ allocatedAmount: '', periodType: 'Weekly', startDate: today, endDate: '', categoryId: '' })
 const goalDraft = reactive({ goalName: '', targetAmount: '', targetDate: '', description: '' })
 const contributionDraft = reactive({ amount: '', contributionDate: today, description: '' })
 const scheduleDraft = reactive({ scheduleTitle: '', scheduleType: 'Expense', amount: '', frequency: 'Monthly', nextDueDate: today, descriptionSchedule: '', categoryId: '' })
@@ -59,15 +90,16 @@ const repaymentDraft = reactive({ amount: '', repaymentDate: today, description:
 const activeCategories = computed(() => categories.value.filter(x => x.status === 'Active' && x.categoryType === transactionDraft.transactionType))
 const activePaymentMethods = computed(() => paymentMethods.value.filter(x => x.status === 'Active'))
 const expenseCategories = computed(() => categories.value.filter(x => x.status === 'Active' && x.categoryType === 'Expense'))
-const filteredTransactions = computed(() => transactions.value.filter(x => {
-  const matchesType = filterType.value === 'All' || x.transactionType === filterType.value
-  const matchesCategory = categoryFilter.value === 'All' || x.categoryId === categoryFilter.value
-  const matchesPayment = paymentFilter.value === 'All' || x.paymentMethodId === paymentFilter.value
-  const text = [x.description, categoryName(x.categoryId), paymentName(x.paymentMethodId)].join(' ').toLowerCase()
-  return matchesType && matchesCategory && matchesPayment && text.includes(search.value.toLowerCase())
-}))
+const activeBudgets = computed(() => budgets.value.filter(x => x.status === 'Active'))
+const filteredTransactions = computed(() => transactions.value.filter(x =>
+  (filterType.value === 'All' || x.transactionType === filterType.value) &&
+  (!dateFilter.value || String(x.transactionDate).slice(0, 10) === dateFilter.value) &&
+  (categoryFilter.value === 'All' || x.categoryId === categoryFilter.value) &&
+  (paymentFilter.value === 'All' || x.paymentMethodId === paymentFilter.value)
+))
 const totalIncome = computed(() => transactions.value.filter(x => x.transactionType === 'Income').reduce((s, x) => s + Number(x.amount), 0))
 const totalExpense = computed(() => transactions.value.filter(x => x.transactionType === 'Expense').reduce((s, x) => s + Number(x.amount), 0))
+
 const expenseCategoryBreakdown = computed(() => {
   const totals = new Map()
   transactions.value.filter(x => x.transactionType === 'Expense').forEach(x => {
@@ -108,12 +140,22 @@ function percentage(value, target) { return target > 0 ? Math.min(100, Math.roun
 async function api(path, options = {}) {
   const response = await fetch(apiBase + path, {
     ...options,
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
   })
   const body = await response.text()
   let data
   try { data = body ? JSON.parse(body) : null } catch { data = body }
-  if (!response.ok) throw new Error(typeof data === 'string' ? data : data?.title || data?.detail || data?.message || 'The request could not be completed.')
+  if (!response.ok) {
+    const validationDetails = data?.errors && typeof data.errors === 'object' ? Object.values(data.errors).flat().filter(Boolean).join(' ') : ''
+    const message = typeof data === 'string' ? data : data?.message || data?.detail || validationDetails || data?.title
+    if (response.status === 401) {
+      throw new Error(message || 'Your session has expired. Please log in again.')
+    }
+    const error = new Error(message || `The request failed (HTTP ${response.status}). Please try again.`)
+    error.status = response.status
+    throw error
+  }
   return data
 }
 function query(path) { return path + '?userId=' + encodeURIComponent(userId) }
@@ -129,6 +171,14 @@ async function loadShared() {
   ])
   categories.value = cats
   paymentMethods.value = methods
+  const defaults = ['Food & Dining', 'Transport', 'Shopping', 'Utilities']
+  const activeNames = new Set(cats.filter(x => x.categoryType === 'Expense').map(x => x.categoryName.toLowerCase()))
+  for (const name of defaults) {
+    if (!activeNames.has(name.toLowerCase())) {
+      try { await api('/api/finance/categories', { method: 'POST', body: JSON.stringify({ categoryName: name, categoryType: 'Expense', userId }) }) } catch {}
+    }
+  }
+  if (defaults.some(name => !activeNames.has(name.toLowerCase()))) categories.value = await api(query('/api/finance/categories'))
 }
 async function loadModule() {
   loading.value = true
@@ -170,10 +220,19 @@ watch(pageKey, () => {
   loadModule()
 })
 watch(() => route.query.action, action => {
-  if (action === 'new' && pageKey.value === 'transactions') { showForm.value = true; router.replace({ path: '/transactions' }) }
+  if (action === 'new' && pageKey.value === 'transactions') { openCreate(); router.replace({ path: '/transactions' }) }
 }, { immediate: true })
 watch(() => transactionDraft.transactionType, () => {
-  transactionDraft.categoryId = ''
+  if (!activeCategories.value.some(item => item.categoryId === transactionDraft.categoryId)) transactionDraft.categoryId = ''
+})
+watch(categories, () => {
+  if (transactionDraft.categoryId && !activeCategories.value.some(item => item.categoryId === transactionDraft.categoryId)) transactionDraft.categoryId = ''
+  if (categoryFilter.value !== 'All' && !categories.value.some(item => item.categoryId === categoryFilter.value && item.status === 'Active')) categoryFilter.value = 'All'
+  if (budgetDraft.categoryId && !expenseCategories.value.some(item => item.categoryId === budgetDraft.categoryId)) budgetDraft.categoryId = ''
+})
+watch(paymentMethods, () => {
+  if (transactionDraft.paymentMethodId && !activePaymentMethods.value.some(item => item.paymentMethodId === transactionDraft.paymentMethodId)) transactionDraft.paymentMethodId = ''
+  if (paymentFilter.value !== 'All' && !activePaymentMethods.value.some(item => item.paymentMethodId === paymentFilter.value)) paymentFilter.value = 'All'
 })
 watch(selectedGoalId, async () => {
   if (pageKey.value === 'savings' && selectedGoalId.value) {
@@ -188,48 +247,246 @@ watch(selectedDebtId, async () => {
 onMounted(loadModule)
 
 async function submitTransaction() {
+  if (saving.value) return
   resetMessages()
-  if (!transactionDraft.categoryId || !transactionDraft.paymentMethodId) { errorMessage.value = 'Please choose a category and payment method.'; return }
+  Object.assign(transactionErrors, { amount: '', date: '', time: '', category: '', paymentMethod: '', description: '', categoryName: '', paymentMethodName: '' })
+  const rawAmount = String(transactionDraft.amount ?? '').trim()
+  const amount = Number(rawAmount)
+  const date = transactionDraft.transactionDate
+  const time = transactionDraft.transactionTime
+  const description = String(transactionDraft.description ?? '').trim()
+  if (!rawAmount) transactionErrors.amount = 'Please enter an amount.'
+  else if (!/^\d+(?:\.\d{1,2})?$/.test(rawAmount)) transactionErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
+  else if (!isValidMoneyInput(rawAmount)) transactionErrors.amount = 'Enter an amount greater than RM 0.00 with no more than 2 decimal places.'
+  if (!date || !isValidDateOnly(date)) transactionErrors.date = 'Please enter a valid transaction date.'
+  else if (date > getLocalDate()) transactionErrors.date = 'Date cannot be later than today.'
+  if (!time || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) transactionErrors.time = 'Please enter a valid transaction time.'
+  if (!['Income', 'Expense'].includes(transactionDraft.transactionType)) transactionErrors.category = 'Please select a valid transaction type.'
+  if (!activeCategories.value.some(item => item.categoryId === transactionDraft.categoryId)) transactionErrors.category = 'Please select an active category for this transaction type.'
+  if (!activePaymentMethods.value.some(item => item.paymentMethodId === transactionDraft.paymentMethodId)) transactionErrors.paymentMethod = 'Please select an active payment method.'
+  if (Array.from(description).length > 30) transactionErrors.description = 'Description cannot exceed 30 characters.'
+  else if (hasControlCharacters(description)) transactionErrors.description = 'Description contains unsupported control characters.'
+  if (Object.values(transactionErrors).some(Boolean)) return
   saving.value = true
   try {
-    await api('/api/finance/transactions', { method: 'POST', body: JSON.stringify({ ...transactionDraft, amount: Number(transactionDraft.amount), transactionTime: transactionDraft.transactionTime.length === 5 ? transactionDraft.transactionTime + ':00' : transactionDraft.transactionTime, userId }) })
-    Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
+    const payload = { amount, transactionDate: date, transactionTime: time + ':00', transactionType: transactionDraft.transactionType, description: description || null, categoryId: transactionDraft.categoryId, paymentMethodId: transactionDraft.paymentMethodId }
+    await api(editingTransactionId.value ? '/api/finance/transactions/' + encodeURIComponent(editingTransactionId.value) : '/api/finance/transactions', { method: editingTransactionId.value ? 'PUT' : 'POST', body: JSON.stringify(payload) })
+    Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
+    editingTransactionId.value = ''
     showForm.value = false
-    await loadModule()
-    successMessage.value = 'Transaction added successfully.'
-  } catch (error) { fail(error) } finally { saving.value = false }
+    await refreshTransactions()
+  } catch (error) {
+    if (error.status === 404 && editingTransactionId.value) {
+      fail(new Error('This transaction was deleted or is no longer available. The records have been refreshed.'))
+      showForm.value = false
+      editingTransactionId.value = ''
+      await refreshTransactions()
+    } else if (error.status === 400 && /amount|balance/i.test(error.message)) transactionErrors.amount = 'Please check the amount and try again.'
+    else if (error.status === 400 && /date/i.test(error.message)) transactionErrors.date = error.message
+    else if (error.status === 400 && /time/i.test(error.message)) transactionErrors.time = error.message
+    else if (error.status === 400 && /category|type/i.test(error.message)) {
+      transactionErrors.category = error.message
+      await loadShared()
+    } else if (error.status === 400 && /payment/i.test(error.message)) {
+      transactionErrors.paymentMethod = error.message
+      await loadShared()
+    } else if (error.status === 400 && /description/i.test(error.message)) transactionErrors.description = error.message
+    else if (error.status === 409) {
+      await refreshTransactions()
+      fail(error)
+    } else fail(error)
+  } finally { saving.value = false }
 }
 async function submitCategory() {
+  if (saving.value) return
   resetMessages()
+  const name = categoryDraft.categoryName.trim()
+  const type = transactionDraft.transactionType
+  if (!name) { transactionErrors.categoryName = 'Please enter a category name.'; return }
+  if (Array.from(name).length > 30) { transactionErrors.categoryName = 'Category name cannot exceed 30 characters.'; return }
+  if (hasControlCharacters(name)) { transactionErrors.categoryName = 'Category name contains unsupported characters.'; return }
+  transactionErrors.categoryName = ''
   saving.value = true
   try {
-    await api('/api/finance/categories', { method: 'POST', body: JSON.stringify({ ...categoryDraft, userId }) })
-    Object.assign(categoryDraft, { categoryName: '', categoryType: 'Expense' })
-    showCategoryForm.value = false
+    await api('/api/finance/categories', { method: 'POST', body: JSON.stringify({ categoryName: name, categoryType: type, userId }) })
     await loadShared()
+    const created = activeCategories.value.find(item => item.categoryName.toLowerCase() === name.toLowerCase())
+    if (created) transactionDraft.categoryId = created.categoryId
+    transactionErrors.category = ''
+    categoryDraft.categoryName = ''
+    showCategoryForm.value = false
     successMessage.value = 'Category created.'
   } catch (error) { fail(error) } finally { saving.value = false }
 }
 async function submitPaymentMethod() {
+  if (saving.value) return
   resetMessages()
+  const name = paymentDraft.paymentMethodName.trim()
+  if (!name) { transactionErrors.paymentMethodName = 'Please enter a payment method name.'; return }
+  if (Array.from(name).length > 30) { transactionErrors.paymentMethodName = 'Payment method name cannot exceed 30 characters.'; return }
+  if (hasControlCharacters(name)) { transactionErrors.paymentMethodName = 'Payment method name contains unsupported characters.'; return }
+  transactionErrors.paymentMethodName = ''
   saving.value = true
   try {
-    await api('/api/finance/payment-methods', { method: 'POST', body: JSON.stringify({ ...paymentDraft, userId }) })
+    await api('/api/finance/payment-methods', { method: 'POST', body: JSON.stringify({ paymentMethodName: name, userId }) })
+    await loadShared()
+    const created = activePaymentMethods.value.find(item => item.paymentMethodName.toLowerCase() === name.toLowerCase())
+    if (created) transactionDraft.paymentMethodId = created.paymentMethodId
+    transactionErrors.paymentMethod = ''
     paymentDraft.paymentMethodName = ''
     showPaymentForm.value = false
-    await loadShared()
     successMessage.value = 'Payment method created.'
   } catch (error) { fail(error) } finally { saving.value = false }
 }
 async function submitBudget() {
+  if (saving.value) return
   resetMessages()
+  Object.assign(budgetErrors, { category: '', amount: '', startDate: '', endDate: '' })
+
+  const rawAmount = String(budgetDraft.allocatedAmount ?? '').trim()
+  const amount = Number(rawAmount)
+  const maximumAmount = 99999999.99
+  const validDate = value => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false
+    const parsed = new Date(value + 'T00:00:00')
+    return Number.isFinite(parsed.getTime()) &&
+      parsed.getFullYear() === Number(value.slice(0, 4)) &&
+      parsed.getMonth() + 1 === Number(value.slice(5, 7)) &&
+      parsed.getDate() === Number(value.slice(8, 10))
+  }
+
+  budgetErrors.category = !expenseCategories.value.some(item => item.categoryId === budgetDraft.categoryId) ? 'Please select an active expense category.' : ''
+  if (!rawAmount) budgetErrors.amount = 'Please enter an allocated amount.'
+  else if (!/^\d+(?:\.\d{1,2})?$/.test(rawAmount)) budgetErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
+  else if (!Number.isFinite(amount) || amount <= 0) budgetErrors.amount = 'Amount must be greater than RM 0.00.'
+  else if (amount > maximumAmount) budgetErrors.amount = 'This amount is outside the supported range. Please enter a smaller amount.'
+
+  budgetErrors.startDate = !budgetDraft.startDate
+    ? 'Please select a start date.'
+    : (!validDate(budgetDraft.startDate) ? 'Please enter a valid start date.' : '')
+  budgetErrors.endDate = !budgetDraft.endDate
+    ? 'Please select an end date.'
+    : (!validDate(budgetDraft.endDate) ? 'Please enter a valid end date.' : '')
+  if (!budgetErrors.startDate && !budgetErrors.endDate) {
+    if (budgetDraft.endDate < budgetDraft.startDate) {
+      budgetErrors.endDate = 'End date cannot be earlier than start date.'
+    } else if (budgetDraft.periodType !== 'Custom' && budgetDraft.endDate !== periodEnd(budgetDraft.startDate, budgetDraft.periodType)) {
+      budgetErrors.endDate = 'End date does not match the selected period.'
+    }
+  }
+
+  if (Object.values(budgetErrors).some(Boolean)) return
+
   saving.value = true
   try {
-    await api('/api/finance/budgets', { method: 'POST', body: JSON.stringify({ ...budgetDraft, allocatedAmount: Number(budgetDraft.allocatedAmount), status: 'Active', userId }) })
-    Object.assign(budgetDraft, { allocatedAmount: '', periodType: 'Monthly', startDate: today.slice(0, 8) + '01', endDate: today, categoryId: '' })
-    showForm.value = false
-    await loadModule()
-    successMessage.value = 'Budget created.'
+    const payload = { ...budgetDraft, allocatedAmount: amount, status: 'Active', userId }
+    const path = editingBudgetId.value ? '/api/finance/budgets/' + encodeURIComponent(editingBudgetId.value) : '/api/finance/budgets'
+    await api(path, { method: editingBudgetId.value ? 'PUT' : 'POST', body: JSON.stringify(payload) })
+    closeBudgetForm()
+    await refreshBudgets()
+  } catch (error) {
+    if (error.status === 410) {
+      fail(error)
+      showForm.value = false
+      editingBudgetId.value = ''
+      await refreshBudgets()
+    } else if (error.status === 409) {
+      budgetOverlapTarget.value = { ...budgetDraft, editingBudgetId: editingBudgetId.value }
+    } else if (error.status === 400 && /amount/i.test(error.message)) {
+      budgetErrors.amount = 'Please check the allocated amount and try again.'
+    } else if (error.status === 400 && /category/i.test(error.message)) {
+      budgetErrors.category = error.message
+      await loadShared()
+    } else if (error.status === 400 && /(date|period|range)/i.test(error.message)) {
+      budgetErrors.endDate = error.message
+    } else {
+      fail(error)
+    }
+  } finally { saving.value = false }
+}
+async function confirmReplaceBudget() {
+  if (saving.value || !budgetOverlapTarget.value) return
+  saving.value = true
+  try {
+    const target = budgetOverlapTarget.value
+    const payload = { ...target, allocatedAmount: Number(target.allocatedAmount), status: 'Active', userId }
+    delete payload.editingBudgetId
+    const isEditing = Boolean(target.editingBudgetId)
+    const path = isEditing
+      ? '/api/finance/budgets/' + encodeURIComponent(target.editingBudgetId) + '?replaceOverlapping=true'
+      : '/api/finance/budgets?replaceOverlapping=true'
+    await api(path, { method: isEditing ? 'PUT' : 'POST', body: JSON.stringify(payload) })
+    budgetOverlapTarget.value = null
+    closeBudgetForm()
+    await refreshBudgets()
+  } catch (error) {
+    if (error.status === 409) await refreshBudgets()
+    fail(error)
+  } finally { saving.value = false }
+}
+function dateOnlyPlusDays(dateValue, days) {
+  const date = new Date(dateValue + 'T12:00:00')
+  date.setDate(date.getDate() + days)
+  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')
+}
+function periodEnd(start, period) {
+  const date = new Date(start + 'T12:00:00')
+  if (period === 'Weekly') {
+    date.setDate(date.getDate() + 6)
+  } else if (period === 'Monthly' || period === 'Yearly') {
+    const originalDay = date.getDate()
+    date.setDate(1)
+    if (period === 'Monthly') date.setMonth(date.getMonth() + 1)
+    else date.setFullYear(date.getFullYear() + 1)
+    const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+    date.setDate(Math.min(originalDay, lastDay) - 1)
+  }
+  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')
+}
+function selectBudgetPeriod(period) {
+  budgetDraft.periodType = period
+  if (period !== 'Custom') budgetDraft.endDate = periodEnd(budgetDraft.startDate || today, period)
+  else if (!budgetDraft.endDate || budgetDraft.endDate < budgetDraft.startDate) budgetDraft.endDate = budgetDraft.startDate
+  budgetErrors.endDate = ''
+}
+function onBudgetStartDateChange() {
+  budgetDraft.periodType = 'Custom'
+  if (!budgetDraft.endDate || budgetDraft.endDate < budgetDraft.startDate) budgetDraft.endDate = budgetDraft.startDate
+  budgetErrors.startDate = ''
+  budgetErrors.endDate = ''
+}
+function resetBudgetDraft() {
+  Object.assign(budgetDraft, { allocatedAmount: '', periodType: 'Weekly', startDate: today, endDate: periodEnd(today, 'Weekly'), categoryId: '' })
+  Object.assign(budgetErrors, { category: '', amount: '', startDate: '', endDate: '' })
+  editingBudgetId.value = ''
+}
+function openEditBudget(item) {
+  resetMessages()
+  editingBudgetId.value = item.budgetId
+  const periodMatchesDates = item.periodType === 'Custom' || item.endDate === periodEnd(item.startDate, item.periodType)
+  Object.assign(budgetDraft, {
+    allocatedAmount: String(item.allocatedAmount),
+    periodType: periodMatchesDates ? item.periodType : 'Custom',
+    startDate: item.startDate,
+    endDate: item.endDate,
+    categoryId: item.categoryId,
+  })
+  Object.assign(budgetErrors, { category: '', amount: '', startDate: '', endDate: '' })
+  showForm.value = true
+}
+function closeBudgetForm() { if (saving.value) return; showForm.value = false; resetBudgetDraft() }
+function deleteEditingBudget() {
+  if (!editingBudgetId.value) return
+  budgetDeleteTarget.value = budgets.value.find(item => item.budgetId === editingBudgetId.value) || null
+}
+async function confirmDeleteBudget() {
+  if (saving.value || !budgetDeleteTarget.value) return
+  saving.value = true
+  try {
+    await api('/api/finance/budgets/' + encodeURIComponent(budgetDeleteTarget.value.budgetId), { method: 'DELETE' })
+    budgetDeleteTarget.value = null
+    closeBudgetForm()
+    await refreshBudgets()
   } catch (error) { fail(error) } finally { saving.value = false }
 }
 async function submitGoal() {
@@ -303,12 +560,104 @@ async function submitRepayment() {
 function budgetSpent(budget) {
   return transactions.value.filter(x => x.transactionType === 'Expense' && x.categoryId === budget.categoryId && x.transactionDate >= budget.startDate && x.transactionDate <= budget.endDate).reduce((sum, x) => sum + Number(x.amount), 0)
 }
-function openCreate() { showForm.value = true; resetMessages() }
-function closeTransactionForm() { showForm.value = false; Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' }) }
+async function confirmDeleteCategory() {
+  if (!categoryToDelete.value) return
+  saving.value = true
+  try {
+    const id = categoryToDelete.value.categoryId
+    await api('/api/finance/categories/' + encodeURIComponent(id), { method: 'DELETE' })
+    if (transactionDraft.categoryId === id) transactionDraft.categoryId = ''
+    categoryToDelete.value = null
+    await loadShared()
+    successMessage.value = 'Category deactivated. Existing transaction history is preserved.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+async function confirmDeletePaymentMethod() {
+  if (!paymentMethodToDelete.value) return
+  saving.value = true
+  try {
+    const id = paymentMethodToDelete.value.paymentMethodId
+    await api('/api/finance/payment-methods/' + encodeURIComponent(id), { method: 'DELETE' })
+    if (transactionDraft.paymentMethodId === id) transactionDraft.paymentMethodId = ''
+    paymentMethodToDelete.value = null
+    await loadShared()
+    successMessage.value = 'Payment method deactivated. Existing transaction history is preserved.'
+  } catch (error) { fail(error) } finally { saving.value = false }
+}
+function openEdit(item) {
+  resetMessages()
+  editingTransactionId.value = item.transactionId
+  Object.assign(transactionDraft, { amount: String(item.amount), transactionType: item.transactionType, transactionDate: item.transactionDate, transactionTime: String(item.transactionTime || '00:00:00').slice(0,5), description: item.description || '', categoryId: item.categoryId, paymentMethodId: item.paymentMethodId || '' })
+  Object.assign(transactionErrors, { amount: '', date: '', time: '', category: '', paymentMethod: '', description: '', categoryName: '', paymentMethodName: '' })
+  showCategoryForm.value = false
+  showPaymentForm.value = false
+  showForm.value = true
+}
+function deleteTransaction(item) {
+  if (item?.transactionId) transactionDeleteTarget.value = item
+}
+async function confirmDeleteTransaction() {
+  if (saving.value || !transactionDeleteTarget.value) return
+  saving.value = true
+  try {
+    await api('/api/finance/transactions/' + encodeURIComponent(transactionDeleteTarget.value.transactionId), { method: 'DELETE' })
+    transactionDeleteTarget.value = null
+    await refreshTransactions()
+  } catch (error) {
+    if (error.status === 404) {
+      transactionDeleteTarget.value = null
+      await refreshTransactions()
+      fail(new Error('This transaction was already deleted. The records have been refreshed.'))
+    } else fail(error)
+  } finally { saving.value = false }
+}
+async function refreshTransactions() {
+  transactions.value = await api(query('/api/finance/transactions'))
+}
+async function refreshBudgets() {
+  const [rows, txs] = await Promise.all([
+    api(query('/api/finance/budgets')),
+    api(query('/api/finance/transactions')),
+  ])
+  budgets.value = rows
+  transactions.value = txs
+}
+function setTransactionDateTime() {
+  transactionDraft.transactionDate = getLocalDate()
+  transactionDraft.transactionTime = getLocalTime()
+}
+function openCreate() {
+  if (saving.value) return
+  resetMessages()
+  editingTransactionId.value = ''
+  if (pageKey.value === 'budgets') {
+    const currentDay = getLocalDate()
+    resetBudgetDraft()
+    Object.assign(budgetDraft, { startDate: currentDay, endDate: periodEnd(currentDay, 'Weekly') })
+  }
+  if (pageKey.value === 'transactions') {
+    Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
+    setTransactionDateTime()
+    Object.assign(transactionErrors, { amount: '', date: '', time: '', category: '', paymentMethod: '', description: '', categoryName: '', paymentMethodName: '' })
+    showCategoryForm.value = false
+    showPaymentForm.value = false
+  }
+  showForm.value = true
+}
+function closeTransactionForm() {
+  if (saving.value) return
+  showForm.value = false
+  editingTransactionId.value = ''
+  Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
+  setTransactionDateTime()
+  Object.assign(transactionErrors, { amount: '', date: '', time: '', category: '', paymentMethod: '', description: '', categoryName: '', paymentMethodName: '' })
+  showCategoryForm.value = false
+  showPaymentForm.value = false
+}
 </script>
 
 <template>
-  <div class="finance-module">
+  <div class="finance-module" :class="`finance-module-${pageKey}`">
     <div class="page-heading finance-page-heading">
       <div><h1>{{ pageTitle }}</h1><p>{{ pageDescription }}</p></div>
       <button v-if="['budgets','savings','recurring','debts'].includes(pageKey)" class="finance-primary-button" type="button" @click="openCreate">
@@ -317,90 +666,185 @@ function closeTransactionForm() { showForm.value = false; Object.assign(transact
     </div>
 
     <div v-if="errorMessage" class="finance-alert finance-alert-error" role="alert"><span>!</span>{{ errorMessage }}<button type="button" aria-label="Dismiss" @click="errorMessage = ''">×</button></div>
-    <div v-if="successMessage" class="finance-alert finance-alert-success" role="status"><span>✓</span>{{ successMessage }}<button type="button" aria-label="Dismiss" @click="successMessage = ''">×</button></div>
+    
 
     <div v-if="loading" class="finance-loading"><span class="finance-spinner"></span> Loading your {{ pageTitle.toLowerCase() }}…</div>
 
+
     <template v-if="pageKey === 'transactions'">
-      <div class="finance-transaction-overview">
-        <div class="finance-stat-stack">
-          <article class="finance-stat-card"><span>Total Income</span><strong>{{ money(totalIncome) }}</strong><small>Recorded income</small></article>
-          <article class="finance-stat-card"><span>Total Expenses</span><strong>{{ money(totalExpense) }}</strong><small>Recorded expenses</small></article>
-          <article class="finance-stat-card"><span>Net Cash Flow</span><strong :class="totalIncome-totalExpense >= 0 ? 'finance-positive' : 'finance-negative'">{{ money(totalIncome-totalExpense) }}</strong><small>Income minus expenses</small></article>
-        </div>
-        <section class="finance-panel finance-chart-panel">
-          <div class="finance-panel-heading"><div><h2>{{ chartSlide === 0 ? 'Spending by Category' : 'Spending Trend' }}</h2><p>{{ chartSlide === 0 ? 'Where your expenses are going' : 'Monthly expenses over the last six months' }}</p></div><span class="finance-chart-index">{{ chartSlide + 1 }} / 2</span></div>
-          <div v-if="chartSlide === 0" class="finance-chart-content">
-            <div v-if="expenseCategoryBreakdown.length" class="finance-bar-list">
-              <div v-for="item in expenseCategoryBreakdown" :key="item.name" class="finance-bar-row"><div class="finance-bar-label"><b>{{ item.name }}</b><span>{{ money(item.amount) }}</span></div><div class="finance-bar-track"><i :style="{ width: (item.amount / maxCategoryExpense * 100) + '%' }"></i></div></div>
+      <div class="finance-transaction-overview transaction-summary-row">
+        <article class="finance-stat-card"><span>Total Income</span><strong>{{ money(totalIncome) }}</strong></article>
+        <article class="finance-stat-card"><span>Total Expenses</span><strong>{{ money(totalExpense) }}</strong></article>
+        <article class="finance-stat-card"><span>Net Cash Flow</span><strong :class="totalIncome-totalExpense >= 0 ? 'finance-positive' : 'finance-negative'">{{ money(totalIncome-totalExpense) }}</strong></article>
+      </div>
+      <div v-if="showForm" class="finance-form-backdrop transaction-modal-backdrop" @click.self="closeTransactionForm">
+        <section class="finance-panel finance-form-panel finance-transaction-modal transaction-modal-no-scroll">
+          <div class="finance-panel-heading"><div><h2>{{ editingTransactionId ? 'Edit Transaction' : 'New Transaction' }}</h2></div><button class="finance-icon-button" type="button" aria-label="Close" @click="closeTransactionForm">×</button></div>
+          <form class="finance-form-grid transaction-entry-form" novalidate @submit.prevent="submitTransaction">
+            <div class="transaction-type-field">
+              <span class="transaction-field-label">Transaction Type<b class="required-star">*</b></span>
+              <div class="transaction-type-switch" role="group" aria-label="Transaction type">
+                <button type="button" :class="{ active: transactionDraft.transactionType === 'Expense' }" @click="transactionDraft.transactionType = 'Expense'">Expense</button>
+                <button type="button" :class="{ active: transactionDraft.transactionType === 'Income' }" @click="transactionDraft.transactionType = 'Income'">Income</button>
+              </div>
             </div>
-            <div v-else class="finance-chart-empty">Your category spending chart will appear after you record expenses.</div>
-          </div>
-          <div v-else class="finance-month-chart">
-            <div v-for="item in monthlyExpenseTrend" :key="item.label" class="finance-month-column"><strong>{{ money(item.amount) }}</strong><div class="finance-month-track"><i :style="{ height: (item.amount / maxMonthlyExpense * 100) + '%' }"></i></div><span>{{ item.label }}</span></div>
-          </div>
-          <div class="finance-chart-dots" aria-label="Choose chart"><button type="button" :class="{ active: chartSlide === 0 }" aria-label="Spending by category" @click="chartSlide = 0"></button><button type="button" :class="{ active: chartSlide === 1 }" aria-label="Spending trend" @click="chartSlide = 1"></button></div>
+            <label class="transaction-field"><span>Amount (RM)<b class="required-star">*</b></span>
+              <input v-model="transactionDraft.amount" :class="{ 'is-invalid': transactionErrors.amount }" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" @input="transactionErrors.amount = ''" />
+              <small v-if="transactionErrors.amount" class="transaction-field-error">{{ transactionErrors.amount }}</small>
+            </label>
+            <label class="transaction-field"><span>Date<b class="required-star">*</b></span>
+              <input v-model="transactionDraft.transactionDate" :class="{ 'is-invalid': transactionErrors.date }" type="date" :max="getLocalDate()" @change="transactionErrors.date = ''" />
+              <small v-if="transactionErrors.date" class="transaction-field-error">{{ transactionErrors.date }}</small>
+            </label>
+            <label class="transaction-field"><span>Time<b class="required-star">*</b></span><input v-model="transactionDraft.transactionTime" :class="{ 'is-invalid': transactionErrors.time }" type="time" @change="transactionErrors.time = ''" /><small v-if="transactionErrors.time" class="transaction-field-error">{{ transactionErrors.time }}</small></label>
+            <div class="transaction-field-group">
+              <TransactionOptionDropdown label="Category" v-model="transactionDraft.categoryId" :options="activeCategories" id-key="categoryId" name-key="categoryName" placeholder="Select category" add-label="+ Add new category" :invalid="Boolean(transactionErrors.category)" :error="transactionErrors.category" @clear-error="transactionErrors.category = ''" @add="categoryDraft.categoryName = ''; categoryDraft.categoryType = transactionDraft.transactionType; transactionErrors.categoryName = ''; showCategoryForm = true" @remove="categoryToDelete = $event" />
+              <div v-if="showCategoryForm" class="transaction-inline-create">
+                <input v-model.trim="categoryDraft.categoryName" :class="{ 'is-invalid': transactionErrors.categoryName }" maxlength="30" placeholder="New category name" />
+                <small v-if="transactionErrors.categoryName" class="transaction-field-error">{{ transactionErrors.categoryName }}</small>
+                <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitCategory">Add category</button><button class="finance-secondary-button" type="button" @click="showCategoryForm = false; transactionErrors.categoryName = ''">Cancel</button></div>
+              </div>
+            </div>
+            <div class="transaction-field-group">
+              <TransactionOptionDropdown label="Payment Method" v-model="transactionDraft.paymentMethodId" :options="activePaymentMethods" id-key="paymentMethodId" name-key="paymentMethodName" placeholder="Select payment method" add-label="+ Add new payment method" :invalid="Boolean(transactionErrors.paymentMethod)" :error="transactionErrors.paymentMethod" @clear-error="transactionErrors.paymentMethod = ''" @add="paymentDraft.paymentMethodName = ''; transactionErrors.paymentMethodName = ''; showPaymentForm = true" @remove="paymentMethodToDelete = $event" />
+              <div v-if="showPaymentForm" class="transaction-inline-create">
+                <input v-model.trim="paymentDraft.paymentMethodName" :class="{ 'is-invalid': transactionErrors.paymentMethodName }" maxlength="30" placeholder="New payment method name" />
+                <small v-if="transactionErrors.paymentMethodName" class="transaction-field-error">{{ transactionErrors.paymentMethodName }}</small>
+                <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitPaymentMethod">Add payment method</button><button class="finance-secondary-button" type="button" @click="showPaymentForm = false; transactionErrors.paymentMethodName = ''">Cancel</button></div>
+              </div>
+            </div>
+            <label class="finance-full-field transaction-field"><span>Description</span><input v-model="transactionDraft.description" :class="{ 'is-invalid': transactionErrors.description }" maxlength="30" placeholder="What was this transaction for?" @input="transactionErrors.description = ''" />
+              <small v-if="transactionErrors.description" class="transaction-field-error">{{ transactionErrors.description }}</small></label>
+            <div class="finance-form-footer finance-full-field transaction-form-actions">
+              <button class="finance-secondary-button" type="button" @click="closeTransactionForm">Cancel</button>
+              <span class="transaction-form-action-right">
+                <button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : editingTransactionId ? 'Save Changes' : 'Add Transaction' }}</button>
+              </span>
+            </div>
+          </form>
         </section>
       </div>
-
-      <div v-if="showForm" class="finance-form-backdrop" @click.self="closeTransactionForm">
-      <section class="finance-panel finance-form-panel finance-transaction-modal">
-        <div class="finance-panel-heading"><div><h2>New Transaction</h2><p>Record an income or expense. This form stays here until you cancel or save successfully.</p></div><button class="finance-icon-button" type="button" aria-label="Cancel transaction" @click="closeTransactionForm">×</button></div>
-        <form class="finance-form-grid" @submit.prevent="submitTransaction">
-          <label>Transaction Type<select v-model="transactionDraft.transactionType"><option>Expense</option><option>Income</option></select></label>
-          <label>Amount (RM)<input v-model="transactionDraft.amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></label>
-          <label>Date<input v-model="transactionDraft.transactionDate" type="date" required /></label>
-          <label>Time<input v-model="transactionDraft.transactionTime" type="time" required /></label>
-          <label>Category<select v-model="transactionDraft.categoryId" required><option value="" disabled>Select category</option><option v-for="item in activeCategories" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option></select></label>
-          <label>Payment Method<select v-model="transactionDraft.paymentMethodId" required><option value="" disabled>Select payment method</option><option v-for="item in activePaymentMethods" :key="item.paymentMethodId" :value="item.paymentMethodId">{{ item.paymentMethodName }}</option></select></label>
-          <label class="finance-full-field">Description<input v-model.trim="transactionDraft.description" maxlength="255" placeholder="What was this transaction for?" /></label>
-          <div class="finance-form-footer finance-full-field"><button class="finance-secondary-button" type="button" @click="closeTransactionForm">Cancel</button><span>Category and payment method are required.</span><button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save Transaction' }}</button></div>
-        </form>
-        <div v-if="!activeCategories.length || !activePaymentMethods.length" class="finance-inline-manage"><p>Set up your categories and payment methods before saving.</p><button type="button" @click="showCategoryForm = true">＋ Add Category</button><button type="button" @click="showPaymentForm = true">＋ Add Payment Method</button></div>
-      </section>
+      <div v-if="transactionDeleteTarget || categoryToDelete || paymentMethodToDelete" class="finance-form-backdrop" @click.self="transactionDeleteTarget = null; categoryToDelete = null; paymentMethodToDelete = null">
+        <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
+          <h2>Delete {{ transactionDeleteTarget ? 'Transaction' : categoryToDelete ? 'Category' : 'Payment Method' }}?</h2>
+          <p v-if="transactionDeleteTarget">Are you sure you want to delete this {{ transactionDeleteTarget.transactionType.toLowerCase() }} transaction of {{ money(transactionDeleteTarget.amount) }}? This action cannot be undone.</p>
+          <p v-else>Are you sure you want to delete “{{ categoryToDelete?.categoryName || paymentMethodToDelete?.paymentMethodName }}”?</p>
+          <div><button class="finance-secondary-button" type="button" @click="transactionDeleteTarget = null; categoryToDelete = null; paymentMethodToDelete = null">Cancel</button><button class="finance-danger-button" type="button" :disabled="saving" @click="transactionDeleteTarget ? confirmDeleteTransaction() : categoryToDelete ? confirmDeleteCategory() : confirmDeletePaymentMethod()">Delete</button></div>
+        </section>
       </div>
-
-      <section class="finance-panel finance-toolbar">
-        <div class="finance-search"><span>⌕</span><input v-model="search" type="search" placeholder="Search transactions…" /></div>
-        <select v-model="categoryFilter" aria-label="Filter by category"><option value="All">All Categories</option><option v-for="item in categories" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option></select>
-        <select v-model="paymentFilter" aria-label="Filter by payment method"><option value="All">All Payment Methods</option><option v-for="item in paymentMethods" :key="item.paymentMethodId" :value="item.paymentMethodId">{{ item.paymentMethodName }}</option></select>
-      </section>
-
       <section class="finance-panel">
-        <div class="finance-panel-heading finance-transactions-heading"><div><h2>All Transactions</h2><p>{{ filteredTransactions.length }} records</p></div><div class="finance-transaction-actions"><div class="finance-filter-tabs"><button type="button" :class="{ active: filterType === 'Income' }" @click="filterType = 'Income'">Income</button><button type="button" :class="{ active: filterType === 'Expense' }" @click="filterType = 'Expense'">Expense</button><button type="button" :class="{ active: filterType === 'All' }" @click="filterType = 'All'">All</button></div></div></div>
-        <div v-if="filteredTransactions.length" class="finance-table-wrap"><table class="finance-table"><thead><tr><th>DESCRIPTION</th><th>TYPE</th><th>CATEGORY</th><th>DATE & TIME</th><th>PAYMENT METHOD</th><th class="finance-align-right">AMOUNT</th></tr></thead><tbody><tr v-for="item in filteredTransactions" :key="item.transactionId"><td><b>{{ item.description || 'Untitled transaction' }}</b><small>{{ item.transactionId }}</small></td><td><span class="finance-pill" :class="item.transactionType === 'Income' ? 'pill-income' : 'pill-expense'">{{ item.transactionType }}</span></td><td>{{ categoryName(item.categoryId) }}</td><td>{{ dateLabel(item.transactionDate) }}<small>{{ item.transactionTime?.slice(0,5) }}</small></td><td>{{ paymentName(item.paymentMethodId) }}</td><td class="finance-align-right" :class="item.transactionType === 'Income' ? 'finance-positive' : ''"><b>{{ item.transactionType === 'Income' ? '+' : '−' }} {{ money(item.amount) }}</b></td></tr></tbody></table></div>
-        <div v-else class="finance-empty"><span>↗</span><b>No {{ filterType === 'All' ? '' : filterType.toLowerCase() + ' ' }}transactions found</b><p>{{ search || categoryFilter !== 'All' || paymentFilter !== 'All' ? 'Try changing your search or filters.' : 'Your records will appear here after you add a transaction.' }}</p><button v-if="filterType === 'Income' && !transactions.length" class="finance-primary-button" type="button" @click="openCreate">Add your first transaction</button></div>
+        <div class="finance-panel-heading finance-transactions-heading">
+          <div><h2>Transaction Records</h2><p>{{ filteredTransactions.length }} records</p></div>
+        </div>
+        <div class="finance-table-wrap transaction-records-table-wrap">
+          <table class="finance-table transaction-record-table">
+            <colgroup>
+              <col class="transaction-col-time" /><col class="transaction-col-type" /><col class="transaction-col-category" /><col class="transaction-col-payment" /><col class="transaction-col-amount" /><col class="transaction-col-actions" />
+            </colgroup>
+            <thead><tr>
+              <th>TRANSACTION TIME<input v-model="dateFilter" class="transaction-header-filter transaction-date-filter" type="date" aria-label="Filter by transaction date" /></th>
+              <th>TYPE<select v-model="filterType" class="transaction-header-filter" aria-label="Filter by transaction type"><option value="All">All</option><option value="Income">Income</option><option value="Expense">Expense</option></select></th>
+              <th>CATEGORY
+                <TransactionOptionDropdown label="Category" v-model="categoryFilter" :options="categories.filter(x => x.status === 'Active')" id-key="categoryId" name-key="categoryName" placeholder="All categories" add-label="" :filter-mode="true" all-label="All categories" @remove="categoryToDelete = $event" />
+              </th>
+              <th>PAYMENT METHOD
+                <TransactionOptionDropdown label="Payment Method" v-model="paymentFilter" :options="activePaymentMethods" id-key="paymentMethodId" name-key="paymentMethodName" placeholder="All payment methods" add-label="" :filter-mode="true" all-label="All payment methods" @remove="paymentMethodToDelete = $event" />
+              </th>
+              <th>AMOUNT<span class="transaction-header-filter-spacer" aria-hidden="true"></span></th><th aria-label="Actions"></th>
+            </tr></thead>
+            <tbody>
+              <tr v-for="item in filteredTransactions" :key="item.transactionId">
+                <td class="transaction-time-cell">{{ dateLabel(item.transactionDate) }} · {{ item.transactionTime?.slice(0,5) }}</td>
+                <td><span class="finance-pill" :class="item.transactionType === 'Income' ? 'pill-income' : 'pill-expense'">{{ item.transactionType }}</span></td>
+                <td>{{ categoryName(item.categoryId) }}</td>
+                <td>{{ item.paymentMethodId ? paymentName(item.paymentMethodId) : '—' }}</td>
+                <td class="finance-align-right transaction-amount-cell" :class="item.transactionType === 'Income' ? 'transaction-amount-income' : 'transaction-amount-expense'"><b>{{ item.transactionType === 'Income' ? '+' : '−' }} {{ money(item.amount) }}</b></td>
+                <td class="finance-align-right">
+                  <span class="transaction-row-actions">
+                    <button type="button" class="finance-secondary-button transaction-edit-button" @click="openEdit(item)">Edit</button>
+                    <button type="button" class="transaction-row-delete" aria-label="Delete transaction" title="Delete transaction" :disabled="saving" @click="deleteTransaction(item)">×</button>
+                  </span>
+                </td>
+              </tr>
+              <tr v-if="!filteredTransactions.length" class="transaction-empty-table-row">
+                <td colspan="6">
+                  <div class="finance-empty transaction-table-empty"><b>No transactions found</b><p>Start tracking your income and expenses.</p><button type="button" class="finance-primary-button" @click="openCreate">Add Transaction</button></div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
-
-      <div class="finance-reference-grid">
-        <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Categories</h2><p>{{ categories.length }} categories configured</p></div><button class="finance-secondary-button" type="button" @click="showCategoryForm = !showCategoryForm">＋ Add Category</button></div>
-          <form v-if="showCategoryForm" class="finance-quick-form" @submit.prevent="submitCategory"><input v-model.trim="categoryDraft.categoryName" maxlength="30" placeholder="Category name" required /><select v-model="categoryDraft.categoryType"><option>Expense</option><option>Income</option></select><button class="finance-primary-button" :disabled="saving">Add</button></form>
-          <div v-if="categories.length" class="finance-chip-list"><span v-for="item in categories" :key="item.categoryId" class="finance-chip">{{ item.categoryName }} · {{ item.categoryType }}</span></div><div v-else class="finance-reference-empty">No categories yet. Add a category to classify transactions.</div>
-        </section>
-        <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Payment Methods</h2><p>{{ paymentMethods.length }} payment methods configured</p></div><button class="finance-secondary-button" type="button" @click="showPaymentForm = !showPaymentForm">＋ Add Method</button></div>
-          <form v-if="showPaymentForm" class="finance-quick-form" @submit.prevent="submitPaymentMethod"><input v-model.trim="paymentDraft.paymentMethodName" maxlength="30" placeholder="e.g. Cash, TNG, Shopee" required /><button class="finance-primary-button" :disabled="saving">Add</button></form>
-          <div v-if="paymentMethods.length" class="finance-chip-list"><span v-for="item in paymentMethods" :key="item.paymentMethodId" class="finance-chip">{{ item.paymentMethodName }}</span></div><div v-else class="finance-reference-empty">No payment methods yet. Add one to record how you paid.</div>
-        </section>
-      </div>
     </template>
 
     <template v-else-if="pageKey === 'budgets'">
-      <section v-if="showForm" class="finance-panel finance-form-panel">
-        <div class="finance-panel-heading"><div><h2>Create Budget</h2><p>Set a spending limit for an expense category.</p></div><button class="finance-icon-button" type="button" @click="showForm = false">×</button></div>
-        <form class="finance-form-grid" @submit.prevent="submitBudget">
-          <label>Expense Category<select v-model="budgetDraft.categoryId" required><option value="" disabled>Select category</option><option v-for="item in expenseCategories" :key="item.categoryId" :value="item.categoryId">{{ item.categoryName }}</option></select></label>
-          <label>Allocated Amount (RM)<input v-model="budgetDraft.allocatedAmount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></label>
-          <label>Period Type<select v-model="budgetDraft.periodType"><option>Weekly</option><option>Monthly</option><option>Yearly</option><option>Custom</option></select></label>
-          <label>Start Date<input v-model="budgetDraft.startDate" type="date" required /></label>
-          <label>End Date<input v-model="budgetDraft.endDate" type="date" :min="budgetDraft.startDate" required /></label>
-          <div class="finance-form-footer finance-full-field"><span>Overlapping active budgets for the same category are not allowed.</span><button class="finance-primary-button" :disabled="saving">{{ saving ? 'Saving…' : 'Create Budget' }}</button></div>
-        </form>
+      <div class="finance-stat-grid budget-summary-grid">
+        <article class="finance-stat-card"><span>Active Budgets</span><strong>{{ activeBudgets.length }}</strong></article>
+        <article class="finance-stat-card"><span>Total Allocated</span><strong>{{ money(activeBudgets.reduce((sum,x)=>sum+Number(x.allocatedAmount),0)) }}</strong></article>
+        <article class="finance-stat-card"><span>Total Spent</span><strong>{{ money(activeBudgets.reduce((sum,x)=>sum+budgetSpent(x),0)) }}</strong></article>
+      </div>
+      <section class="finance-panel budget-records-panel">
+        <div class="finance-panel-heading"><div><h2>Budget Records</h2></div></div>
+        <div v-if="activeBudgets.length" class="finance-budget-grid budget-card-grid">
+          <article v-for="item in activeBudgets" :key="item.budgetId" class="finance-budget-card budget-record-card">
+            <div class="finance-budget-top"><span class="finance-pill" :class="item.status === 'Active' ? 'pill-income' : 'pill-neutral'">{{ item.status }}</span><span>{{ item.periodType }}</span></div>
+            <h3>{{ categoryName(item.categoryId) }}</h3>
+            <p>{{ dateLabel(item.startDate) }} – {{ dateLabel(item.endDate) }}</p>
+            <div class="budget-amount-line"><span>Allocated</span><b>{{ money(item.allocatedAmount) }}</b></div>
+            <div class="budget-amount-line"><span>Spent</span><b>{{ money(budgetSpent(item)) }}</b></div>
+            <div class="finance-progress"><i :class="budgetSpent(item) > item.allocatedAmount ? 'progress-over' : ''" :style="{ width: percentage(budgetSpent(item), item.allocatedAmount) + '%' }"></i></div>
+            <div class="budget-progress-caption"><b>{{ percentage(budgetSpent(item), item.allocatedAmount) }}% used</b><span>{{ money(Number(item.allocatedAmount)-budgetSpent(item)) }} remaining</span></div>
+            <div v-if="item.status === 'Active'" class="budget-card-actions"><button type="button" class="finance-secondary-button" @click="openEditBudget(item)">Edit</button></div>
+          </article>
+        </div>
+        <div v-else class="finance-empty"><span>▤</span><b>No active budgets</b><p>Create a budget to start tracking spending by category and period.</p><button class="finance-primary-button" type="button" @click="openCreate">Create Budget</button></div>
       </section>
-      <div class="finance-stat-grid"><article class="finance-stat-card"><span>Active Budgets</span><strong>{{ budgets.filter(x => x.status === 'Active').length }}</strong><small>Currently tracking</small></article><article class="finance-stat-card"><span>Total Allocated</span><strong>{{ money(budgets.filter(x => x.status === 'Active').reduce((s,x)=>s+Number(x.allocatedAmount),0)) }}</strong><small>Across active budgets</small></article><article class="finance-stat-card"><span>Total Spent</span><strong>{{ money(budgets.filter(x => x.status === 'Active').reduce((s,x)=>s+budgetSpent(x),0)) }}</strong><small>Within budget periods</small></article></div>
-      <section class="finance-panel"><div class="finance-panel-heading"><div><h2>Your Budgets</h2><p>Spending progress by category and period</p></div><button class="finance-text-button" @click="loadModule">↻ Refresh</button></div>
-        <div v-if="budgets.length" class="finance-budget-grid"><article v-for="item in budgets" :key="item.budgetId" class="finance-budget-card"><div class="finance-budget-top"><span class="finance-pill" :class="item.status === 'Active' ? 'pill-income' : 'pill-neutral'">{{ item.status }}</span><span>{{ item.periodType }}</span></div><h3>{{ categoryName(item.categoryId) }}</h3><p>{{ dateLabel(item.startDate) }} – {{ dateLabel(item.endDate) }}</p><div class="finance-budget-values"><b>{{ money(budgetSpent(item)) }}</b><span>of {{ money(item.allocatedAmount) }}</span></div><div class="finance-progress"><i :class="budgetSpent(item) > item.allocatedAmount ? 'progress-over' : ''" :style="{ width: percentage(budgetSpent(item), item.allocatedAmount) + '%' }"></i></div><small>{{ percentage(budgetSpent(item), item.allocatedAmount) }}% used · {{ money(Number(item.allocatedAmount)-budgetSpent(item)) }} remaining</small></article></div>
-        <div v-else class="finance-empty"><span>▤</span><b>No budgets created</b><p>Create a budget to set a spending limit for one of your expense categories.</p><button class="finance-primary-button" @click="showForm = true">Create your first budget</button></div>
-      </section>
+      <div v-if="budgetOverlapTarget" class="finance-form-backdrop budget-delete-backdrop" @click.self="budgetOverlapTarget = null">
+        <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
+          <h2>Replace overlapping budget?</h2>
+          <p>One or more active budgets for <strong>{{ categoryName(budgetOverlapTarget.categoryId) }}</strong> overlap this date range. If you continue, every overlapping budget will be marked as Inactive and removed from active tracking. Their saved records and existing transaction history will be preserved. This cannot be undone automatically. Do you want to replace them?</p>
+          <div><button class="finance-secondary-button" type="button" @click="budgetOverlapTarget = null">Keep Existing</button><button class="finance-danger-button" type="button" :disabled="saving" @click="confirmReplaceBudget">Replace Budget</button></div>
+        </section>
+      </div>
+      <div v-if="budgetDeleteTarget" class="finance-form-backdrop budget-delete-backdrop" @click.self="budgetDeleteTarget = null">
+        <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
+          <h2>Delete Budget?</h2>
+          <p>Are you sure you want to deactivate the {{ categoryName(budgetDeleteTarget.categoryId) }} budget? Its record and transaction history will be preserved.</p>
+          <div><button class="finance-secondary-button" type="button" @click="budgetDeleteTarget = null">Cancel</button><button class="finance-danger-button" type="button" :disabled="saving" @click="confirmDeleteBudget">Delete</button></div>
+        </section>
+      </div>
+      <div v-if="showForm" class="finance-form-backdrop" @click.self="closeBudgetForm">
+        <section class="finance-panel finance-form-panel finance-transaction-modal budget-modal">
+          <div class="finance-panel-heading"><div><h2>{{ editingBudgetId ? 'Edit Budget' : 'Create Budget' }}</h2></div><button class="finance-icon-button" type="button" aria-label="Close" @click="closeBudgetForm">×</button></div>
+          <form class="finance-form-grid budget-form-grid" novalidate @submit.prevent="submitBudget">
+            <div class="transaction-field-group budget-category-field">
+              <TransactionOptionDropdown label="Category" v-model="budgetDraft.categoryId" :options="expenseCategories" id-key="categoryId" name-key="categoryName" placeholder="Select category" add-label="" :invalid="Boolean(budgetErrors.category)" :error="budgetErrors.category" @clear-error="budgetErrors.category = ''" />
+            </div>
+            <label class="transaction-field"><span class="transaction-field-label">Allocated Amount (RM) <b class="required-star">*</b></span>
+              <input v-model="budgetDraft.allocatedAmount" :class="{ 'is-invalid': budgetErrors.amount }" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" @input="budgetErrors.amount = ''" />
+              <small v-if="budgetErrors.amount" class="transaction-field-error">{{ budgetErrors.amount }}</small>
+            </label>
+            <div class="budget-period-field finance-full-field">
+              <span class="transaction-field-label">Period Type <b class="required-star">*</b></span>
+              <div class="budget-period-options">
+                <button v-for="period in budgetPeriods" :key="period.value" type="button" :class="{ active: budgetDraft.periodType === period.value }" @click="selectBudgetPeriod(period.value)">{{ period.label }}</button>
+              </div>
+            </div>
+            <label class="transaction-field"><span class="transaction-field-label">Start Date <b class="required-star">*</b></span>
+              <input v-model="budgetDraft.startDate" :class="{ 'is-invalid': budgetErrors.startDate }" type="date" @change="onBudgetStartDateChange" />
+              <small v-if="budgetErrors.startDate" class="transaction-field-error">{{ budgetErrors.startDate }}</small>
+            </label>
+            <label class="transaction-field"><span class="transaction-field-label">End Date <b class="required-star">*</b></span>
+              <input v-model="budgetDraft.endDate" :class="{ 'is-invalid': budgetErrors.endDate }" type="date" :min="budgetDraft.startDate" :disabled="budgetDraft.periodType !== 'Custom'" @change="budgetErrors.endDate = ''" />
+              <small v-if="budgetErrors.endDate" class="transaction-field-error">{{ budgetErrors.endDate }}</small>
+            </label>
+            <div class="finance-form-footer finance-full-field budget-form-footer">
+              <button v-if="editingBudgetId" class="finance-danger-button" type="button" :disabled="saving" @click="deleteEditingBudget">Delete</button>
+              <button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : editingBudgetId ? 'Save Changes' : 'Create Budget' }}</button>
+            </div>
+          </form>
+        </section>
+      </div>
     </template>
 
     <template v-else-if="pageKey === 'savings'">

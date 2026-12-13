@@ -1,186 +1,109 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { apiRequest, getCurrentUser, setCurrentUser } from '../api'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5012'
-const USER_ID = localStorage.getItem('easyfin-user-id') || 'CUS0001'
+const router = useRouter()
+const profile = reactive({ firstName: '', lastName: '', gender: '', dateOfBirth: '' })
+const busy = ref(false)
+const error = ref('')
+const fieldErrors = reactive({ firstName: '', lastName: '', gender: '', dateOfBirth: '' })
+const maxDate = new Date().toISOString().slice(0, 10)
 
-const profile = reactive({
-  firstName: '',
-  lastName: '',
-  email: '',
-  birthday: '',
-  gender: '',
-  phoneNumber: '',
-  address: '',
-})
-
-const savedProfile = ref(null)
-const phoneChangeAvailable = ref(true)
-const nextPhoneChangeAt = ref('')
-const isLoading = ref(true)
-const isSaving = ref(false)
-const saveMessage = ref('')
-const errorMessage = ref('')
-const showResetConfirmation = ref(false)
-const showDiscardConfirmation = ref(false)
-let resolveRouteDecision = null
-
-const hasUnsavedProfileChanges = computed(() => {
-  if (!savedProfile.value) return false
-  return Object.keys(profile).some((fieldName) => profile[fieldName] !== savedProfile.value[fieldName])
-})
-
-const phoneChangeHint = computed(() => {
-  if (phoneChangeAvailable.value) {
-    return 'For security verification. Phone number can only be changed once every 30 days.'
+onMounted(async () => {
+  try {
+    const user = await apiRequest('/api/auth/me')
+    profile.firstName = user.firstName || ''
+    profile.lastName = user.lastName || ''
+    profile.gender = user.gender || ''
+    profile.dateOfBirth = user.dateOfBirth || ''
+  } catch (requestError) {
+    error.value = requestError.message
   }
-
-  const availableDate = nextPhoneChangeAt.value
-    ? new Date(nextPhoneChangeAt.value).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
-    : 'after the 30-day cooling period'
-
-  return `Phone number was recently updated. You can change it again on ${availableDate}.`
 })
 
-function copyProfileValues(source) {
-  Object.keys(profile).forEach((fieldName) => {
-    profile[fieldName] = source[fieldName] ?? ''
-  })
+function clearFieldError(field) {
+  fieldErrors[field] = ''
+  error.value = ''
 }
 
-async function readApiError(response) {
-  const responseText = await response.text()
-  if (!responseText) return `Request failed (HTTP ${response.status}).`
+function validateProfile() {
+  Object.keys(fieldErrors).forEach((field) => { fieldErrors[field] = '' })
+  let valid = true
 
-  try {
-    const responseData = JSON.parse(responseText)
-    return responseData.message || responseData.title || responseText
-  } catch {
-    return responseText
+  if (!profile.firstName.trim()) {
+    fieldErrors.firstName = 'You are required to fill in your First Name.'
+    valid = false
+  } else if (profile.firstName.trim().length > 30) {
+    fieldErrors.firstName = 'First Name cannot exceed 30 characters.'
+    valid = false
   }
+
+  if (!profile.lastName.trim()) {
+    fieldErrors.lastName = 'You are required to fill in your Last Name.'
+    valid = false
+  } else if (profile.lastName.trim().length > 30) {
+    fieldErrors.lastName = 'Last Name cannot exceed 30 characters.'
+    valid = false
+  }
+
+  if (!profile.gender) {
+    fieldErrors.gender = 'You are required to select your Gender.'
+    valid = false
+  }
+
+  if (!profile.dateOfBirth) {
+    fieldErrors.dateOfBirth = 'You are required to select your Date of Birth.'
+    valid = false
+  } else if (profile.dateOfBirth > maxDate) {
+    fieldErrors.dateOfBirth = 'Please enter a valid Date of Birth.'
+    valid = false
+  }
+
+  return valid
 }
 
-async function loadProfile() {
-  isLoading.value = true
-  errorMessage.value = ''
+async function save() {
+  error.value = ''
+  if (!validateProfile()) return
 
+  busy.value = true
   try {
-    const response = await fetch(`${API_BASE_URL}/api/finance/profile?userId=${encodeURIComponent(USER_ID)}`)
-    if (!response.ok) throw new Error(await readApiError(response))
-
-    const profileData = await response.json()
-    const loadedProfile = {
-      firstName: profileData.firstName || '',
-      lastName: profileData.lastName || '',
-      email: profileData.email || '',
-      birthday: profileData.dateOfBirth || '',
-      gender: profileData.gender || '',
-      phoneNumber: profileData.phoneNumber || '',
-      address: profileData.address || '',
+    const updatedProfile = {
+      firstName: profile.firstName.trim(),
+      lastName: profile.lastName.trim(),
+      gender: profile.gender,
+      dateOfBirth: profile.dateOfBirth
     }
-
-    copyProfileValues(loadedProfile)
-    savedProfile.value = { ...loadedProfile }
-    phoneChangeAvailable.value = profileData.phoneChangeAvailable !== false
-    nextPhoneChangeAt.value = profileData.nextPhoneChangeAt || ''
-  } catch (error) {
-    errorMessage.value = error.message || 'Unable to load your profile. Please try again.'
-  } finally {
-    isLoading.value = false
-  }
-}
-
-async function saveProfile() {
-  saveMessage.value = ''
-  errorMessage.value = ''
-
-  if (isSaving.value) return
-
-  isSaving.value = true
-
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/finance/profile?userId=${encodeURIComponent(USER_ID)}`, {
+    await apiRequest('/api/auth/profile', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        userId: USER_ID,
-        firstName: profile.firstName,
-        lastName: profile.lastName,
-        email: profile.email,
-        dateOfBirth: profile.birthday || null,
-        gender: profile.gender || null,
-        phoneNumber: profile.phoneNumber || null,
-        address: profile.address || null,
-      }),
+      body: JSON.stringify(updatedProfile)
     })
-
-    if (!response.ok) throw new Error(await readApiError(response))
-
-    const updatedProfile = await response.json()
-    const savedValues = {
-      firstName: updatedProfile.firstName || '',
-      lastName: updatedProfile.lastName || '',
-      email: updatedProfile.email || '',
-      birthday: updatedProfile.dateOfBirth || '',
-      gender: updatedProfile.gender || '',
-      phoneNumber: updatedProfile.phoneNumber || '',
-      address: updatedProfile.address || '',
-    }
-
-    copyProfileValues(savedValues)
-    savedProfile.value = { ...savedValues }
-    phoneChangeAvailable.value = updatedProfile.phoneChangeAvailable !== false
-    nextPhoneChangeAt.value = updatedProfile.nextPhoneChangeAt || ''
-    saveMessage.value = 'Your profile has been updated successfully.'
-  } catch (error) {
-    errorMessage.value = error.message || 'Unable to save your profile. Please try again.'
+    setCurrentUser({
+      ...(getCurrentUser() || {}),
+      ...updatedProfile,
+      profileCompleted: true
+    })
+    await router.replace('/')
+  } catch (requestError) {
+    const message = requestError.message || 'Unable to save your profile. Please try again.'
+    if (/first name/i.test(message)) fieldErrors.firstName = message
+    else if (/last name/i.test(message)) fieldErrors.lastName = message
+    else if (/gender/i.test(message)) fieldErrors.gender = message
+    else if (/date of birth/i.test(message)) fieldErrors.dateOfBirth = message
+    else error.value = message
   } finally {
-    isSaving.value = false
+    busy.value = false
   }
 }
-
-function resetProfileChanges() {
-  if (savedProfile.value) copyProfileValues(savedProfile.value)
-  saveMessage.value = ''
-  errorMessage.value = ''
-  showResetConfirmation.value = false
-}
-
-function cancelDiscardConfirmation() {
-  showDiscardConfirmation.value = false
-  if (resolveRouteDecision) {
-    resolveRouteDecision(false)
-    resolveRouteDecision = null
-  }
-}
-
-function discardAndLeave() {
-  showDiscardConfirmation.value = false
-  if (resolveRouteDecision) {
-    resolveRouteDecision(true)
-    resolveRouteDecision = null
-  }
-}
-
-onBeforeRouteLeave(() => {
-  if (!hasUnsavedProfileChanges.value) return true
-
-  showDiscardConfirmation.value = true
-  return new Promise((resolve) => {
-    resolveRouteDecision = resolve
-  })
-})
-
-onMounted(loadProfile)
 </script>
 
 <template>
   <div class="profile-page">
-    <div class="page-heading profile-heading">
+    <div class="page-heading">
       <div>
-        <h1>Profile</h1>
-        <p>Manage your personal information and account details.</p>
+        <h1>Complete Your Profile</h1>
+        <p>One last step before you start using EasyFin.</p>
       </div>
     </div>
 
@@ -189,89 +112,39 @@ onMounted(loadProfile)
         <h2>Personal Information</h2>
       </div>
 
-      <div v-if="isLoading" class="profile-state-message">Loading your profile...</div>
-      <form v-else class="profile-form" @submit.prevent="saveProfile">
+      <form class="profile-form" novalidate @submit.prevent="save">
         <div class="profile-field">
-          <label for="first-name">First Name <span class="required-mark">*</span></label>
-          <input id="first-name" v-model.trim="profile.firstName" type="text" maxlength="30" autocomplete="given-name" placeholder="Enter your first name" required>
+          <label for="first-name">First Name *</label>
+          <input id="first-name" v-model="profile.firstName" :class="{ 'is-invalid': fieldErrors.firstName }" :aria-invalid="!!fieldErrors.firstName" type="text" maxlength="30" autocomplete="given-name" @input="clearFieldError('firstName')" />
+          <small v-if="fieldErrors.firstName" class="field-error" role="alert">{{ fieldErrors.firstName }}</small>
         </div>
-
         <div class="profile-field">
-          <label for="last-name">Last Name <span class="required-mark">*</span></label>
-          <input id="last-name" v-model.trim="profile.lastName" type="text" maxlength="30" autocomplete="family-name" placeholder="Enter your last name" required>
+          <label for="last-name">Last Name *</label>
+          <input id="last-name" v-model="profile.lastName" :class="{ 'is-invalid': fieldErrors.lastName }" :aria-invalid="!!fieldErrors.lastName" type="text" maxlength="30" autocomplete="family-name" @input="clearFieldError('lastName')" />
+          <small v-if="fieldErrors.lastName" class="field-error" role="alert">{{ fieldErrors.lastName }}</small>
         </div>
-
-        <div class="profile-field profile-field-wide">
-          <label for="email-address">Email Address <span class="required-mark">*</span></label>
-          <input id="email-address" v-model.trim="profile.email" type="email" maxlength="254" autocomplete="email" placeholder="Enter your email address" required>
-        </div>
-
         <div class="profile-field">
-          <label for="birthday">Date of Birth</label>
-          <input id="birthday" v-model="profile.birthday" type="date" :max="new Date().toISOString().slice(0, 10)" autocomplete="bday">
-        </div>
-
-        <div class="profile-field">
-          <label for="gender">Gender</label>
-          <select id="gender" v-model="profile.gender">
-            <option value="">Select gender</option>
+          <label for="gender">Gender *</label>
+          <select id="gender" v-model="profile.gender" :class="{ 'is-invalid': fieldErrors.gender }" :aria-invalid="!!fieldErrors.gender" @change="clearFieldError('gender')">
+            <option value="" disabled>Select gender</option>
             <option value="Male">Male</option>
             <option value="Female">Female</option>
           </select>
+          <small v-if="fieldErrors.gender" class="field-error" role="alert">{{ fieldErrors.gender }}</small>
+        </div>
+        <div class="profile-field">
+          <label for="date-of-birth">Date of Birth *</label>
+          <input id="date-of-birth" v-model="profile.dateOfBirth" :class="{ 'is-invalid': fieldErrors.dateOfBirth }" :aria-invalid="!!fieldErrors.dateOfBirth" type="date" :max="maxDate" @change="clearFieldError('dateOfBirth')" />
+          <small v-if="fieldErrors.dateOfBirth" class="field-error" role="alert">{{ fieldErrors.dateOfBirth }}</small>
         </div>
 
-        <div class="profile-field profile-field-wide">
-          <label for="phone-number">Phone Number</label>
-          <input
-            id="phone-number"
-            v-model.trim="profile.phoneNumber"
-            type="tel"
-            maxlength="20"
-            autocomplete="tel"
-            placeholder="Enter your phone number"
-            :disabled="!phoneChangeAvailable"
-          >
-          <small class="profile-phone-hint" :class="{ 'profile-phone-locked-hint': !phoneChangeAvailable }">
-            <span v-if="!phoneChangeAvailable" aria-hidden="true">🔒 </span>{{ phoneChangeHint }}
-          </small>
-        </div>
-
-        <div class="profile-field profile-field-wide">
-          <label for="address">Address (Optional)</label>
-          <input id="address" v-model.trim="profile.address" type="text" maxlength="255" autocomplete="street-address" placeholder="Enter your address">
-        </div>
-
-        <div v-if="errorMessage" class="profile-alert profile-alert-error" role="alert">{{ errorMessage }}</div>
+        <p v-if="error" class="profile-alert profile-alert-error" role="alert">{{ error }}</p>
         <div class="profile-form-footer">
-          <button class="profile-cancel-button profile-reset-button" type="button" :disabled="!hasUnsavedProfileChanges" @click="showResetConfirmation = true">Reset</button>
-          <p v-if="saveMessage" class="profile-save-message" role="status">{{ saveMessage }}</p>
-          <button class="profile-save-button" type="submit" :disabled="isSaving || !hasUnsavedProfileChanges">
-            {{ isSaving ? 'Saving...' : 'Save Changes' }}
+          <button class="profile-save-button" :disabled="busy">
+            {{ busy ? 'Saving...' : 'Save and Continue' }}
           </button>
         </div>
       </form>
     </section>
-
-    <div v-if="showResetConfirmation || showDiscardConfirmation" class="confirmation-backdrop" @click.self="showResetConfirmation ? showResetConfirmation = false : cancelDiscardConfirmation()">
-      <section class="confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-confirmation-title">
-        <div class="confirmation-icon" aria-hidden="true">!</div>
-        <template v-if="showDiscardConfirmation">
-          <h2 id="profile-confirmation-title">Discard unsaved changes?</h2>
-          <p>You have unsaved changes on your profile. Leaving now will discard them.</p>
-          <div class="confirmation-actions">
-            <button class="profile-cancel-button" type="button" @click="cancelDiscardConfirmation">Cancel</button>
-            <button class="confirmation-reset-button" type="button" @click="discardAndLeave">Discard</button>
-          </div>
-        </template>
-        <template v-else>
-          <h2 id="profile-confirmation-title">Reset profile changes?</h2>
-          <p>Your unsaved changes will be discarded and the fields will return to their last saved values.</p>
-          <div class="confirmation-actions">
-            <button class="profile-cancel-button" type="button" @click="showResetConfirmation = false">Cancel</button>
-            <button class="confirmation-reset-button" type="button" @click="resetProfileChanges">Reset</button>
-          </div>
-        </template>
-      </section>
-    </div>
   </div>
 </template>

@@ -607,3 +607,1182 @@
 .settings-expanded-content .profile-alert { width:min(100%,540px); margin:0 auto; }
 @media (min-width:680px) { .settings-security-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:end; gap:16px; } }
 @media (max-width:640px) { .settings-card-toggle { min-height:74px; padding:14px 16px; } .settings-expanded-content { padding:18px 16px; } }
+
+/* Account forms: align profile and settings validation with Login / Register. */
+.profile-field input,
+.profile-field select {
+  min-height: 46px;
+  color: #202637;
+  border: 1px solid #cbd0da;
+  border-radius: 9px;
+  font-size: 13px;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.profile-field input:hover,
+.profile-field select:hover { border-color: #9299a9; }
+.profile-field input:focus,
+.profile-field select:focus { border-color: #6252d9; box-shadow: 0 0 0 3px #6252d91f; }
+.profile-field input.is-invalid,
+.profile-field select.is-invalid {
+  border: 1.5px solid #d9303e;
+  background: #fffafa;
+  box-shadow: 0 0 0 3px #d9303e14;
+}
+.profile-field input.is-invalid:focus,
+.profile-field select.is-invalid:focus { border-color: #d9303e; box-shadow: 0 0 0 3px #d9303e20; }
+.profile-field .field-error { margin: -1px 0 0; color: #c62835; font-size: 12px; line-height: 1.45; }
+.profile-field label { color: #343b4b; font-size: 12px; font-weight: 650; }
+.profile-form-footer { justify-content: flex-start; }
+.profile-alert-error { padding: 0; color: #c62835; background: transparent; border: 0; }
+
+/* Change Password heading divider belongs below the heading, not above it. */
+.settings-card { padding: 0; overflow: hidden; }
+.settings-expanded-content { display: grid; gap: 20px; padding: 25px 28px 28px; border-top: 0; }
+.settings-section-title {
+  margin: 0;
+  padding-bottom: 15px;
+  color: #1e293b;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 18px;
+  font-weight: 700;
+}
+.settings-form-fields { display: grid; gap: 17px; width: min(100%, 460px); margin: 0; }
+.settings-form-fields .profile-field input { min-height: 46px; padding-right: 48px; }
+.settings-password { position: relative; display: flex; align-items: center; }
+.settings-password input { padding-right: 48px !important; }
+.settings-form-fields .password-visibility {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  width: 30px; height: 30px; padding: 5px; display: grid; place-items: center;
+  border: 0; border-radius: 6px; background: transparent; color: #555b6b; cursor: pointer;
+}
+.settings-form-fields .password-visibility:hover,
+.settings-form-fields .password-visibility:focus-visible { color: #4936b8; background: #f1efff; outline: none; }
+.settings-form-fields .password-visibility svg {
+  width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.settings-form-actions { display: flex; justify-content: flex-start; width: 100%; margin: 0; }
+.settings-form-actions .profile-save-button { min-width: 160px; }
+.settings-success-message { margin: 0; color: #217c58; font-size: 12px; line-height: 1.45; }
+
+@media (max-width: 640px) {
+  .settings-expanded-content { padding: 20px 18px; }
+}
+
+
+
+/* Final Account validation and Change Password layout alignment. */
+.settings-expanded-content { border-top: 0; }
+.settings-section-title {
+  display: block;
+  width: 100%;
+  padding-bottom: 14px;
+  margin: 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+.settings-form-fields { width: min(100%, 460px); margin: 0; }
+.settings-form-actions { justify-content: flex-start; width: 100%; margin: 0; }
+.settings-form-actions .profile-save-button { min-width: 160px; }
+.profile-field .field-error {
+  display: block;
+  margin-top: 1px;
+  color: #c62835;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.profile-field input.is-invalid,
+.profile-field select.is-invalid {
+  border: 1.5px solid #d9303e;
+  background: #fffafa;
+  box-shadow: 0 0 0 3px #d9303e14;
+}
+.profile-alert-error { padding: 0; color: #c62835; background: transparent; border: 0; }
+
+
+/* Unified Personal Information and Change Password section headers. */
+.profile-card-heading {
+  margin: 0 0 22px;
+  padding: 0 0 15px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.profile-card-heading h2 {
+  margin: 0;
+  color: #1e293b;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.profile-form-footer {
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+/* Compact, centered Change Password card with a clear form/action divider. */
+.settings-accordion {
+  width: min(100%, 640px);
+}
+.settings-expanded-content {
+  gap: 20px;
+}
+.settings-form-fields {
+  width: min(100%, 460px);
+  margin-inline: auto;
+}
+.settings-form-fields > .profile-field:nth-of-type(3) {
+  padding-bottom: 19px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.settings-form-actions {
+  width: min(100%, 460px);
+  margin: 2px auto 0;
+  justify-content: flex-start;
+}
+.settings-success-message {
+  width: min(100%, 460px);
+  margin-inline: auto;
+}
+@media (max-width: 640px) {
+  .profile-card-heading { padding-bottom: 13px; }
+  .settings-accordion { width: 100%; }
+  .settings-form-fields, .settings-form-actions, .settings-success-message { width: 100%; }
+}
+
+
+/* Keep the Change Password card itself compact and centered in the page. */
+.settings-page > .settings-card {
+  width: min(100%, 640px);
+  margin-inline: auto;
+}
+
+
+/* Keep the Change Password action aligned to the right edge of its form. */
+.settings-form-actions {
+  justify-content: flex-end;
+}
+
+
+/* Add Transaction form */
+.transaction-entry-form > .transaction-field,
+.transaction-entry-form > .transaction-type-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+}
+.transaction-entry-form .transaction-field > label,
+.transaction-entry-form .transaction-field-label {
+  margin: 0;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+}
+.transaction-entry-form .transaction-field input,
+.transaction-entry-form .transaction-field select,
+.transaction-inline-create input {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 0 12px;
+  color: #202637;
+  background: #fff;
+  border: 1px solid #cbd0da;
+  border-radius: 8px;
+  outline: none;
+  font-size: 13px;
+}
+.transaction-entry-form .transaction-field input:focus,
+.transaction-entry-form .transaction-field select:focus,
+.transaction-inline-create input:focus {
+  border-color: #6252d9;
+  box-shadow: 0 0 0 3px #6252d91f;
+}
+.transaction-entry-form .transaction-field input.is-invalid,
+.transaction-entry-form .transaction-field select.is-invalid {
+  border: 1.5px solid #d9303e;
+  background: #fffafa;
+  box-shadow: 0 0 0 3px #d9303e14;
+}
+.transaction-field-error {
+  display: block;
+  margin: 0;
+  color: #c62835;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.transaction-type-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 4px;
+  background: #f1f2f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+}
+.transaction-type-switch button {
+  min-height: 39px;
+  color: #667085;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 650;
+  transition: color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.transaction-type-switch button.active {
+  color: #4f46e5;
+  background: #fff;
+  box-shadow: 0 1px 4px #17255418;
+}
+.transaction-inline-create {
+  display: grid;
+  gap: 9px;
+  padding-top: 10px;
+}
+.transaction-inline-create > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.transaction-inline-create .finance-primary-button,
+.transaction-inline-create .finance-secondary-button {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 11px;
+}
+.transaction-entry-form .finance-form-footer {
+  justify-content: flex-end;
+  gap: 9px;
+  padding-top: 16px;
+  border-top: 1px solid #edf0f4;
+}
+@media (max-width: 560px) {
+  .transaction-entry-form .finance-form-footer {
+    justify-content: stretch;
+  }
+  .transaction-entry-form .finance-form-footer button {
+    flex: 1;
+  }
+}
+
+/* Updated Transactions layout */
+.transaction-summary-row { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; width:100%; margin-bottom:20px; }
+.transaction-entry-form { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 18px; }
+.transaction-entry-form .transaction-type-switch { min-height:43px; height:43px; padding:3px; gap:0; background:#f1f4fb; border:1px solid #d9e1f1; }
+.transaction-entry-form .transaction-type-switch button { height:35px; min-height:35px; border-radius:6px; }
+.transaction-entry-form .transaction-type-switch button.active { color:#fff; background:#3b67d9; box-shadow:none; }
+.required-star { margin-left:2px; color:#d9303e; font-weight:700; }
+.optional-label { color:#87909f; font-size:11px; font-weight:450; }
+.transaction-type-filter { display:flex; align-items:center; gap:9px; color:#667085; font-size:12px; font-weight:600; }
+.transaction-type-filter select { min-width:115px; min-height:36px; padding:0 30px 0 10px; border:1px solid #d7dce5; border-radius:7px; }
+.transaction-record-table th,.transaction-record-table td { white-space:nowrap; }
+.transaction-record-table td:first-child { white-space:normal; }
+.transaction-record-table td small { display:block; margin-top:3px; color:#8992a2; font-size:10px; }
+.transaction-edit-button { min-height:30px; padding:0 12px; font-size:11px; }
+.finance-danger-button { min-height:40px; padding:0 17px; color:#c62835; background:#fff; border:1px solid #efb7bd; border-radius:8px; font-size:12px; font-weight:650; cursor:pointer; }
+@media (max-width:640px) { .transaction-summary-row { grid-template-columns:1fr; gap:10px; } .transaction-entry-form { grid-template-columns:1fr; } }
+
+.transaction-category-trigger { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:43px; padding:0 12px; color:#202637; background:#fff; border:1px solid #cbd0da; border-radius:8px; text-align:left; font-size:13px; cursor:pointer; }
+.transaction-category-trigger.is-invalid { border:1.5px solid #d9303e; background:#fffafa; }
+.transaction-category-menu { position:absolute; top:calc(100% + 5px); left:0; right:0; z-index:60; max-height:240px; overflow:auto; padding:5px; background:#fff; border:1px solid #d9deea; border-radius:9px; box-shadow:0 10px 28px #17255420; }
+.transaction-category-option { display:flex; align-items:center; min-height:36px; border-radius:6px; }
+.transaction-category-option > button:first-child { flex:1; min-width:0; min-height:36px; padding:0 10px; color:#344054; background:transparent; border:0; border-radius:6px; text-align:left; font-size:12px; cursor:pointer; }
+.transaction-category-option > button:first-child:hover,.transaction-category-add:hover { background:#f2f5fc; }
+.transaction-category-remove { width:30px; height:30px; margin-right:3px; color:#8b93a2; background:transparent; border:0; border-radius:6px; font-size:19px; cursor:pointer; }
+.transaction-category-remove:hover { color:#c62835; background:#fff0f0; }
+.transaction-category-add { display:flex; align-items:center; width:100%; min-height:36px; padding:0 10px; color:#3b67d9; background:transparent; border:0; border-radius:6px; text-align:left; font-size:12px; font-weight:650; cursor:pointer; }
+.transaction-select-divider { height:1px; margin:5px 4px; background:#e6e9ef; }
+.transaction-confirm-dialog { width:min(100%,420px); margin:auto; padding:24px; }
+.transaction-confirm-dialog h2 { margin:0 0 10px; font-size:18px; }
+.transaction-confirm-dialog p { margin:0 0 20px; color:#667085; font-size:13px; line-height:1.6; }
+.transaction-confirm-dialog > div { display:flex; justify-content:flex-end; gap:9px; }
+
+.transaction-entry-form .transaction-field select { padding-right:34px; background-position:right 12px center; }
+.transaction-entry-form .transaction-field input[type="date"],
+.transaction-entry-form .transaction-field input[type="time"] { padding-right:12px; }
+
+.transaction-entry-form .transaction-field select {
+  appearance:none;
+  -webkit-appearance:none;
+  padding-right:34px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 12px center;
+  background-size:14px;
+}
+
+/* Budget module refresh */
+.budget-modal { width:min(100%,680px); }
+.budget-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:17px 18px; }
+.budget-form-grid .budget-period-field { display:grid; gap:9px; }
+.budget-period-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.budget-period-options button { display:flex; min-width:0; min-height:68px; flex-direction:column; align-items:center; justify-content:center; gap:5px; color:#586174; background:#fff; border:1px solid #dce2ed; border-radius:9px; font-size:12px; font-weight:600; cursor:pointer; transition:background .15s,border-color .15s,color .15s; }
+.budget-period-options button.active { color:#fff; background:#3b67d9; border-color:#3b67d9; box-shadow:0 2px 7px #3b67d926; }
+.budget-period-icon { font-size:19px; line-height:1; }
+.budget-form-grid input:disabled { color:#87909f; background:#f5f6f8; cursor:not-allowed; }
+.budget-form-footer { display:flex; justify-content:flex-end; gap:10px; padding-top:8px; }
+.budget-card-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.budget-record-card { position:relative; min-width:0; padding:18px; border:1px solid #e4e8f0; border-radius:12px; background:#fff; }
+.budget-record-card h3 { margin:13px 0 5px; color:#202b3c; font-size:16px; font-weight:700; }
+.budget-record-card > p { margin:0 0 14px; color:#818b9b; font-size:11px; }
+.budget-amount-line { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0; color:#788294; font-size:11px; }
+.budget-amount-line b { color:#283449; font-size:12px; font-weight:700; }
+.budget-progress-caption { display:flex; justify-content:space-between; gap:10px; margin-top:7px; color:#7d8797; font-size:10px; }
+.budget-progress-caption b { color:#3b67d9; font-weight:700; }
+.budget-card-actions { display:flex; justify-content:flex-end; margin-top:13px; padding-top:11px; border-top:1px solid #edf0f5; }
+.budget-card-actions button { min-height:30px; padding:0 13px; font-size:11px; }
+.budget-records-panel .finance-panel-heading { margin-bottom:16px; }
+@media(max-width:640px) {
+  .budget-form-grid { grid-template-columns:1fr; }
+  .budget-period-options { gap:6px; }
+  .budget-period-options button { min-height:62px; font-size:10px; }
+  .budget-card-grid { grid-template-columns:1fr; }
+  .budget-form-footer { flex-wrap:wrap; }
+}
+
+.budget-delete-backdrop { z-index:100; }
+
+
+/* Transaction form finishing touches */
+.transaction-entry-form input[type="number"]::-webkit-inner-spin-button,
+.transaction-entry-form input[type="number"]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+.transaction-entry-form input[type="number"] { -moz-appearance:textfield; appearance:textfield; }
+.transaction-category-trigger .transaction-select-chevron { width:14px; height:14px; flex:0 0 14px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:center; background-size:14px; font-size:0; }
+
+
+/* Keep transaction labels on one line and anchor both custom dropdown menus. */
+.transaction-entry-form > label.transaction-field > span {
+  display: block;
+  min-height: 15px;
+  line-height: 15px;
+}
+.transaction-entry-form > .transaction-select-field {
+  position: relative;
+  align-self: start;
+}
+.transaction-entry-form > .transaction-select-field > label {
+  display: block;
+  min-height: 15px;
+  line-height: 15px;
+}
+.transaction-entry-form > .transaction-type-field .transaction-field-label {
+  display: block;
+  min-height: 15px;
+  line-height: 15px;
+}
+.transaction-entry-form .transaction-category-trigger {
+  min-height: 43px;
+  height: 43px;
+}
+.transaction-entry-form .transaction-category-menu {
+  top: calc(100% + 5px);
+}
+
+
+/* Shared Category / Payment Method dropdown and compact transaction records. */
+.transaction-field-group {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  align-content: start;
+}
+.transaction-field-group > .transaction-inline-create {
+  padding-top: 0;
+  border: 0;
+}
+.transaction-field-group .transaction-field-error,
+.transaction-entry-form .transaction-field-error {
+  color: #c62835;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.transaction-category-menu {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  max-height: 230px;
+  overflow: hidden;
+  padding: 5px;
+}
+.transaction-option-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.transaction-option-list .transaction-category-option { padding-right: 2px; }
+.transaction-option-list .transaction-category-option > button:first-child { color: #202637; }
+.transaction-option-empty {
+  margin: 0;
+  padding: 12px 10px;
+  color: #737d8d;
+  font-size: 12px;
+}
+.transaction-category-add {
+  min-height: 38px;
+  margin-top: 0;
+  color: #315fc7;
+  background: #f3f6ff;
+  border: 0;
+  border-radius: 6px;
+}
+.transaction-category-add:hover { background: #e9efff; }
+.transaction-category-remove {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  place-items: center;
+  margin-right: 2px;
+  color: #fff;
+  background: #dc2626;
+  border: 0;
+  border-radius: 6px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+}
+.transaction-category-remove:hover,
+.transaction-category-remove:focus-visible {
+  color: #fff;
+  background: #b91c1c;
+}
+.transaction-modal-no-scroll {
+  max-height: none;
+  overflow: visible;
+}
+.transaction-form-actions {
+  align-items: center;
+  justify-content: space-between !important;
+  padding-top: 12px !important;
+  border-top: 0 !important;
+}
+.transaction-form-action-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.transaction-delete-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  color: #fff;
+  background: #dc2626;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+.transaction-delete-icon:hover { background: #b91c1c; border-color: #b91c1c; }
+.transaction-delete-icon:disabled { opacity: .55; cursor: not-allowed; }
+.transaction-header-filter {
+  display: block;
+  width: 100%;
+  min-width: 105px;
+  height: 32px;
+  margin-top: 7px;
+  padding: 0 8px;
+  color: #111827;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.transaction-header-filter:focus {
+  border-color: #536fce;
+  outline: 2px solid #536fce20;
+}
+.transaction-date-filter { min-width: 145px; }
+.transaction-record-table { min-width: 820px; }
+.transaction-record-table th {
+  padding: 13px 11px 11px;
+  color: #111827;
+  background: #f8fafc;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .25px;
+  vertical-align: top;
+}
+.transaction-record-table td {
+  padding: 7px 11px;
+  color: #202637;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.transaction-record-table td b { color: #111827; font-size: 12px; }
+.transaction-record-table .transaction-time-cell {
+  white-space: nowrap;
+  color: #202637;
+  font-size: 11px;
+  font-weight: 550;
+}
+.transaction-record-table .finance-pill { font-size: 10px; }
+.transaction-record-table td small { display: inline; margin: 0; }
+@media (max-width: 640px) {
+  .transaction-modal-no-scroll { max-height: none; overflow: visible; }
+  .transaction-form-actions { flex-direction: row !important; align-items: center !important; }
+  .transaction-form-action-right { margin-left: auto; }
+}
+
+.transaction-field-group > .transaction-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+}
+.transaction-field-group .transaction-select-field { position: relative; align-self: start; }
+.transaction-field-group .transaction-select-field > label {
+  display: block;
+  min-height: 15px;
+  margin: 0;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 15px;
+}
+
+
+/* Final transaction table and dropdown alignment */
+.transaction-category-remove,
+.transaction-category-remove:hover,
+.transaction-category-remove:focus-visible {
+  color: #111827;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+.transaction-category-remove:hover,
+.transaction-category-remove:focus-visible {
+  color: #000;
+  background: #f1f3f5;
+}
+.transaction-category-remove {
+  width: 24px;
+  height: 26px;
+  flex: 0 0 24px;
+  margin-right: 3px;
+  font-size: 19px;
+  font-weight: 500;
+}
+.transaction-table-filter-dropdown {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 7px;
+}
+.transaction-table-filter-trigger {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 7px;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 500;
+}
+.transaction-table-filter-trigger > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.transaction-table-filter-menu {
+  top: calc(100% + 4px);
+  left: 0;
+  right: auto;
+  width: max(100%, 180px);
+  max-width: min(260px, 75vw);
+  max-height: 210px;
+  z-index: 90;
+}
+.transaction-table-filter-menu .transaction-option-list {
+  max-height: 198px;
+}
+.transaction-table-filter-menu .transaction-category-option > button:first-child {
+  font-size: 11px;
+}
+.transaction-record-table {
+  width: 100%;
+  min-width: 760px;
+  table-layout: fixed;
+}
+.transaction-record-table .transaction-col-time { width: 19%; }
+.transaction-record-table .transaction-col-type { width: 10%; }
+.transaction-record-table .transaction-col-category { width: 17%; }
+.transaction-record-table .transaction-col-payment { width: 20%; }
+.transaction-record-table .transaction-col-amount { width: 20%; }
+.transaction-record-table .transaction-col-actions { width: 14%; }
+.transaction-record-table th {
+  padding: 11px 7px 9px;
+  overflow: visible;
+}
+.transaction-record-table td {
+  padding: 7px 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.transaction-record-table .transaction-date-filter {
+  width: 70%;
+  min-width: 0;
+  max-width: 102px;
+  padding-inline: 5px;
+  font-size: 10px;
+}
+.transaction-record-table th:nth-child(2) .transaction-header-filter {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 4px;
+  font-size: 10px;
+}
+.transaction-record-table th:nth-child(3) .transaction-table-filter-trigger {
+  width: 80%;
+  max-width: 84px;
+}
+.transaction-record-table th:nth-child(4) .transaction-table-filter-trigger {
+  width: 100%;
+}
+.transaction-record-table .transaction-time-cell {
+  font-size: 10px;
+  letter-spacing: -.1px;
+}
+.transaction-record-table .transaction-amount-cell {
+  overflow: visible;
+  white-space: nowrap;
+}
+.transaction-record-table .transaction-amount-cell b {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.transaction-record-table .transaction-amount-income,
+.transaction-record-table .transaction-amount-income b {
+  color: #15803d !important;
+}
+.transaction-record-table .transaction-amount-expense,
+.transaction-record-table .transaction-amount-expense b {
+  color: #111827 !important;
+}
+.transaction-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  white-space: nowrap;
+}
+.transaction-row-actions .transaction-edit-button {
+  min-height: 27px;
+  padding: 0 8px;
+  font-size: 10px;
+}
+.transaction-row-delete {
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  place-items: center;
+  padding: 0;
+  color: #111827;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+.transaction-row-delete:hover,
+.transaction-row-delete:focus-visible {
+  color: #000;
+  background: #f1f3f5;
+}
+.transaction-row-delete:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Budget period selector: one outlined horizontal group, text-only options. */
+.budget-form-grid .transaction-field-label,
+.budget-form-grid .transaction-field > .transaction-field-label {
+  display: block;
+  min-height: 15px;
+  margin: 0;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 15px;
+}
+.budget-period-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  min-height: 45px;
+  padding: 4px;
+  border: 1px solid #dce2ed;
+  border-radius: 8px;
+  background: #fff;
+}
+.budget-period-options button {
+  display: flex;
+  min-width: 0;
+  min-height: 35px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7px;
+  color: #586174;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.budget-period-options button.active {
+  color: #fff;
+  background: #3b67d9;
+  border: 0;
+  box-shadow: none;
+}
+.budget-form-grid .transaction-field > .transaction-field-label .required-star {
+  display: inline;
+  margin-left: 2px;
+  vertical-align: baseline;
+}
+@media (max-width: 640px) {
+  .transaction-record-table { min-width: 760px; }
+  .transaction-record-table .transaction-col-time { width: 19%; }
+  .transaction-record-table .transaction-col-type { width: 10%; }
+  .transaction-record-table .transaction-col-category { width: 17%; }
+  .transaction-record-table .transaction-col-payment { width: 20%; }
+  .transaction-record-table .transaction-col-amount { width: 20%; }
+  .transaction-record-table .transaction-col-actions { width: 14%; }
+  .budget-period-options { gap: 0; }
+  .budget-period-options button { min-height: 35px; font-size: 11px; }
+}
+
+
+/* Transaction records: retain the header for empty states and balance column widths. */
+.transaction-records-table-wrap {
+  min-height: 250px;
+  overflow-x: auto;
+}
+.transaction-record-table {
+  min-width: 860px;
+}
+.transaction-record-table .transaction-col-time { width: 23%; }
+.transaction-record-table .transaction-col-type { width: 10%; }
+.transaction-record-table .transaction-col-category { width: 21%; }
+.transaction-record-table .transaction-col-payment { width: 20%; }
+.transaction-record-table .transaction-col-amount { width: 16%; }
+.transaction-record-table .transaction-col-actions { width: 10%; }
+.transaction-record-table th:nth-child(2) { width: 10%; }
+.transaction-record-table th:nth-child(4) .transaction-table-filter-trigger {
+  width: 100%;
+  max-width: none;
+}
+.transaction-record-table th:nth-child(3) .transaction-table-filter-trigger {
+  width: 100%;
+  max-width: none;
+}
+.transaction-record-table th:last-child { width: 10%; }
+.transaction-record-table td:last-child { white-space: nowrap; }
+.transaction-table-empty {
+  min-height: 205px;
+  justify-content: center;
+  padding: 24px 12px;
+}
+.transaction-table-empty b {
+  color: #344054;
+  font-size: 13px;
+}
+.transaction-table-empty p {
+  margin: 5px 0 12px;
+}
+.transaction-empty-table-row td {
+  padding: 0 !important;
+  border-bottom: 0;
+}
+
+/* Budget fields follow the same shared dropdown and inline validation treatment. */
+.budget-category-field {
+  min-width: 0;
+}
+.budget-category-field .transaction-field {
+  width: 100%;
+}
+.budget-form-grid .transaction-field-label {
+  display: block;
+  min-height: 16px;
+  margin: 0 0 6px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 16px;
+}
+.budget-form-grid .transaction-field-label .required-star {
+  display: inline;
+  margin-left: 2px;
+  vertical-align: baseline;
+}
+.budget-form-grid input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.budget-form-grid input[type="number"]::-webkit-inner-spin-button,
+.budget-form-grid input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.budget-form-grid input.is-invalid {
+  border: 1.5px solid #d9303e !important;
+  background: #fffafa;
+  box-shadow: 0 0 0 3px #d9303e14;
+}
+.budget-form-grid input.is-invalid:focus {
+  border-color: #d9303e !important;
+  box-shadow: 0 0 0 3px #d9303e20;
+}
+.budget-form-grid .transaction-category-trigger.is-invalid {
+  border: 1.5px solid #d9303e !important;
+  background: #fffafa;
+  box-shadow: 0 0 0 3px #d9303e14;
+}
+.budget-form-grid .transaction-field-error {
+  display: block;
+  margin-top: 4px;
+  color: #dc2626;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.budget-form-grid .transaction-select-field > label {
+  display: block;
+  margin: 0 0 6px;
+}
+.budget-form-grid .transaction-select-field .transaction-category-menu {
+  left: 0;
+  right: auto;
+  width: 100%;
+  max-width: 100%;
+}
+.budget-form-grid .transaction-category-trigger {
+  width: 100%;
+}
+
+
+/* Compact enterprise-style transaction and budget workspace */
+.finance-module-transactions,
+.finance-module-budgets {
+  min-height: calc(100vh - 104px);
+}
+.finance-module-transactions {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 12px;
+}
+.finance-module-transactions .transaction-summary-row {
+  gap: 12px;
+  margin-bottom: 0;
+}
+.finance-module-transactions .transaction-summary-row .finance-stat-card {
+  gap: 5px;
+  padding: 13px 17px;
+}
+.finance-module-transactions > section.finance-panel {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 16px 18px 12px;
+}
+.finance-module-transactions .finance-transactions-heading {
+  margin-bottom: 9px;
+}
+.finance-module-transactions .finance-transactions-heading p {
+  margin-top: 2px;
+}
+.finance-module-transactions .transaction-records-table-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  overflow-x: auto;
+}
+.finance-module-transactions .transaction-record-table {
+  width: 100%;
+  min-width: 760px;
+  height: 100%;
+  table-layout: fixed;
+}
+.finance-module-transactions .transaction-record-table .transaction-col-time { width: 25%; }
+.finance-module-transactions .transaction-record-table .transaction-col-type { width: 9%; }
+.finance-module-transactions .transaction-record-table .transaction-col-category { width: 21%; }
+.finance-module-transactions .transaction-record-table .transaction-col-payment { width: 21%; }
+.finance-module-transactions .transaction-record-table .transaction-col-amount { width: 14%; }
+.finance-module-transactions .transaction-record-table .transaction-col-actions { width: 10%; }
+.finance-module-transactions .transaction-record-table th {
+  padding: 8px 8px 7px;
+  vertical-align: middle;
+  line-height: 1.15;
+  letter-spacing: .15px;
+}
+.finance-module-transactions .transaction-record-table th .transaction-header-filter,
+.finance-module-transactions .transaction-record-table th .transaction-table-filter-dropdown {
+  margin-top: 4px;
+}
+.finance-module-transactions .transaction-record-table .transaction-date-filter {
+  width: 100%;
+  max-width: 170px;
+  height: 29px;
+  min-height: 29px;
+  padding: 0 7px;
+  font-size: 10px;
+}
+.finance-module-transactions .transaction-record-table .transaction-table-filter-trigger,
+.finance-module-transactions .transaction-record-table .transaction-header-filter {
+  height: 29px;
+  min-height: 29px;
+}
+.finance-module-transactions .transaction-record-table th:nth-child(2) .transaction-header-filter {
+  width: 100%;
+}
+.finance-module-transactions .transaction-record-table th:nth-child(3) .transaction-table-filter-trigger,
+.finance-module-transactions .transaction-record-table th:nth-child(4) .transaction-table-filter-trigger {
+  width: 100%;
+  max-width: none;
+}
+.finance-module-transactions .transaction-record-table th:nth-child(5),
+.finance-module-transactions .transaction-record-table td:nth-child(5) {
+  text-align: left !important;
+}
+.finance-module-transactions .transaction-record-table .transaction-amount-cell {
+  padding-left: 8px;
+}
+.finance-module-transactions .transaction-record-table .transaction-time-cell {
+  font-size: 11px;
+}
+.finance-module-transactions .transaction-record-table td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.finance-module-transactions .transaction-table-empty {
+  display: flex;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 16px 12px;
+}
+.finance-module-transactions .transaction-table-empty > b { margin: 0; }
+.finance-module-transactions .transaction-table-empty p {
+  margin: 4px 0 9px;
+}
+.finance-module-transactions .transaction-table-empty .finance-primary-button {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 15px;
+  font-size: 12px;
+}
+.transaction-row-delete {
+  display: inline-grid;
+  place-items: center;
+  line-height: 1;
+  padding: 0;
+  vertical-align: middle;
+}
+.transaction-row-actions { align-items: center; }
+.transaction-row-delete,
+.transaction-delete-icon { align-self: center; }
+
+.finance-module-budgets {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+}
+.finance-module-budgets .budget-summary-grid {
+  gap: 12px;
+}
+.finance-module-budgets .budget-summary-grid .finance-stat-card {
+  padding: 13px 17px;
+  gap: 5px;
+}
+.finance-module-budgets .budget-records-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 12px;
+}
+.finance-module-budgets .budget-records-panel .finance-panel-heading {
+  margin-bottom: 8px;
+}
+.finance-module-budgets .budget-records-panel .budget-card-grid {
+  align-content: start;
+}
+.finance-module-budgets .budget-form-footer {
+  justify-content: space-between;
+}
+.finance-module-budgets .budget-form-footer .finance-primary-button {
+  margin-left: auto;
+}
+.finance-module-budgets .budget-modal .finance-panel-heading {
+  margin-bottom: 12px;
+}
+.finance-module-budgets .budget-modal .budget-form-grid {
+  gap: 13px 16px;
+}
+
+@media (max-width: 700px) {
+  .finance-module-transactions,
+  .finance-module-budgets {
+    min-height: auto;
+  }
+  .finance-module-transactions {
+    grid-template-rows: auto auto auto;
+  }
+  .finance-module-transactions > section.finance-panel {
+    min-height: 360px;
+  }
+  .finance-module-budgets {
+    grid-template-rows: auto auto;
+  }
+}
+
+
+/* Stable summary tiles; records occupy the flexible remaining page height. */
+.finance-module-transactions,
+.finance-module-budgets {
+  min-height: calc(100vh - 104px);
+  align-content: stretch;
+}
+.finance-module-transactions .transaction-summary-row,
+.finance-module-budgets .budget-summary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+.finance-module-transactions .transaction-summary-row .finance-stat-card,
+.finance-module-budgets .budget-summary-grid .finance-stat-card {
+  height: 88px;
+  min-height: 88px;
+  max-height: 88px;
+  align-content: center;
+  overflow: hidden;
+}
+.finance-module-transactions > section.finance-panel,
+.finance-module-budgets .budget-records-panel {
+  min-height: 0;
+  height: 100%;
+}
+.finance-module-budgets .budget-records-panel .budget-card-grid {
+  flex: 0 0 auto;
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-items: start;
+}
+.finance-module-budgets .budget-record-card {
+  height: auto;
+  align-self: start;
+}
+.finance-module-transactions .transaction-record-table th:nth-child(2) .transaction-header-filter,
+.finance-module-transactions .transaction-record-table th:nth-child(3) .transaction-table-filter-trigger,
+.finance-module-transactions .transaction-record-table th:nth-child(4) .transaction-table-filter-trigger {
+  width: 100%;
+  max-width: none;
+  height: 32px;
+  min-height: 32px;
+}
+.finance-module-transactions .transaction-record-table .transaction-header-filter-spacer {
+  display: block;
+  height: 32px;
+  margin-top: 4px;
+}
+.finance-module-transactions .transaction-record-table th:nth-child(5)::after {
+  content: '';
+  display: block;
+  height: 32px;
+  margin-top: 4px;
+}
+.transaction-field-hint {
+  display: block;
+  margin-top: 1px;
+  color: #8a94a5;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+@media (max-width: 700px) {
+  .finance-module-transactions,
+  .finance-module-budgets { min-height: auto; }
+  .finance-module-transactions .transaction-summary-row .finance-stat-card,
+  .finance-module-budgets .budget-summary-grid .finance-stat-card {
+    height: auto;
+    min-height: 82px;
+    max-height: none;
+  }
+  .finance-module-budgets .budget-records-panel { height: auto; }
+}
+
+
+/* Use balanced header widths so Type is not compressed and Amount aligns with the filter row. */
+.finance-module-transactions .transaction-record-table .transaction-col-time { width: 18%; }
+.finance-module-transactions .transaction-record-table .transaction-col-type { width: 18%; }
+.finance-module-transactions .transaction-record-table .transaction-col-category { width: 18%; }
+.finance-module-transactions .transaction-record-table .transaction-col-payment { width: 18%; }
+.finance-module-transactions .transaction-record-table .transaction-col-amount { width: 18%; }
+.finance-module-transactions .transaction-record-table .transaction-col-actions { width: 10%; }
+.finance-module-transactions .transaction-record-table th:nth-child(2) { width: 18%; }
+.finance-module-transactions .transaction-record-table th:nth-child(2) .transaction-header-filter { width: 100%; }
+
+
+/* Keep Transaction and Budget workspaces aligned to the same compact module rhythm. */
+.finance-module-transactions,.finance-module-budgets { gap:12px; }
+.finance-module-transactions > .page-heading,.finance-module-budgets > .page-heading { margin-bottom:0; }
+.finance-module-budgets .budget-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.finance-module-budgets .budget-summary-grid .finance-stat-card { height:88px; min-height:88px; max-height:88px; align-content:center; padding:12px 17px; gap:5px; }
+.finance-module-budgets .budget-records-panel { margin-top:0; }
+.finance-module-budgets .budget-records-panel .finance-panel-heading { margin-bottom:9px; }
+.finance-module-budgets .budget-records-panel .finance-panel-heading p { margin-top:2px; }
+.finance-module-transactions .transaction-record-table th { vertical-align:top; }
+.finance-module-transactions .transaction-record-table th:nth-child(1),
+.finance-module-transactions .transaction-record-table th:nth-child(2),
+.finance-module-transactions .transaction-record-table th:nth-child(3),
+.finance-module-transactions .transaction-record-table th:nth-child(4),
+.finance-module-transactions .transaction-record-table th:nth-child(5) { padding-top:8px; }
+.finance-module-transactions .transaction-record-table th:nth-child(1) .transaction-header-filter,
+.finance-module-transactions .transaction-record-table th:nth-child(2) .transaction-header-filter,
+.finance-module-transactions .transaction-record-table th:nth-child(3) .transaction-table-filter-dropdown,
+.finance-module-transactions .transaction-record-table th:nth-child(4) .transaction-table-filter-dropdown,
+.finance-module-transactions .transaction-record-table th:nth-child(5) .transaction-header-filter-spacer { margin-top:5px; }
+.finance-module-transactions .transaction-record-table th:nth-child(5) .transaction-header-filter-spacer { height:32px; }
+@media(max-width:700px) {
+ .finance-module-budgets .budget-summary-grid { grid-template-columns:1fr; }
+ .finance-module-budgets .budget-summary-grid .finance-stat-card { height:auto; min-height:82px; max-height:none; }
+}
+
+
+/* Final Budget layout: fixed 1-by-3 summary cards and a records panel immediately below. */
+.finance-module-budgets { display:grid; grid-template-rows:auto 88px minmax(0,1fr); row-gap:12px; }
+.finance-module-budgets .budget-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0; height:88px; min-height:88px; max-height:88px; }
+.finance-module-budgets .budget-summary-grid .finance-stat-card { box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; height:88px; min-height:88px; max-height:88px; padding:12px 17px; gap:5px; }
+.finance-module-budgets .budget-summary-grid .finance-stat-card > small { display:none !important; }
+.finance-module-budgets .budget-records-panel { box-sizing:border-box; margin:0 !important; min-height:0; height:100%; align-self:stretch; }
+.finance-module-budgets .budget-records-panel .finance-panel-heading { margin:0 0 8px !important; padding:0; }
+.finance-module-budgets .budget-records-panel .finance-panel-heading p { display:none !important; }
+.finance-module-budgets .budget-records-panel .budget-card-grid { margin-top:0; align-content:start; }
+.finance-module-budgets .budget-form-grid .transaction-field-hint { display:none !important; }
+.finance-module-transactions .transaction-entry-form > .transaction-field .transaction-field-hint { display:none !important; }
+@media(max-width:700px) {
+ .finance-module-budgets { display:grid; grid-template-rows:auto auto minmax(360px,1fr); }
+ .finance-module-budgets .budget-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); height:auto; min-height:88px; max-height:none; }
+ .finance-module-budgets .budget-summary-grid .finance-stat-card { height:88px; min-height:88px; max-height:88px; padding:9px; }
+}
+
+
+/* Keep the empty payment-method message tucked directly beneath the All option. */
+.transaction-table-filter-menu .transaction-option-empty {
+  margin:2px 0 0;
+  padding:5px 9px 6px;
+  line-height:1.25;
+}

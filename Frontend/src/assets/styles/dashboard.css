@@ -450,3 +450,246 @@
     min-width: 105px;
   }
 }
+
+
+/* Dashboard date controls, clickable live metrics and income/expense chart. */
+.dashboard-page { display: grid; gap: 22px; }
+.dashboard-overview-heading { align-items: center; }
+.dashboard-period-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+.dashboard-period-controls select,
+.dashboard-period-controls input {
+  min-height: 34px; padding: 0 10px; color: #475569; background: #fff;
+  border: 1px solid #e2e8f0; border-radius: 8px; font: inherit; font-size: 11px;
+}
+.dashboard-period-controls input { min-width: 130px; }
+.dashboard-metric-link { display: block; min-width: 0; color: inherit; text-decoration: none; }
+.dashboard-metric-link:hover { background: #fafbff; }
+.dashboard-metric-link .metric-cell { height: 100%; }
+.dashboard-metric-link .metric-placeholder .metric-value { color: #a0a8b6; }
+.dashboard-load-error, .dashboard-loading, .dashboard-chart-empty {
+  padding: 22px; color: #8792a4; font-size: 12px; text-align: center;
+}
+.dashboard-load-error button { margin-left: 8px; color: #4f46e5; background: transparent; border: 0; font-weight: 650; }
+.dashboard-income-expense-card { min-height: 250px; padding: 19px 24px; }
+.dashboard-doughnut-content { min-height: 205px; justify-content: center; gap: 55px; }
+.dashboard-doughnut-content .doughnut-canvas { width: 190px; height: 190px; }
+.dashboard-chart-legend { min-width: 210px; gap: 18px; }
+.dashboard-chart-legend > div {
+  display: grid; grid-template-columns: 9px minmax(70px, 1fr) auto auto; align-items: center;
+  column-gap: 10px; row-gap: 0; padding: 7px 0; color: #6f7b8f; font-size: 12px;
+}
+.dashboard-chart-legend b { grid-column: auto; color: #293548; font-size: 12px; font-weight: 700; text-align: right; }
+.dashboard-chart-legend small { min-width: 48px; color: #7b8799; font-size: 11px; font-weight: 650; text-align: right; }
+.dashboard-chart-legend i { width: 9px; height: 9px; grid-row: auto; }
+.dashboard-chart-legend .income-dot { background: #20a477; }
+.dashboard-chart-legend .expense-dot { background: #8793a8; }
+@media (max-width: 700px) {
+  .dashboard-overview-heading { align-items: flex-start; flex-direction: column; }
+  .dashboard-period-controls { justify-content: flex-start; }
+  .dashboard-doughnut-content { gap: 14px; flex-wrap: wrap; }
+  .dashboard-doughnut-content .doughnut-canvas { width: 155px; height: 155px; }
+  .dashboard-chart-legend { min-width: 100%; }
+}
+
+.dashboard-chart-legend > div:first-child b { color: #168a64; }
+.dashboard-chart-legend > div:last-child b { color: #556274; }
+
+
+/* Compact dashboard layout: keep the six live metrics in a clean 3-by-2 grid. */
+.dashboard-page-compact { gap: 14px; }
+.dashboard-overview-panel { padding: 15px 18px 13px; }
+.dashboard-top-row { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.dashboard-overview-heading { align-items:center; }
+.dashboard-overview-heading h1 { margin:0 0 3px; color:#263248; font-size:19px; font-weight:730; letter-spacing:-.35px; }
+.dashboard-overview-heading h2 { color:#30394c; font-size:13px; }
+.dashboard-period-controls { flex-wrap:nowrap; gap:6px; }
+.dashboard-period-controls select,.dashboard-period-controls input { height:32px; min-height:32px; padding:0 9px; border-radius:7px; font-size:10px; }
+.dashboard-period-controls select:last-child { min-width:104px; }
+.dashboard-metrics-grid { grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:10px; gap:8px; }
+.dashboard-metrics-grid .dashboard-metric-link { min-height:88px; padding:0; border:1px solid #e8ebf1; border-radius:9px; background:#fff; }
+.dashboard-metrics-grid .dashboard-metric-link:hover { background:#f8fafc; border-color:#d8deea; }
+.dashboard-metrics-grid .metric-cell { height:100%; min-height:88px; padding:11px 13px; border:0 !important; display:flex; flex-direction:column; justify-content:center; gap:5px; }
+.dashboard-metrics-grid .metric-label { font-size:10px; color:#667085; }
+.dashboard-metrics-grid .metric-value-row { margin-top:2px; }
+.dashboard-metrics-grid .metric-value { color:#111827; font-size:17px; }
+.dashboard-metrics-grid .metric-description { margin-top:0; font-size:9px; }
+.dashboard-analytics-section { margin-top:0; }
+.dashboard-analytics-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 9px; }
+.dashboard-analytics-heading h2 { margin:0; color:#30394c; font-size:13px; font-weight:700; }
+.dashboard-analytics-heading p { margin:3px 0 0; color:#929aaa; font-size:10px; }
+.dashboard-analytics-selector { display:flex; align-items:center; height:32px; min-height:32px; min-width:150px; justify-content:space-between; padding:0 10px; border:1px solid #e2e8f0; border-radius:7px; color:#475569; background:#fff; font:inherit; font-size:10px; font-weight:600; }
+.dashboard-distribution-card { min-height:195px; padding:10px 16px; }
+.dashboard-distribution-content { display:flex; min-height:170px; align-items:center; justify-content:center; gap:52px; }
+.dashboard-doughnut-wrap { position:relative; width:170px; height:170px; display:grid; place-items:center; }
+.dashboard-doughnut-wrap .doughnut-canvas { width:156px; height:156px; }
+.dashboard-chart-percent { position:absolute; z-index:1; color:#111827; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; }
+.dashboard-percent-income { top:13px; left:-5px; }
+.dashboard-percent-expense { right:-8px; bottom:13px; }
+.dashboard-chart-legend { min-width:235px; display:grid; gap:17px; }
+.dashboard-chart-legend > div { display:grid; grid-template-columns:12px 1fr auto; align-items:center; column-gap:11px; color:#344054; font-size:12px; }
+.dashboard-chart-legend i { width:10px; height:10px; border-radius:2px; }
+.dashboard-chart-legend .income-square { background:#16a34a; }
+.dashboard-chart-legend .expense-square { background:#5276c8; }
+.dashboard-chart-legend b { color:#111827; font-size:13px; font-weight:700; }
+.dashboard-trends-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px; }
+.dashboard-trend-card { min-height:310px; padding:15px 16px 12px; }
+.dashboard-trend-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.dashboard-trend-heading h3 { margin:0; color:#30394c; font-size:13px; font-weight:700; }
+.dashboard-trend-heading .income-square,.dashboard-trend-heading .expense-square { width:11px; height:11px; border-radius:2px; }
+.dashboard-trend-heading .income-square { background:#16a34a; }
+.dashboard-trend-heading .expense-square { background:#5276c8; }
+.dashboard-trend-canvas { position:relative; height:255px; margin-top:12px; }
+.dashboard-chart-empty { padding:4px 0 10px; color:#667085; }
+@media(max-width:760px) {
+ .dashboard-top-row { align-items:flex-start; flex-direction:column; }
+ .dashboard-period-controls { width:100%; flex-wrap:wrap; justify-content:flex-start; }
+ .dashboard-metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .dashboard-distribution-content { gap:16px; flex-wrap:wrap; }
+ .dashboard-trends-grid { grid-template-columns:1fr; }
+ .dashboard-trend-card { min-height:280px; }
+ .dashboard-trend-canvas { height:225px; }
+}
+
+
+/* Financial Analytics is one parent panel containing two equally weighted chart cards. */
+.dashboard-analytics-panel { padding:16px 18px 18px; }
+.dashboard-analytics-panel .dashboard-analytics-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:0 0 13px; }
+.dashboard-analytics-panel .dashboard-analytics-heading h2 { margin:0; color:#30394c; font-size:13px; font-weight:700; }
+.dashboard-analytics-panel .dashboard-analytics-selector { width:150px; min-width:150px; height:32px; min-height:32px; }
+.dashboard-analytics-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:stretch; }
+.dashboard-analytics-grid > .dashboard-distribution-card,
+.dashboard-analytics-grid > .dashboard-trends-panel { min-width:0; min-height:315px; padding:13px 14px; border:1px solid #e8ebf1; border-radius:10px; background:#fff; }
+.dashboard-analytics-grid .dashboard-distribution-content { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,1fr); align-items:center; gap:8px; min-height:285px; }
+.dashboard-analytics-grid .dashboard-doughnut-wrap { width:100%; height:270px; min-width:0; display:grid; place-items:center; }
+.dashboard-analytics-grid .dashboard-doughnut-wrap .doughnut-canvas { width:min(100%,260px); height:260px; }
+.dashboard-analytics-grid .dashboard-chart-percent { font-size:12px; }
+.dashboard-analytics-grid .dashboard-percent-income { top:20px; left:7%; }
+.dashboard-analytics-grid .dashboard-percent-expense { right:7%; bottom:20px; }
+.dashboard-analytics-grid .dashboard-chart-legend { min-width:0; width:100%; display:grid; gap:17px; }
+.dashboard-analytics-grid .dashboard-chart-legend > div { grid-template-columns:10px minmax(0,1fr); gap:6px; font-size:10px; }
+.dashboard-analytics-grid .dashboard-chart-legend b { grid-column:2; font-size:11px; overflow-wrap:anywhere; }
+.dashboard-trends-panel { display:flex; flex-direction:column; }
+.dashboard-trends-panel .dashboard-trend-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.dashboard-trends-panel .dashboard-trend-heading h3 { margin:0; font-size:12px; color:#30394c; }
+.dashboard-trend-legend { display:flex; align-items:center; gap:12px; color:#667085; font-size:10px; }
+.dashboard-trend-legend span { display:inline-flex; align-items:center; gap:5px; }
+.dashboard-trend-legend i { display:inline-block; width:8px; height:8px; border-radius:2px; }
+.dashboard-trend-legend .income-square { background:#16a34a; }
+.dashboard-trend-legend .expense-square { background:#5276c8; }
+.dashboard-trends-panel .dashboard-trend-canvas { flex:1 1 auto; height:260px; min-height:260px; margin-top:10px; }
+@media(max-width:760px) {
+ .dashboard-analytics-grid { grid-template-columns:1fr; }
+ .dashboard-analytics-grid > .dashboard-distribution-card,
+ .dashboard-analytics-grid > .dashboard-trends-panel { min-height:280px; }
+ .dashboard-analytics-grid .dashboard-distribution-content { min-height:250px; }
+ .dashboard-analytics-grid .dashboard-doughnut-wrap { height:235px; }
+ .dashboard-analytics-grid .dashboard-doughnut-wrap .doughnut-canvas { height:225px; }
+ .dashboard-trends-panel .dashboard-trend-canvas { height:230px; min-height:230px; }
+}
+
+
+/* Final dashboard refinements: remove metric captions, keep unavailable tiles truly blank,
+   and keep the doughnut distribution square with aligned amount labels. */
+.dashboard-metrics-grid .metric-description { display:none !important; }
+.dashboard-metric-empty {
+  min-height:88px;
+  border:1px solid #e8ebf1;
+  border-radius:9px;
+  background:#fff;
+  pointer-events:none;
+}
+.dashboard-analytics-panel .dashboard-analytics-heading h2 {
+  color:#30394c;
+  font-size:13px;
+  font-weight:700;
+}
+.dashboard-analytics-grid > .dashboard-distribution-card {
+  display:flex;
+  aspect-ratio:1 / 1;
+  min-height:0;
+  align-items:center;
+  justify-content:center;
+  padding:12px;
+}
+.dashboard-analytics-grid .dashboard-distribution-content {
+  display:grid;
+  width:100%;
+  min-height:0;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  align-items:center;
+  justify-items:center;
+  gap:8px;
+}
+.dashboard-analytics-grid .dashboard-doughnut-wrap {
+  width:min(100%,230px);
+  height:auto;
+  aspect-ratio:1 / 1;
+}
+.dashboard-analytics-grid .dashboard-doughnut-wrap .doughnut-canvas {
+  width:100%;
+  height:100%;
+}
+.dashboard-analytics-grid .dashboard-chart-legend {
+  width:100%;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px 12px;
+}
+.dashboard-analytics-grid .dashboard-chart-legend > div {
+  display:grid;
+  grid-template-columns:9px auto minmax(0,1fr);
+  align-items:center;
+  column-gap:6px;
+  min-width:0;
+  white-space:nowrap;
+}
+.dashboard-analytics-grid .dashboard-chart-legend b {
+  grid-column:auto;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  text-align:right;
+}
+@media(max-width:760px) {
+  .dashboard-analytics-grid { grid-template-columns:1fr; }
+  .dashboard-analytics-grid > .dashboard-distribution-card {
+    width:100%;
+    aspect-ratio:auto;
+    min-height:0;
+    padding:12px 14px;
+  }
+  .dashboard-analytics-grid .dashboard-distribution-content {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:auto;
+    gap:10px;
+  }
+  .dashboard-analytics-grid .dashboard-doughnut-wrap {
+    width:min(100%,175px);
+    height:auto;
+    aspect-ratio:1 / 1;
+  }
+  .dashboard-analytics-grid .dashboard-chart-legend {
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+  }
+  .dashboard-analytics-grid .dashboard-chart-legend > div {
+    grid-template-columns:9px minmax(0,1fr);
+    row-gap:3px;
+    white-space:normal;
+  }
+  .dashboard-analytics-grid .dashboard-chart-legend b {
+    grid-column:2;
+    text-align:left;
+    overflow-wrap:anywhere;
+  }
+}
+@media(max-width:420px) {
+  .dashboard-analytics-grid .dashboard-distribution-content {
+    grid-template-columns:minmax(0,1fr);
+    justify-items:center;
+  }
+  .dashboard-analytics-grid .dashboard-chart-legend {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}

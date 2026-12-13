@@ -27,6 +27,5 @@ defineProps({
       </span>
     </div>
 
-    <small class="metric-description">{{ metric.changeLabel }}</small>
   </article>
 </template>

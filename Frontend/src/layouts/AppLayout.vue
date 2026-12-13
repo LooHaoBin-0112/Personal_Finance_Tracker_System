@@ -1,11 +1,31 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { apiRequest, setCurrentUser, subscribeCurrentUser } from '../api'
 import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
 const showAmounts = ref(true)
 const accountMenuOpen = ref(false)
+const account = ref({ firstName: 'User', lastName: '', email: '' })
+const accountInitials = computed(() => {
+  const first = account.value.firstName?.trim()?.[0] || ''
+  const last = account.value.lastName?.trim()?.[0] || ''
+  if (first || last) return (first + last).toUpperCase()
+  return (account.value.email?.trim()?.slice(0, 2) || 'US').toUpperCase()
+})
+const unsubscribeCurrentUser = subscribeCurrentUser(user => {
+  account.value = user || { firstName: 'User', lastName: '', email: '' }
+})
+onMounted(async () => {
+  try {
+    const user = await apiRequest('/api/auth/me')
+    setCurrentUser(user)
+  } catch {
+    await router.replace('/login')
+  }
+})
+onUnmounted(() => unsubscribeCurrentUser())
 
 const navigationItems = [
   { label: 'Dashboard', path: '/', icon: '▦' },
@@ -26,9 +46,7 @@ function openAccountPage(path) {
   router.push(path)
 }
 
-function logOut() {
-  accountMenuOpen.value = false
-}
+async function logOut() { accountMenuOpen.value = false; try { await apiRequest('/api/auth/logout', { method: 'POST' }) } finally { setCurrentUser(null); await router.replace('/login') } }
 </script>
 
 <template>
@@ -57,7 +75,7 @@ function logOut() {
       <div class="account-area">
         <div v-if="accountMenuOpen" class="account-popover" role="menu">
           <button class="account-menu-link" type="button" role="menuitem" @click="openAccountPage('/profile')">
-            <span class="account-menu-icon account-menu-avatar" aria-hidden="true">AC</span>
+            <span class="account-menu-icon account-menu-avatar" aria-hidden="true">{{ accountInitials }}</span>
             <span>User Profile</span>
           </button>
           <button class="account-menu-link" type="button" role="menuitem" @click="openAccountPage('/settings')">
@@ -86,10 +104,10 @@ function logOut() {
           aria-haspopup="menu"
           @click="accountMenuOpen = !accountMenuOpen"
         >
-          <span class="avatar" aria-hidden="true">AC</span>
+          <span class="avatar" aria-hidden="true">{{ accountInitials }}</span>
           <span class="account-info">
-            <b>Alex Carter</b>
-            <small>alex.carter@email.com</small>
+            <b>{{ account.firstName }} {{ account.lastName }}</b>
+            <small>{{ account.email }}</small>
           </span>
         </button>
       </div>
