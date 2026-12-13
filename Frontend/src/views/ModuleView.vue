@@ -46,6 +46,7 @@ const showPaymentForm = ref(false)
 const editingTransactionId = ref('')
 const editingBudgetId = ref('')
 const budgetDeleteTarget = ref(null)
+const budgetOverlapTarget = ref(null)
 const transactionDeleteTarget = ref(null)
 const budgetErrors = reactive({ category: '', amount: '', startDate: '', endDate: '' })
 const budgetPeriods = [{ value: 'Weekly', label: 'Weekly' }, { value: 'Monthly', label: 'Monthly' }, { value: 'Yearly', label: 'Yearly' }, { value: 'Custom', label: 'Custom' }]
@@ -133,7 +134,9 @@ async function api(path, options = {}) {
     if (response.status === 401) {
       throw new Error(message || 'Your session has expired. Please log in again.')
     }
-    throw new Error(message || `The request failed (HTTP ${response.status}). Please try again.`)
+    const error = new Error(message || `The request failed (HTTP ${response.status}). Please try again.`)
+    error.status = response.status
+    throw error
   }
   return data
 }
@@ -284,6 +287,20 @@ async function submitBudget() {
     const payload = { ...budgetDraft, allocatedAmount: Number(budgetDraft.allocatedAmount), status: 'Active', userId }
     const path = editingBudgetId.value ? '/api/finance/budgets/' + encodeURIComponent(editingBudgetId.value) : '/api/finance/budgets'
     await api(path, { method: editingBudgetId.value ? 'PUT' : 'POST', body: JSON.stringify(payload) })
+    closeBudgetForm()
+    await refreshBudgets()
+  } catch (error) {
+    if (error.status === 409 && !editingBudgetId.value) budgetOverlapTarget.value = { ...budgetDraft }
+    else fail(error)
+  } finally { saving.value = false }
+}
+async function confirmReplaceBudget() {
+  if (!budgetOverlapTarget.value) return
+  saving.value = true
+  try {
+    const payload = { ...budgetOverlapTarget.value, allocatedAmount: Number(budgetOverlapTarget.value.allocatedAmount), status: 'Active', userId }
+    await api('/api/finance/budgets?replaceOverlapping=true', { method: 'POST', body: JSON.stringify(payload) })
+    budgetOverlapTarget.value = null
     closeBudgetForm()
     await refreshBudgets()
   } catch (error) { fail(error) } finally { saving.value = false }
@@ -498,7 +515,7 @@ function closeTransactionForm() {
 </script>
 
 <template>
-  <div class="finance-module">
+  <div class="finance-module" :class="`finance-module-${pageKey}`">
     <div class="page-heading finance-page-heading">
       <div><h1>{{ pageTitle }}</h1><p>{{ pageDescription }}</p></div>
       <button v-if="['budgets','savings','recurring','debts'].includes(pageKey)" class="finance-primary-button" type="button" @click="openCreate">
@@ -639,6 +656,13 @@ function closeTransactionForm() {
         </div>
         <div v-else class="finance-empty"><span>▤</span><b>No budgets created</b><p>Create a budget to track spending by category and period.</p><button class="finance-primary-button" type="button" @click="openCreate">Create Budget</button></div>
       </section>
+      <div v-if="budgetOverlapTarget" class="finance-form-backdrop budget-delete-backdrop" @click.self="budgetOverlapTarget = null">
+        <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
+          <h2>Replace overlapping budget?</h2>
+          <p>An active budget already exists for this category and date range. If you continue, the existing overlapping budget will be deactivated and will no longer count as an active budget. Its saved record and past transaction history will be preserved. Are you sure you want to replace it?</p>
+          <div><button class="finance-secondary-button" type="button" @click="budgetOverlapTarget = null">Keep Existing</button><button class="finance-danger-button" type="button" :disabled="saving" @click="confirmReplaceBudget">Replace Budget</button></div>
+        </section>
+      </div>
       <div v-if="budgetDeleteTarget" class="finance-form-backdrop budget-delete-backdrop" @click.self="budgetDeleteTarget = null">
         <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
           <h2>Delete Budget?</h2>
@@ -673,7 +697,6 @@ function closeTransactionForm() {
             </label>
             <div class="finance-form-footer finance-full-field budget-form-footer">
               <button v-if="editingBudgetId" class="finance-danger-button" type="button" :disabled="saving" @click="deleteEditingBudget">Delete</button>
-              <button class="finance-secondary-button" type="button" @click="closeBudgetForm">Cancel</button>
               <button class="finance-primary-button" type="submit" :disabled="saving">{{ saving ? 'Saving…' : editingBudgetId ? 'Save Changes' : 'Create Budget' }}</button>
             </div>
           </form>
