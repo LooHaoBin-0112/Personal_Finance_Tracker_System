@@ -57,6 +57,17 @@ public class FinanceTransaction
     public string TransactionType { get; set; } = null!;
 }
 
+public sealed class TransactionRequest
+{
+    public decimal? Amount { get; set; }
+    public DateOnly? TransactionDate { get; set; }
+    public TimeOnly? TransactionTime { get; set; }
+    public string? TransactionType { get; set; }
+    public string? Description { get; set; }
+    public string? CategoryId { get; set; }
+    public string? PaymentMethodId { get; set; }
+}
+
 public class Budget
 {
     [ValidateNever]
