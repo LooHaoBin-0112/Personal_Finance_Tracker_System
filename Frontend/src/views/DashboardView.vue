@@ -25,7 +25,8 @@ let incomeChart
 let expenseChart
 const currentYear = new Date().getFullYear()
 const months = [{ value: '01', label: 'Jan' }, { value: '02', label: 'Feb' }, { value: '03', label: 'Mar' }, { value: '04', label: 'Apr' }, { value: '05', label: 'May' }, { value: '06', label: 'Jun' }, { value: '07', label: 'Jul' }, { value: '08', label: 'Aug' }, { value: '09', label: 'Sep' }, { value: '10', label: 'Oct' }, { value: '11', label: 'Nov' }, { value: '12', label: 'Dec' }]
-// Format a local calendar date without converting it to UTC.\nfunction localDate(date = new Date()) {
+// Format a local calendar date without converting it to UTC.
+function localDate(date = new Date()) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 }
 const earliestTransactionDate = computed(() => {
@@ -77,7 +78,8 @@ const trendData = computed(() => {
     cursor.setMonth(cursor.getMonth() + 1)
   }
   const map = new Map(buckets.map(item => [item.key, item]))
-  rows.value.forEach(item => {
+  const trendRows = period.value === 'Custom' ? rows.value : transactions.value.filter(item => String(item.transactionDate).slice(0, 4) === String(selectedYear.value))
+  trendRows.forEach(item => {
     const key = String(item.transactionDate).slice(0, 7)
     const bucket = map.get(key)
     if (bucket) bucket[item.transactionType === 'Income' ? 'income' : 'expense'] += Number(item.amount)
@@ -113,7 +115,8 @@ function renderCharts() {
     options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false }, tooltip: { enabled: totalActivity.value > 0, callbacks: { label: context => context.label + ': ' + money(context.raw) } } } }
   })
   const labels = trendData.value.map(x => x.label)
-  // Draw readable monetary values above each visible monthly bar.\n  const amountLabelPlugin = { id: 'amountLabels', afterDatasetsDraw(chartInstance) {
+  // Draw readable monetary values above each visible monthly bar.
+  const amountLabelPlugin = { id: 'amountLabels', afterDatasetsDraw(chartInstance) {
     const ctx = chartInstance.ctx
     ctx.save()
     ctx.fillStyle = '#111827'
