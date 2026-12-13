@@ -30,7 +30,7 @@ const earliestYear = computed(() => {
 })
 const years = computed(() => Array.from({ length: currentYear - earliestYear.value + 1 }, (_, i) => currentYear - i))
 const earliestTransactionDate = computed(() => {
-  const dates = transactions.value.map(x => String(x.transactionDate).slice(0, 10)).filter(x => /^\\d{4}-\\d{2}-\\d{2}$/.test(x))
+  const dates = transactions.value.map(x => String(x.transactionDate).slice(0, 10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x))
   return dates.length ? dates.sort()[0] : currentYear + '-01-01'
 })
 const months = [{ value: '01', label: 'January' }, { value: '02', label: 'February' }, { value: '03', label: 'March' }, { value: '04', label: 'April' }, { value: '05', label: 'May' }, { value: '06', label: 'June' }, { value: '07', label: 'July' }, { value: '08', label: 'August' }, { value: '09', label: 'September' }, { value: '10', label: 'October' }, { value: '11', label: 'November' }, { value: '12', label: 'December' }]
