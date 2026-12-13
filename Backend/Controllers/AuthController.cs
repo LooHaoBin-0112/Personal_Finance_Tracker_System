@@ -20,6 +20,8 @@ namespace Backend.Controllers;
 public sealed class AuthController : ControllerBase
 {
     private static readonly Regex EmailPattern = new(@"^[A-Za-z0-9]{1,20}@gmail\.com$", RegexOptions.Compiled);
+    // Login accepts standard email addresses from any provider; this is deliberately not the Signup Gmail rule.
+    private static readonly Regex LoginEmailPattern = new(@"^[^\s@]+@[^\s@]+\.[^\s@]+$", RegexOptions.Compiled);
     private readonly ApplicationDbContext _db;
     private readonly IPasswordHasher<User> _passwordHasher;
 
