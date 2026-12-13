@@ -55,6 +55,7 @@ const budgetRemaining = computed(() => budgets.value.filter(b => b.status === 'A
   return sum + Number(b.allocatedAmount) - spent
 }, 0))
 const incomePercent = computed(() => income.value + expense.value > 0 ? income.value / (income.value + expense.value) * 100 : 0)
+const expensePercent = computed(() => income.value + expense.value > 0 ? 100 - incomePercent.value : 0)
 const money = value => props.showAmounts ? Number(value || 0).toLocaleString('en-MY', { style: 'currency', currency: 'MYR' }) : '••••••'
 const metrics = computed(() => [
   { label: 'Budget Remaining', amount: money(budgetRemaining.value), change: budgets.value.filter(x => x.status === 'Active').length, changeLabel: 'active budgets', icon: '▤', trend: 'neutral', to: '/budget' },
@@ -157,7 +158,7 @@ onBeforeUnmount(() => chart?.destroy())
           <div class="doughnut-canvas"><canvas ref="chartCanvas"></canvas></div>
           <div class="chart-legend dashboard-chart-legend">
             <div><i class="income-dot"></i><span>Income</span><b>{{ money(income) }}</b><small>{{ incomePercent.toFixed(1) }}%</small></div>
-            <div><i class="expense-dot"></i><span>Expenses</span><b>{{ money(expense) }}</b><small>{{ (100 - incomePercent).toFixed(1) }}%</small></div>
+            <div><i class="expense-dot"></i><span>Expenses</span><b>{{ money(expense) }}</b><small>{{ expensePercent.toFixed(1) }}%</small></div>
           </div>
         </div>
         <div v-if="!loading && !loadError && income + expense === 0" class="dashboard-chart-empty">No income or expense records in this period yet.</div>
