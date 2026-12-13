@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 
-defineProps({
+const props = defineProps({
   label: { type: String, required: true },
   modelValue: { type: String, default: '' },
   options: { type: Array, default: () => [] },
