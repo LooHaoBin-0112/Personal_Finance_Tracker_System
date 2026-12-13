@@ -750,7 +750,7 @@ function closeTransactionForm() {
               <th>PAYMENT METHOD
                 <TransactionOptionDropdown label="Payment Method" v-model="paymentFilter" :options="activePaymentMethods" id-key="paymentMethodId" name-key="paymentMethodName" placeholder="All payment methods" add-label="" :filter-mode="true" all-label="All payment methods" @remove="paymentMethodToDelete = $event" />
               </th>
-              <th>AMOUNT<span class="transaction-header-filter-spacer" aria-hidden="true"></span></th><th aria-label="Actions"></th>
+              <th>AMOUNT</th><th aria-label="Actions"></th>
             </tr></thead>
             <tbody>
               <tr v-for="item in filteredTransactions" :key="item.transactionId">
