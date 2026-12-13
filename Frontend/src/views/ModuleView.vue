@@ -201,7 +201,7 @@ watch(() => route.query.action, action => {
   if (action === 'new' && pageKey.value === 'transactions') { openCreate(); router.replace({ path: '/transactions' }) }
 }, { immediate: true })
 watch(() => transactionDraft.transactionType, () => {
-  transactionDraft.categoryId = ''
+  if (!activeCategories.value.some(item => item.categoryId === transactionDraft.categoryId)) transactionDraft.categoryId = ''
 })
 watch(selectedGoalId, async () => {
   if (pageKey.value === 'savings' && selectedGoalId.value) {
