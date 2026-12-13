@@ -529,8 +529,8 @@ function closeTransactionForm() {
               <small v-if="transactionErrors.date" class="transaction-field-error">{{ transactionErrors.date }}</small>
             </label>
             <label class="transaction-field"><span>Time<b class="required-star">*</b></span><input v-model="transactionDraft.transactionTime" :class="{ 'is-invalid': transactionErrors.time }" type="time" /><small v-if="transactionErrors.time" class="transaction-field-error">{{ transactionErrors.time }}</small></label>
-              <div class="transaction-field-group">
-                <TransactionOptionDropdown label="Category" v-model="transactionDraft.categoryId" :options="activeCategories" id-key="categoryId" name-key="categoryName" placeholder="Select category" add-label="+ Add new category" :invalid="Boolean(transactionErrors.category)" :error="transactionErrors.category" @clear-error="transactionErrors.category = ''" @add="categoryDraft.categoryName = ''; categoryDraft.categoryType = transactionDraft.transactionType; transactionErrors.categoryName = ''; showCategoryForm = true" @remove="categoryToDelete = $event" />
+            <div class="transaction-field-group">
+              <TransactionOptionDropdown label="Category" v-model="transactionDraft.categoryId" :options="activeCategories" id-key="categoryId" name-key="categoryName" placeholder="Select category" add-label="+ Add new category" :invalid="Boolean(transactionErrors.category)" :error="transactionErrors.category" @clear-error="transactionErrors.category = ''" @add="categoryDraft.categoryName = ''; categoryDraft.categoryType = transactionDraft.transactionType; transactionErrors.categoryName = ''; showCategoryForm = true" @remove="categoryToDelete = $event" />
               <div v-if="showCategoryForm" class="transaction-inline-create">
                 <input v-model.trim="categoryDraft.categoryName" :class="{ 'is-invalid': transactionErrors.categoryName }" maxlength="30" placeholder="New category name" />
                 <small v-if="transactionErrors.categoryName" class="transaction-field-error">{{ transactionErrors.categoryName }}</small>
@@ -538,8 +538,7 @@ function closeTransactionForm() {
               </div>
             </div>
             <div class="transaction-field-group">
-              <div class="transaction-field-group">
-                <TransactionOptionDropdown label="Payment Method" v-model="transactionDraft.paymentMethodId" :options="activePaymentMethods" id-key="paymentMethodId" name-key="paymentMethodName" placeholder="Select payment method" add-label="+ Add new payment method" :invalid="Boolean(transactionErrors.paymentMethod)" :error="transactionErrors.paymentMethod" @clear-error="transactionErrors.paymentMethod = ''" @add="paymentDraft.paymentMethodName = ''; transactionErrors.paymentMethodName = ''; showPaymentForm = true" @remove="paymentMethodToDelete = $event" />
+              <TransactionOptionDropdown label="Payment Method" v-model="transactionDraft.paymentMethodId" :options="activePaymentMethods" id-key="paymentMethodId" name-key="paymentMethodName" placeholder="Select payment method" add-label="+ Add new payment method" :invalid="Boolean(transactionErrors.paymentMethod)" :error="transactionErrors.paymentMethod" @clear-error="transactionErrors.paymentMethod = ''" @add="paymentDraft.paymentMethodName = ''; transactionErrors.paymentMethodName = ''; showPaymentForm = true" @remove="paymentMethodToDelete = $event" />
               <div v-if="showPaymentForm" class="transaction-inline-create">
                 <input v-model.trim="paymentDraft.paymentMethodName" :class="{ 'is-invalid': transactionErrors.paymentMethodName }" maxlength="30" placeholder="New payment method name" />
                 <small v-if="transactionErrors.paymentMethodName" class="transaction-field-error">{{ transactionErrors.paymentMethodName }}</small>
