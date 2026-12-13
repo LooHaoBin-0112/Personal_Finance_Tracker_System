@@ -111,7 +111,7 @@ function renderCharts() {
   expenseChart?.destroy()
   doughnutChart = new Chart(doughnutCanvas.value, {
     type: 'doughnut',
-    data: { labels: ['Income', 'Expenses'], datasets: [{ data: totalActivity.value > 0 ? [income.value, expense.value] : [1], backgroundColor: totalActivity.value > 0 ? ['#16a34a', '#5276c8'] : ['#f1f3f5'], borderWidth: 0, hoverOffset: 4 }] },
+    data: { labels: ['Income', 'Expenses'], datasets: [{ data: totalActivity.value > 0 ? [income.value, expense.value] : [1], backgroundColor: totalActivity.value > 0 ? ['#16a34a', '#5276c8'] : ['#ffffff'], borderWidth: 0, hoverOffset: 4 }] },
     options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false }, tooltip: { enabled: totalActivity.value > 0, callbacks: { label: context => context.label + ': ' + money(context.raw) } } } }
   })
   const labels = trendData.value.map(x => x.label)
@@ -172,7 +172,7 @@ onBeforeUnmount(() => { doughnutChart?.destroy(); incomeChart?.destroy(); expens
     <section class="analytics-section dashboard-analytics-section">
       <div class="dashboard-analytics-heading">
         <div><h2>Financial Analytics</h2><p>{{ range.label }} · Income and expense distribution</p></div>
-        <div class="dashboard-analytics-selector">Income vs Expense</div>
+        <select class="dashboard-analytics-selector" aria-label="Chart type"><option>Income vs Expense</option></select>
       </div>
       <article class="chart-card dashboard-distribution-card">
         <div v-if="!loading && !loadError" class="dashboard-distribution-content">
