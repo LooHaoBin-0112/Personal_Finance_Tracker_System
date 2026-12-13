@@ -36,6 +36,9 @@ public sealed class AuthController : ControllerBase
         if (!EmailPattern.IsMatch(email))
             return BadRequest(new { message = "Please enter a valid email address." });
 
+        if (await _db.Users.AnyAsync(x => x.Email.ToLower() == email.ToLowerInvariant()))
+            return Conflict(new { message = "Email is already registered." });
+
         if (!IsValidPassword(request.Password))
             return BadRequest(new { message = "Password must be 6–20 characters." });
 
