@@ -293,7 +293,7 @@ async function submitBudget() {
 
   budgetErrors.category = !budgetDraft.categoryId ? 'Please select a category.' : ''
   if (!rawAmount) budgetErrors.amount = 'Please enter an allocated amount.'
-  else if (!/^\d+(?:\\.\d{1,2})?$/.test(rawAmount)) budgetErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
+  else if (!/^\d+(?:\.\d{1,2})?$/.test(rawAmount)) budgetErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
   else if (!Number.isFinite(amount) || amount <= 0) budgetErrors.amount = 'Amount must be greater than RM 0.00.'
   else if (amount > maximumAmount) budgetErrors.amount = 'Amount cannot exceed RM 99,999,999.99.'
 
