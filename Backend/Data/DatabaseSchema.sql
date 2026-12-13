@@ -180,6 +180,51 @@ ALTER TABLE "Budget"
     );
 
 -- ============================================
+-- ============================================
+-- APPLY NAME/DESCRIPTION CHECKS TO EXISTING TABLES
+-- ============================================
+-- CREATE TABLE IF NOT EXISTS does not update constraints on existing tables.
+ALTER TABLE "Category"
+    DROP CONSTRAINT IF EXISTS "Category_Category_Name_check";
+ALTER TABLE "Category"
+    DROP CONSTRAINT IF EXISTS "CHK_Category_Name";
+ALTER TABLE "Category"
+    ADD CONSTRAINT "CHK_Category_Name"
+    CHECK (
+        char_length(BTRIM("Category_Name")) BETWEEN 1 AND 30
+        AND "Category_Name" !~ '[[:cntrl:]]'
+    );
+
+ALTER TABLE "Payment_Method"
+    DROP CONSTRAINT IF EXISTS "Payment_Method_Payment_Method_Name_check";
+ALTER TABLE "Payment_Method"
+    DROP CONSTRAINT IF EXISTS "CHK_Payment_Method_Name";
+ALTER TABLE "Payment_Method"
+    ADD CONSTRAINT "CHK_Payment_Method_Name"
+    CHECK (
+        char_length(BTRIM("Payment_Method_Name")) BETWEEN 1 AND 30
+        AND "Payment_Method_Name" !~ '[[:cntrl:]]'
+    );
+
+ALTER TABLE "Transaction"
+    DROP CONSTRAINT IF EXISTS "Transaction_Description_check";
+ALTER TABLE "Transaction"
+    DROP CONSTRAINT IF EXISTS "CHK_Transaction_Description";
+ALTER TABLE "Transaction"
+    ADD CONSTRAINT "CHK_Transaction_Description"
+    CHECK (
+        "Description" IS NULL
+        OR (
+            char_length(BTRIM("Description")) BETWEEN 1 AND 30
+            AND "Description" !~ '[[:cntrl:]]'
+        )
+    );
+
+ALTER TABLE "Transaction"
+    ALTER COLUMN "Transaction_Date_Time"
+    SET DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur');
+
+
 -- USER DATE VALIDATION
 -- ============================================
 -- Date of birth cannot be in the future in Malaysia.
