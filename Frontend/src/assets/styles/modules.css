@@ -1463,3 +1463,180 @@
 .budget-form-grid .transaction-category-trigger {
   width: 100%;
 }
+
+
+/* Compact enterprise-style transaction and budget workspace */
+.finance-module-transactions,
+.finance-module-budgets {
+  min-height: calc(100vh - 104px);
+}
+.finance-module-transactions {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 12px;
+}
+.finance-module-transactions .transaction-summary-row {
+  gap: 12px;
+  margin-bottom: 0;
+}
+.finance-module-transactions .transaction-summary-row .finance-stat-card {
+  gap: 5px;
+  padding: 13px 17px;
+}
+.finance-module-transactions > section.finance-panel {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 16px 18px 12px;
+}
+.finance-module-transactions .finance-transactions-heading {
+  margin-bottom: 9px;
+}
+.finance-module-transactions .finance-transactions-heading p {
+  margin-top: 2px;
+}
+.finance-module-transactions .transaction-records-table-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  overflow-x: auto;
+}
+.finance-module-transactions .transaction-record-table {
+  width: 100%;
+  min-width: 760px;
+  height: 100%;
+  table-layout: fixed;
+}
+.finance-module-transactions .transaction-record-table .transaction-col-time { width: 25%; }
+.finance-module-transactions .transaction-record-table .transaction-col-type { width: 9%; }
+.finance-module-transactions .transaction-record-table .transaction-col-category { width: 21%; }
+.finance-module-transactions .transaction-record-table .transaction-col-payment { width: 21%; }
+.finance-module-transactions .transaction-record-table .transaction-col-amount { width: 14%; }
+.finance-module-transactions .transaction-record-table .transaction-col-actions { width: 10%; }
+.finance-module-transactions .transaction-record-table th {
+  padding: 8px 8px 7px;
+  vertical-align: middle;
+  line-height: 1.15;
+  letter-spacing: .15px;
+}
+.finance-module-transactions .transaction-record-table th .transaction-header-filter,
+.finance-module-transactions .transaction-record-table th .transaction-table-filter-dropdown {
+  margin-top: 4px;
+}
+.finance-module-transactions .transaction-record-table .transaction-date-filter {
+  width: 100%;
+  max-width: 170px;
+  height: 29px;
+  min-height: 29px;
+  padding: 0 7px;
+  font-size: 10px;
+}
+.finance-module-transactions .transaction-record-table .transaction-table-filter-trigger,
+.finance-module-transactions .transaction-record-table .transaction-header-filter {
+  height: 29px;
+  min-height: 29px;
+}
+.finance-module-transactions .transaction-record-table th:nth-child(2) .transaction-header-filter {
+  width: 100%;
+}
+.finance-module-transactions .transaction-record-table th:nth-child(3) .transaction-table-filter-trigger,
+.finance-module-transactions .transaction-record-table th:nth-child(4) .transaction-table-filter-trigger {
+  width: 100%;
+  max-width: none;
+}
+.finance-module-transactions .transaction-record-table th:nth-child(5),
+.finance-module-transactions .transaction-record-table td:nth-child(5) {
+  text-align: left !important;
+}
+.finance-module-transactions .transaction-record-table .transaction-amount-cell {
+  padding-left: 8px;
+}
+.finance-module-transactions .transaction-record-table .transaction-time-cell {
+  font-size: 11px;
+}
+.finance-module-transactions .transaction-record-table td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.finance-module-transactions .transaction-table-empty {
+  display: flex;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 16px 12px;
+}
+.finance-module-transactions .transaction-table-empty > b { margin: 0; }
+.finance-module-transactions .transaction-table-empty p {
+  margin: 4px 0 9px;
+}
+.finance-module-transactions .transaction-table-empty .finance-primary-button {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 15px;
+  font-size: 12px;
+}
+.transaction-row-delete {
+  display: inline-grid;
+  place-items: center;
+  line-height: 1;
+  padding: 0;
+  vertical-align: middle;
+}
+.transaction-row-actions { align-items: center; }
+.transaction-row-delete,
+.transaction-delete-icon { align-self: center; }
+
+.finance-module-budgets {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+}
+.finance-module-budgets .budget-summary-grid {
+  gap: 12px;
+}
+.finance-module-budgets .budget-summary-grid .finance-stat-card {
+  padding: 13px 17px;
+  gap: 5px;
+}
+.finance-module-budgets .budget-records-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 12px;
+}
+.finance-module-budgets .budget-records-panel .finance-panel-heading {
+  margin-bottom: 8px;
+}
+.finance-module-budgets .budget-records-panel .budget-card-grid {
+  align-content: start;
+}
+.finance-module-budgets .budget-form-footer {
+  justify-content: space-between;
+}
+.finance-module-budgets .budget-form-footer .finance-primary-button {
+  margin-left: auto;
+}
+.finance-module-budgets .budget-modal .finance-panel-heading {
+  margin-bottom: 12px;
+}
+.finance-module-budgets .budget-modal .budget-form-grid {
+  gap: 13px 16px;
+}
+
+@media (max-width: 700px) {
+  .finance-module-transactions,
+  .finance-module-budgets {
+    min-height: auto;
+  }
+  .finance-module-transactions {
+    grid-template-rows: auto auto auto;
+  }
+  .finance-module-transactions > section.finance-panel {
+    min-height: 360px;
+  }
+  .finance-module-budgets {
+    grid-template-rows: auto auto;
+  }
+}
