@@ -1,5 +1,8 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, inject, ref } from 'vue'
+
+// Share one open-menu key across dropdown instances so only one selector can be expanded at a time.
+let dropdownSequence = 0
 
 const props = defineProps({
   label: { type: String, required: true },
@@ -15,11 +18,22 @@ const props = defineProps({
   allLabel: { type: String, default: 'All' },
 })
 const emit = defineEmits(['update:modelValue', 'add', 'remove', 'clearError'])
-const isOpen = ref(false)
+const sharedOpenKey = inject('financeOpenDropdown', null)
+const instanceKey = `finance-dropdown-${++dropdownSequence}`
+const localOpen = ref(false)
+const isOpen = computed(() => sharedOpenKey ? sharedOpenKey.value === instanceKey : localOpen.value)
+function toggleMenu() {
+  if (sharedOpenKey) sharedOpenKey.value = isOpen.value ? '' : instanceKey
+  else localOpen.value = !localOpen.value
+}
+function closeMenu() {
+  if (sharedOpenKey && sharedOpenKey.value === instanceKey) sharedOpenKey.value = ''
+  localOpen.value = false
+}
 function selectOption(item) {
   emit('update:modelValue', item[props.idKey])
   emit('clearError')
-  isOpen.value = false
+  closeMenu()
 }
 function selectAll() {
   emit('update:modelValue', 'All')
@@ -37,7 +51,7 @@ function removeOption(item) {
 
 <template>
   <div v-if="props.filterMode" class="transaction-table-filter-dropdown">
-    <button class="transaction-category-trigger transaction-table-filter-trigger" type="button" :aria-expanded="isOpen" @click="isOpen = !isOpen">
+    <button class="transaction-category-trigger transaction-table-filter-trigger" type="button" :aria-expanded="isOpen" @click="toggleMenu">
       <span>{{ props.options.find(item => item[props.idKey] === props.modelValue)?.[props.nameKey] || props.allLabel }}</span>
       <span class="transaction-select-chevron" aria-hidden="true"></span>
     </button>
@@ -50,7 +64,7 @@ function removeOption(item) {
           <button type="button" @click="selectOption(item)">{{ item[props.nameKey] }}</button>
           <button type="button" class="transaction-category-remove" :aria-label="'Delete ' + props.label.toLowerCase()" @click="removeOption(item)">×</button>
         </div>
-        <p v-if="!props.options.length" class="transaction-option-empty">No {{ props.label.toLowerCase() }} available.</p>
+        <p v-if="!props.options.length" class="transaction-option-empty">{{ props.label === 'Payment Method' ? 'No payment methods.' : `No ${props.label.toLowerCase()}s.` }}</p>
       </div>
     </div>
   </div>
