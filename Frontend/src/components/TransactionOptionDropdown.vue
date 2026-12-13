@@ -31,20 +31,20 @@ function removeOption(item) {
 
 <template>
   <div class="transaction-field transaction-select-field">
-    <label>{{ label }}<b class="required-star">*</b></label>
-    <button class="transaction-category-trigger" type="button" :class="{ 'is-invalid': invalid }" :aria-expanded="isOpen" @click="isOpen = !isOpen">
-      <span>{{ options.find(item => item[idKey] === modelValue)?.[nameKey] || placeholder }}</span>
+    <label>{{ props.label }}<b class="required-star">*</b></label>
+    <button class="transaction-category-trigger" type="button"  :class="{ 'is-invalid': props.invalid }" :aria-expanded="isOpen" @click="isOpen = !isOpen">
+      <span>{{ props.options.find(item => item[props.idKey] === props.modelValue)?.[props.nameKey] || props.placeholder }}</span>
       <span class="transaction-select-chevron" aria-hidden="true"></span>
     </button>
     <div v-if="isOpen" class="transaction-category-menu">
       <div class="transaction-option-list">
-        <div v-for="item in options" :key="item[idKey]" class="transaction-category-option">
-          <button type="button" @click="selectOption(item)">{{ item[nameKey] }}</button>
-          <button type="button" class="transaction-category-remove" :aria-label="'Delete ' + label.toLowerCase()" @click="removeOption(item)">×</button>
+        <div v-for="item in props.options"  :key="item[props.idKey]" class="transaction-category-option">
+          <button type="button" @click="selectOption(item)">{{ item[props.nameKey] }}</button>
+          <button type="button" class="transaction-category-remove" :aria-label="'Delete ' + props.label.toLowerCase()" @click="removeOption(item)">×</button>
         </div>
-        <p v-if="!options.length" class="transaction-option-empty">No {{ label.toLowerCase() }} available.</p>
+        <p v-if="!props.options.length" class="transaction-option-empty">No {{ props.label.toLowerCase() }} available.</p>
       </div>
-      <button type="button" class="transaction-category-add" @click="addOption">{{ addLabel }}</button>
+      <button type="button" class="transaction-category-add" @click="addOption">{{ props.addLabel }}</button>
     </div>
     <small v-if="error" class="transaction-field-error">{{ error }}</small>
   </div>
