@@ -39,6 +39,12 @@ async function submit() {
     error.value = 'Enter your email address.'
     return
   }
+  // Generic email syntax check is intentionally broader than Signup's Gmail-only rule.
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    emailInvalid.value = true
+    error.value = 'Enter a valid email address.'
+    return
+  }
   if (email.length > 30) {
     emailInvalid.value = true
     error.value = 'Email address cannot exceed 30 characters.'
