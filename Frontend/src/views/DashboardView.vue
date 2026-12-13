@@ -67,8 +67,8 @@ const metrics = computed(() => [
 ])
 // Build month buckets for the currently selected period, then aggregate the user's actual transactions.
 const trendData = computed(() => {
-  const start = new Date(range.value.start + 'T00:00:00')
-  const end = new Date(range.value.end + 'T00:00:00')
+  const start = period.value === 'Custom' ? new Date(range.value.start + 'T00:00:00') : new Date(Number(selectedYear.value), 0, 1)
+  const end = period.value === 'Custom' ? new Date(range.value.end + 'T00:00:00') : new Date(Number(selectedYear.value), 11, 31)
   const cursor = new Date(start.getFullYear(), start.getMonth(), 1)
   const buckets = []
   while (cursor <= end && buckets.length < 24) {
