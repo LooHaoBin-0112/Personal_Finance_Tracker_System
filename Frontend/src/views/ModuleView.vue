@@ -234,8 +234,7 @@ async function submitTransaction() {
     Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
     editingTransactionId.value = ''
     showForm.value = false
-    await loadModule()
-    successMessage.value = 'Transaction saved successfully.'
+    await refreshTransactions()
   } catch (error) { fail(error) } finally { saving.value = false }
 }
 async function submitCategory() {
@@ -656,7 +655,7 @@ function closeTransactionForm() {
               <TransactionOptionDropdown label="Category" v-model="budgetDraft.categoryId" :options="expenseCategories" id-key="categoryId" name-key="categoryName" placeholder="Select category" add-label="" :invalid="Boolean(budgetErrors.category)" :error="budgetErrors.category" @clear-error="budgetErrors.category = ''" />
             </div>
             <label class="transaction-field"><span class="transaction-field-label">Allocated Amount (RM) <b class="required-star">*</b></span>
-              <input v-model="budgetDraft.allocatedAmount" :class="{ 'is-invalid': budgetErrors.amount }" type="number" min="0.01" step="any" inputmode="decimal" placeholder="0.00" />
+              <input v-model="budgetDraft.allocatedAmount" :class="{ 'is-invalid': budgetErrors.amount }" type="number" min="0.01" step="any" inputmode="decimal" placeholder="0.00" @input="budgetErrors.amount = ''" />
               <small v-if="budgetErrors.amount" class="transaction-field-error">{{ budgetErrors.amount }}</small>
             </label>
             <div class="budget-period-field finance-full-field">
