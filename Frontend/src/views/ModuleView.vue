@@ -1,4 +1,5 @@
 <script setup>
+// Finance module view: coordinate Transaction, Budget, Savings, Recurring, and Debt module screens.
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TransactionOptionDropdown from '../components/TransactionOptionDropdown.vue'
@@ -776,7 +777,7 @@ function closeTransactionForm() {
 
     <template v-else-if="pageKey === 'budgets'">
       <div class="finance-stat-grid budget-summary-grid">
-        <article class="finance-stat-card"><span>Active Budgets</span><strong>{{ activeBudgets.length }}</strong><small>Active</small></article>
+        <article class="finance-stat-card"><span>Active Budgets</span><strong>{{ activeBudgets.length }}</strong></article>
         <article class="finance-stat-card"><span>Total Allocated</span><strong>{{ money(activeBudgets.reduce((sum,x)=>sum+Number(x.allocatedAmount),0)) }}</strong><small>Across active budgets</small></article>
         <article class="finance-stat-card"><span>Total Spent</span><strong>{{ money(activeBudgets.reduce((sum,x)=>sum+budgetSpent(x),0)) }}</strong><small>Within active periods</small></article>
       </div>
