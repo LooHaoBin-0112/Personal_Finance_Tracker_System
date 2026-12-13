@@ -94,6 +94,9 @@ public sealed class AuthController : ControllerBase
         // Login validation intentionally checks only required fields and storage limits, not the Signup Gmail format.
         if (email.Length == 0 || string.IsNullOrEmpty(request.Password))
             return BadRequest(new { message = "Email and password are required." });
+        // Reject malformed email input before opening a database query; this remains provider-neutral, not Signup-specific.
+        if (!LoginEmailPattern.IsMatch(email))
+            return BadRequest(new { message = "Please enter a valid email address." });
         // Enforce the database email column limit before querying.
         if (email.Length > 30)
             return BadRequest(new { message = "Email address cannot exceed 30 characters." });
@@ -255,8 +258,7 @@ public sealed class AuthController : ControllerBase
         user.PasswordHash = _passwordHasher.HashPassword(user, request.NewPassword!);
         await _db.SaveChangesAsync();
 
-        // Keep the existing authenticated cookie valid after a password change.
-        // The user explicitly chose to remain signed in on this device.
+        // Keep the current browser-session cookie valid after a password change.
         return Ok(new { message = "Password changed successfully." });
     }
 
