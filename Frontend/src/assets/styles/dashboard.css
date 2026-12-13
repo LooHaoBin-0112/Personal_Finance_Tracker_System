@@ -490,3 +490,6 @@
   .dashboard-doughnut-content .doughnut-canvas { width: 155px; height: 155px; }
   .dashboard-chart-legend { min-width: 100%; }
 }
+
+.dashboard-chart-legend > div:first-child b { color: #168a64; }
+.dashboard-chart-legend > div:last-child b { color: #556274; }
