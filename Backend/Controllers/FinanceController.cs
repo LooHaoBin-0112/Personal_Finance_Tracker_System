@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using Backend.Data;
 using Backend.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -28,7 +29,7 @@ public sealed class FinanceController : ControllerBase
 
     private static bool IsValidBudgetDates(string periodType, DateOnly startDate, DateOnly endDate)
     {
-        if (endDate < startDate) return false;
+        if (startDate == default || endDate == default || endDate < startDate) return false;
 
         try
         {
@@ -51,9 +52,29 @@ public sealed class FinanceController : ControllerBase
         where TEntity : class
     {
         var ids = await query.Select(x => EF.Property<string>(x, property)).ToListAsync();
-        var max = ids.Select(id => int.TryParse(id[prefix.Length..], out var value) ? value : 0).DefaultIfEmpty(0).Max();
+        var max = ids
+            .Where(id => !string.IsNullOrEmpty(id) && id.StartsWith(prefix, StringComparison.Ordinal) && id.Length > prefix.Length)
+            .Select(id => int.TryParse(id[prefix.Length..], out var value) ? value : 0)
+            .DefaultIfEmpty(0)
+            .Max();
+        if (max >= (int)Math.Pow(10, digits) - 1)
+            throw new InvalidOperationException($"The {prefix} identifier range is exhausted.");
         return prefix + (max + 1).ToString($"D{digits}");
     }
+
+    private static bool IsValidTransactionAmount(decimal? amount)
+    {
+        if (!amount.HasValue) return false;
+        var decimalPlaces = (decimal.GetBits(amount.Value)[3] >> 16) & 0x7F;
+        return amount.Value > 0m && amount.Value <= 99999999.99m && decimalPlaces <= 2;
+    }
+
+    private static DateTime MalaysiaNow() => DateTime.UtcNow.AddHours(8);
+    private static DateOnly MalaysiaToday() => DateOnly.FromDateTime(MalaysiaNow());
+
+    private static bool IsValidDescription(string? value) =>
+        string.IsNullOrWhiteSpace(value) ||
+        (!value.Any(char.IsControl) && value.Trim().EnumerateRunes().Count() <= 30);
 
     [HttpGet("health")]
     [AllowAnonymous]
@@ -164,22 +185,28 @@ public sealed class FinanceController : ControllerBase
     }
 
     [HttpPost("transactions")]
-    public async Task<IActionResult> CreateTransaction(FinanceTransaction input)
+    public async Task<IActionResult> CreateTransaction(TransactionRequest input)
     {
-        input.UserId = CurrentUserId;
-        if (input.Amount <= 0 || input.TransactionType is not ("Income" or "Expense"))
-            return BadRequest(new { message = "Enter a positive amount and select Income or Expense." });
-        if (input.TransactionDate > DateOnly.FromDateTime(DateTime.Today))
-            return BadRequest(new { message = "Transaction date cannot be later than today." });
-
-        input.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
-        if (input.Description?.Length > 30)
-            return BadRequest(new { message = "Description cannot exceed 30 characters." });
+        var userId = CurrentUserId;
+        if (!IsValidTransactionAmount(input.Amount))
+            return BadRequest(new { message = "Transaction amount must be between RM 0.01 and RM 99,999,999.99, with no more than 2 decimal places." });
+        if (input.TransactionType is not ("Income" or "Expense"))
+            return BadRequest(new { message = "Transaction type must be Income or Expense." });
+        if (!input.TransactionDate.HasValue || input.TransactionDate.Value == default)
+            return BadRequest(new { message = "A valid transaction date is required." });
+        if (input.TransactionDate.Value > MalaysiaToday())
+            return BadRequest(new { message = "Transaction date cannot be later than today in Malaysia." });
+        if (!input.TransactionTime.HasValue)
+            return BadRequest(new { message = "A valid transaction time is required." });
+        if (input.TransactionDate.Value == MalaysiaToday() && input.TransactionTime.Value > TimeOnly.FromDateTime(MalaysiaNow()))
+            return BadRequest(new { message = "Transaction time cannot be in the future." });
+        if (!IsValidDescription(input.Description))
+            return BadRequest(new { message = "Description cannot exceed 30 characters or contain control characters." });
 
         var category = await _db.Categories.SingleOrDefaultAsync(x =>
-            x.CategoryId == input.CategoryId && x.UserId == input.UserId && x.Status == "Active");
+            x.CategoryId == input.CategoryId && x.UserId == userId && x.Status == "Active");
         var method = string.IsNullOrWhiteSpace(input.PaymentMethodId) ? null : await _db.PaymentMethods.SingleOrDefaultAsync(x =>
-            x.PaymentMethodId == input.PaymentMethodId && x.UserId == input.UserId && x.Status == "Active");
+            x.PaymentMethodId == input.PaymentMethodId && x.UserId == userId && x.Status == "Active");
 
         if (category is null)
             return BadRequest(new { message = "Choose an active category from your account." });
@@ -188,67 +215,75 @@ public sealed class FinanceController : ControllerBase
         if (category.CategoryType != input.TransactionType)
             return BadRequest(new { message = "Transaction type must match the selected category type." });
 
-        var balances = await (from transaction in _db.Transactions
-                              join cat in _db.Categories on new { transaction.UserId, transaction.CategoryId } equals new { cat.UserId, cat.CategoryId }
-                              where transaction.UserId == input.UserId
-                              group transaction by cat.CategoryType into g
+        var balances = await (from row in _db.Transactions
+                              join cat in _db.Categories on new { row.UserId, row.CategoryId } equals new { cat.UserId, cat.CategoryId }
+                              where row.UserId == userId
+                              group row by cat.CategoryType into g
                               select new { Type = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
         var income = balances.Where(x => x.Type == "Income").Sum(x => x.Total);
         var expense = balances.Where(x => x.Type == "Expense").Sum(x => x.Total);
-        if (input.TransactionType == "Expense" && input.Amount > income - expense)
+        if (input.TransactionType == "Expense" && input.Amount!.Value > income - expense)
             return BadRequest(new { message = "Expense cannot exceed your available income balance." });
 
-        input.TransactionId = await NextIdAsync(_db.Transactions, nameof(FinanceTransaction.TransactionId), "TRN", 6);
-        input.TransactionDateTime = input.TransactionDate.ToDateTime(input.TransactionTime);
-        _db.Transactions.Add(input);
-        await _db.SaveChangesAsync();
-
-        return Ok(new
+        var transaction = new FinanceTransaction
         {
-            input.TransactionId,
-            input.Amount,
-            input.TransactionDate,
-            input.TransactionTime,
-            input.TransactionType,
-            input.Description,
-            input.UserId,
-            input.CategoryId,
-            input.PaymentMethodId
-        });
+            TransactionId = await NextIdAsync(_db.Transactions, nameof(FinanceTransaction.TransactionId), "TRN", 6),
+            Amount = input.Amount.Value,
+            TransactionDateTime = input.TransactionDate.Value.ToDateTime(input.TransactionTime.Value),
+            Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim(),
+            UserId = userId,
+            CategoryId = input.CategoryId!,
+            PaymentMethodId = input.PaymentMethodId!,
+        };
+        _db.Transactions.Add(transaction);
+        await _db.SaveChangesAsync();
+        return Ok(new { transaction.TransactionId, transaction.Amount, input.TransactionDate, input.TransactionTime, input.TransactionType, transaction.Description, transaction.UserId, transaction.CategoryId, transaction.PaymentMethodId });
     }
 
     [HttpPut("transactions/{id}")]
-    public async Task<IActionResult> UpdateTransaction(string id, FinanceTransaction input)
+    public async Task<IActionResult> UpdateTransaction(string id, TransactionRequest input)
     {
         var userId = CurrentUserId;
         var existing = await _db.Transactions.SingleOrDefaultAsync(x => x.TransactionId == id && x.UserId == userId);
-        if (existing is null) return NotFound(new { message = "Transaction not found." });
-        if (input.Amount <= 0 || input.TransactionType is not ("Income" or "Expense"))
-            return BadRequest(new { message = "Enter a positive amount and select Income or Expense." });
-        if (input.TransactionDate > DateOnly.FromDateTime(DateTime.Today))
-            return BadRequest(new { message = "Transaction date cannot be later than today." });
-        var category = await _db.Categories.SingleOrDefaultAsync(x => x.CategoryId == input.CategoryId && x.UserId == userId && x.Status == "Active");
+        if (existing is null) return NotFound(new { message = "Transaction not found. It may have been deleted in another tab." });
+        if (!IsValidTransactionAmount(input.Amount))
+            return BadRequest(new { message = "Transaction amount must be between RM 0.01 and RM 99,999,999.99, with no more than 2 decimal places." });
+        if (input.TransactionType is not ("Income" or "Expense"))
+            return BadRequest(new { message = "Transaction type must be Income or Expense." });
+        if (!input.TransactionDate.HasValue || input.TransactionDate.Value == default)
+            return BadRequest(new { message = "A valid transaction date is required." });
+        if (input.TransactionDate.Value > MalaysiaToday())
+            return BadRequest(new { message = "Transaction date cannot be later than today in Malaysia." });
+        if (!input.TransactionTime.HasValue)
+            return BadRequest(new { message = "A valid transaction time is required." });
+        if (input.TransactionDate.Value == MalaysiaToday() && input.TransactionTime.Value > TimeOnly.FromDateTime(MalaysiaNow()))
+            return BadRequest(new { message = "Transaction time cannot be in the future." });
+        if (!IsValidDescription(input.Description))
+            return BadRequest(new { message = "Description cannot exceed 30 characters or contain control characters." });
+
+        var category = await _db.Categories.SingleOrDefaultAsync(x =>
+            x.CategoryId == input.CategoryId && x.UserId == userId && x.Status == "Active");
         if (category is null || category.CategoryType != input.TransactionType)
             return BadRequest(new { message = "Choose an active category that matches the transaction type." });
         if (string.IsNullOrWhiteSpace(input.PaymentMethodId) ||
             !await _db.PaymentMethods.AnyAsync(x => x.PaymentMethodId == input.PaymentMethodId && x.UserId == userId && x.Status == "Active"))
             return BadRequest(new { message = "Choose an active payment method from your account." });
 
-        var totals = await (from transaction in _db.Transactions
-                            join cat in _db.Categories on new { transaction.UserId, transaction.CategoryId } equals new { cat.UserId, cat.CategoryId }
-                            where transaction.UserId == userId && transaction.TransactionId != id
-                            group transaction by cat.CategoryType into g
+        var totals = await (from row in _db.Transactions
+                            join cat in _db.Categories on new { row.UserId, row.CategoryId } equals new { cat.UserId, cat.CategoryId }
+                            where row.UserId == userId && row.TransactionId != id
+                            group row by cat.CategoryType into g
                             select new { Type = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
         var income = totals.Where(x => x.Type == "Income").Sum(x => x.Total);
         var expense = totals.Where(x => x.Type == "Expense").Sum(x => x.Total);
-        if (input.TransactionType == "Expense" && input.Amount > income - expense)
+        if (input.TransactionType == "Expense" && input.Amount!.Value > income - expense)
             return BadRequest(new { message = "Expense cannot exceed your available income balance." });
 
-        existing.Amount = input.Amount;
-        existing.TransactionDateTime = input.TransactionDate.ToDateTime(input.TransactionTime);
+        existing.Amount = input.Amount.Value;
+        existing.TransactionDateTime = input.TransactionDate.Value.ToDateTime(input.TransactionTime.Value);
         existing.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
-        existing.CategoryId = input.CategoryId;
-        existing.PaymentMethodId = input.PaymentMethodId;
+        existing.CategoryId = input.CategoryId!;
+        existing.PaymentMethodId = input.PaymentMethodId!;
         await _db.SaveChangesAsync();
         return Ok(new { message = "Transaction updated." });
     }
@@ -273,6 +308,7 @@ public sealed class FinanceController : ControllerBase
         var userId = CurrentUserId;
         var existing = await _db.Budgets.SingleOrDefaultAsync(x => x.BudgetId == id && x.UserId == userId);
         if (existing is null) return NotFound(new { message = "Budget not found." });
+        if (existing.Status != "Active") return StatusCode(410, new { message = "This budget was deactivated in another tab. Refresh the Budget Records before editing it again." });
         if (!IsValidBudgetAmount(input.AllocatedAmount))
             return BadRequest(new { message = "Budget amount must be between RM 0.01 and RM 99,999,999.99, with no more than 2 decimal places." });
         if (!IsValidBudgetDates(input.PeriodType, input.StartDate, input.EndDate))
