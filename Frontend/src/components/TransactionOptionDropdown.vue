@@ -22,27 +22,33 @@ const sharedOpenKey = inject('financeOpenDropdown', null)
 const instanceKey = `finance-dropdown-${++dropdownSequence}`
 const localOpen = ref(false)
 const isOpen = computed(() => sharedOpenKey ? sharedOpenKey.value === instanceKey : localOpen.value)
+// Open this menu and automatically collapse any other custom dropdown in the same finance view.
 function toggleMenu() {
   if (sharedOpenKey) sharedOpenKey.value = isOpen.value ? '' : instanceKey
   else localOpen.value = !localOpen.value
 }
+// Close this menu after selection, creation, removal, or choosing the All option.
 function closeMenu() {
   if (sharedOpenKey && sharedOpenKey.value === instanceKey) sharedOpenKey.value = ''
   localOpen.value = false
 }
+// Emit the selected option to the parent form and clear its validation message.
 function selectOption(item) {
   emit('update:modelValue', item[props.idKey])
   emit('clearError')
   closeMenu()
 }
+// Reset a filter dropdown to its All state.
 function selectAll() {
   emit('update:modelValue', 'All')
   closeMenu()
 }
+// Close the selector before opening the related inline creation form.
 function addOption() {
   closeMenu()
   emit('add')
 }
+// Close the selector before asking the parent to remove the selected option.
 function removeOption(item) {
   closeMenu()
   emit('remove', item)
