@@ -18,11 +18,12 @@ function clearFieldError(field) {
 }
 
 async function submit() {
+  if (busy.value) return
   error.value = ''
   success.value = ''
   invalidFields.value = { email: false, password: false, confirmPassword: false }
 
-  const email = form.email.trim()
+  const email = form.email
   if (!/^[A-Za-z0-9]{1,20}@gmail\.com$/.test(email)) {
     invalidFields.value.email = true
     error.value = 'Please enter a valid email address.'
@@ -54,6 +55,7 @@ async function submit() {
   } catch (requestError) {
     error.value = requestError.message || 'Unable to create your account. Please try again.'
     if (/email/i.test(error.value)) invalidFields.value.email = true
+    else if (/confirm|match/i.test(error.value)) invalidFields.value.confirmPassword = true
     else if (/password/i.test(error.value)) invalidFields.value.password = true
   } finally {
     busy.value = false
