@@ -51,6 +51,20 @@ builder.Services.AddCors(options => options.AddPolicy("FrontendPolicy", policy =
 
 var app = builder.Build();
 
+// Warm the PostgreSQL connection pool during backend startup so the first interactive request
+// does not pay the initial connection-establishment cost. Keep the API available if the DB is offline.
+try
+{
+    await using var warmupScope = app.Services.CreateAsyncScope();
+    var db = warmupScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await db.Database.OpenConnectionAsync();
+    await db.Database.CloseConnectionAsync();
+}
+catch (Exception exception)
+{
+    app.Logger.LogWarning(exception, "Database connection warm-up failed; normal API error handling remains available.");
+}
+
 // Expose the OpenAPI document only in the development environment.
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
