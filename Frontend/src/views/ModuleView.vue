@@ -277,29 +277,75 @@ async function submitPaymentMethod() {
 }
 async function submitBudget() {
   resetMessages()
+  Object.assign(budgetErrors, { category: '', amount: '', startDate: '', endDate: '' })
+
+  const rawAmount = String(budgetDraft.allocatedAmount ?? '').trim()
+  const amount = Number(rawAmount)
+  const maximumAmount = 99999999.99
+  const validDate = value => {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value || '')) return false
+    const parsed = new Date(value + 'T00:00:00')
+    return Number.isFinite(parsed.getTime()) &&
+      parsed.getFullYear() === Number(value.slice(0, 4)) &&
+      parsed.getMonth() + 1 === Number(value.slice(5, 7)) &&
+      parsed.getDate() === Number(value.slice(8, 10))
+  }
+
   budgetErrors.category = !budgetDraft.categoryId ? 'Please select a category.' : ''
-  budgetErrors.amount = !Number.isFinite(Number(budgetDraft.allocatedAmount)) || Number(budgetDraft.allocatedAmount) <= 0 ? 'Please enter an amount greater than 0.' : ''
-  budgetErrors.startDate = !budgetDraft.startDate ? 'Please select a start date.' : ''
-  budgetErrors.endDate = !budgetDraft.endDate ? 'Please select an end date.' : (budgetDraft.endDate < budgetDraft.startDate ? 'End date cannot be earlier than start date.' : '')
+  if (!rawAmount) budgetErrors.amount = 'Please enter an allocated amount.'
+  else if (!/^\\d+(?:\\.\\d{1,2})?$/.test(rawAmount)) budgetErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
+  else if (!Number.isFinite(amount) || amount <= 0) budgetErrors.amount = 'Amount must be greater than RM 0.00.'
+  else if (amount > maximumAmount) budgetErrors.amount = 'Amount cannot exceed RM 99,999,999.99.'
+
+  budgetErrors.startDate = !budgetDraft.startDate
+    ? 'Please select a start date.'
+    : (!validDate(budgetDraft.startDate) ? 'Please enter a valid start date.' : '')
+  budgetErrors.endDate = !budgetDraft.endDate
+    ? 'Please select an end date.'
+    : (!validDate(budgetDraft.endDate) ? 'Please enter a valid end date.' : '')
+  if (!budgetErrors.startDate && !budgetErrors.endDate) {
+    if (budgetDraft.endDate < budgetDraft.startDate) {
+      budgetErrors.endDate = 'End date cannot be earlier than start date.'
+    } else if (budgetDraft.periodType !== 'Custom' && budgetDraft.endDate !== periodEnd(budgetDraft.startDate, budgetDraft.periodType)) {
+      budgetErrors.endDate = 'End date does not match the selected period.'
+    }
+  }
+
   if (Object.values(budgetErrors).some(Boolean)) return
+
   saving.value = true
   try {
-    const payload = { ...budgetDraft, allocatedAmount: Number(budgetDraft.allocatedAmount), status: 'Active', userId }
+    const payload = { ...budgetDraft, allocatedAmount: amount, status: 'Active', userId }
     const path = editingBudgetId.value ? '/api/finance/budgets/' + encodeURIComponent(editingBudgetId.value) : '/api/finance/budgets'
     await api(path, { method: editingBudgetId.value ? 'PUT' : 'POST', body: JSON.stringify(payload) })
     closeBudgetForm()
     await refreshBudgets()
   } catch (error) {
-    if (error.status === 409 && !editingBudgetId.value) budgetOverlapTarget.value = { ...budgetDraft }
-    else fail(error)
+    if (error.status === 409) {
+      budgetOverlapTarget.value = { ...budgetDraft, editingBudgetId: editingBudgetId.value }
+    } else if (error.status === 400 && /amount/i.test(error.message)) {
+      budgetErrors.amount = error.message
+    } else if (error.status === 400 && /category/i.test(error.message)) {
+      budgetErrors.category = error.message
+    } else if (error.status === 400 && /(date|period|range)/i.test(error.message)) {
+      budgetErrors.endDate = error.message
+    } else {
+      fail(error)
+    }
   } finally { saving.value = false }
 }
 async function confirmReplaceBudget() {
   if (!budgetOverlapTarget.value) return
   saving.value = true
   try {
-    const payload = { ...budgetOverlapTarget.value, allocatedAmount: Number(budgetOverlapTarget.value.allocatedAmount), status: 'Active', userId }
-    await api('/api/finance/budgets?replaceOverlapping=true', { method: 'POST', body: JSON.stringify(payload) })
+    const target = budgetOverlapTarget.value
+    const payload = { ...target, allocatedAmount: Number(target.allocatedAmount), status: 'Active', userId }
+    delete payload.editingBudgetId
+    const isEditing = Boolean(target.editingBudgetId)
+    const path = isEditing
+      ? '/api/finance/budgets/' + encodeURIComponent(target.editingBudgetId) + '?replaceOverlapping=true'
+      : '/api/finance/budgets?replaceOverlapping=true'
+    await api(path, { method: isEditing ? 'PUT' : 'POST', body: JSON.stringify(payload) })
     budgetOverlapTarget.value = null
     closeBudgetForm()
     await refreshBudgets()
@@ -312,9 +358,16 @@ function dateOnlyPlusDays(dateValue, days) {
 }
 function periodEnd(start, period) {
   const date = new Date(start + 'T12:00:00')
-  if (period === 'Weekly') date.setDate(date.getDate() + 6)
-  else if (period === 'Monthly') { date.setMonth(date.getMonth() + 1); date.setDate(date.getDate() - 1) }
-  else if (period === 'Yearly') { date.setFullYear(date.getFullYear() + 1); date.setDate(date.getDate() - 1) }
+  if (period === 'Weekly') {
+    date.setDate(date.getDate() + 6)
+  } else if (period === 'Monthly' || period === 'Yearly') {
+    const originalDay = date.getDate()
+    date.setDate(1)
+    if (period === 'Monthly') date.setMonth(date.getMonth() + 1)
+    else date.setFullYear(date.getFullYear() + 1)
+    const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+    date.setDate(Math.min(originalDay, lastDay) - 1)
+  }
   return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')
 }
 function selectBudgetPeriod(period) {
@@ -659,7 +712,7 @@ function closeTransactionForm() {
       <div v-if="budgetOverlapTarget" class="finance-form-backdrop budget-delete-backdrop" @click.self="budgetOverlapTarget = null">
         <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
           <h2>Replace overlapping budget?</h2>
-          <p>An active budget already exists for this category and date range. If you continue, the existing overlapping budget will be deactivated and will no longer count as an active budget. Its saved record and past transaction history will be preserved. Are you sure you want to replace it?</p>
+          <p>One or more active budgets for <strong>{{ categoryName(budgetOverlapTarget.categoryId) }}</strong> overlap this date range. If you continue, every overlapping budget will be marked as Inactive and removed from active tracking. Their saved records and existing transaction history will be preserved. This cannot be undone automatically. Do you want to replace them?</p>
           <div><button class="finance-secondary-button" type="button" @click="budgetOverlapTarget = null">Keep Existing</button><button class="finance-danger-button" type="button" :disabled="saving" @click="confirmReplaceBudget">Replace Budget</button></div>
         </section>
       </div>
@@ -678,7 +731,7 @@ function closeTransactionForm() {
               <TransactionOptionDropdown label="Category" v-model="budgetDraft.categoryId" :options="expenseCategories" id-key="categoryId" name-key="categoryName" placeholder="Select category" add-label="" :invalid="Boolean(budgetErrors.category)" :error="budgetErrors.category" @clear-error="budgetErrors.category = ''" />
             </div>
             <label class="transaction-field"><span class="transaction-field-label">Allocated Amount (RM) <b class="required-star">*</b></span>
-              <input v-model="budgetDraft.allocatedAmount" :class="{ 'is-invalid': budgetErrors.amount }" type="number" min="0.01" step="any" inputmode="decimal" placeholder="0.00" @input="budgetErrors.amount = ''" />
+              <input v-model="budgetDraft.allocatedAmount" :class="{ 'is-invalid': budgetErrors.amount }" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" placeholder="0.00" @input="budgetErrors.amount = ''" />
               <small v-if="budgetErrors.amount" class="transaction-field-error">{{ budgetErrors.amount }}</small>
             </label>
             <div class="budget-period-field finance-full-field">
