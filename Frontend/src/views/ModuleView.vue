@@ -388,7 +388,14 @@ function resetBudgetDraft() {
 function openEditBudget(item) {
   resetMessages()
   editingBudgetId.value = item.budgetId
-  Object.assign(budgetDraft, { allocatedAmount: String(item.allocatedAmount), periodType: item.periodType, startDate: item.startDate, endDate: item.endDate, categoryId: item.categoryId })
+  const periodMatchesDates = item.periodType === 'Custom' || item.endDate === periodEnd(item.startDate, item.periodType)
+  Object.assign(budgetDraft, {
+    allocatedAmount: String(item.allocatedAmount),
+    periodType: periodMatchesDates ? item.periodType : 'Custom',
+    startDate: item.startDate,
+    endDate: item.endDate,
+    categoryId: item.categoryId,
+  })
   Object.assign(budgetErrors, { category: '', amount: '', startDate: '', endDate: '' })
   showForm.value = true
 }
