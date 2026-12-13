@@ -283,7 +283,7 @@ async function submitBudget() {
   const amount = Number(rawAmount)
   const maximumAmount = 99999999.99
   const validDate = value => {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value || '')) return false
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false
     const parsed = new Date(value + 'T00:00:00')
     return Number.isFinite(parsed.getTime()) &&
       parsed.getFullYear() === Number(value.slice(0, 4)) &&
@@ -293,7 +293,7 @@ async function submitBudget() {
 
   budgetErrors.category = !budgetDraft.categoryId ? 'Please select a category.' : ''
   if (!rawAmount) budgetErrors.amount = 'Please enter an allocated amount.'
-  else if (!/^\\d+(?:\\.\\d{1,2})?$/.test(rawAmount)) budgetErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
+  else if (!/^\d+(?:\\.\d{1,2})?$/.test(rawAmount)) budgetErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
   else if (!Number.isFinite(amount) || amount <= 0) budgetErrors.amount = 'Amount must be greater than RM 0.00.'
   else if (amount > maximumAmount) budgetErrors.amount = 'Amount cannot exceed RM 99,999,999.99.'
 
