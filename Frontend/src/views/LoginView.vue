@@ -40,7 +40,7 @@ async function submit() {
     return
   }
   // Generic email syntax check is intentionally broader than Signup's Gmail-only rule.
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     emailInvalid.value = true
     error.value = 'Enter a valid email address.'
     return
