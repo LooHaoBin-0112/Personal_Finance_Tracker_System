@@ -515,9 +515,9 @@
 .dashboard-metrics-grid .metric-description { margin-top:0; font-size:9px; }
 .dashboard-analytics-section { margin-top:0; }
 .dashboard-analytics-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 9px; }
-.dashboard-analytics-heading h2 { margin:0; color:#30394c; font-size:14px; font-weight:700; }
+.dashboard-analytics-heading h2 { margin:0; color:#30394c; font-size:13px; font-weight:700; }
 .dashboard-analytics-heading p { margin:3px 0 0; color:#929aaa; font-size:10px; }
-.dashboard-analytics-selector { display:flex; align-items:center; height:32px; min-width:150px; justify-content:space-between; padding:0 10px; border:1px solid #e2e8f0; border-radius:7px; color:#475569; background:#fff; font-size:10px; font-weight:600; }
+.dashboard-analytics-selector { display:flex; align-items:center; height:32px; min-height:32px; min-width:150px; justify-content:space-between; padding:0 10px; border:1px solid #e2e8f0; border-radius:7px; color:#475569; background:#fff; font:inherit; font-size:10px; font-weight:600; }
 .dashboard-distribution-card { min-height:195px; padding:10px 16px; }
 .dashboard-distribution-content { display:flex; min-height:170px; align-items:center; justify-content:center; gap:52px; }
 .dashboard-doughnut-wrap { position:relative; width:170px; height:170px; display:grid; place-items:center; }
