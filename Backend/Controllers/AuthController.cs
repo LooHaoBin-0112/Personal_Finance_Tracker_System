@@ -31,7 +31,7 @@ public sealed class AuthController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
-        var email = request.Email?.Trim() ?? string.Empty;
+        var email = request.Email ?? string.Empty;
 
         if (!EmailPattern.IsMatch(email))
             return BadRequest(new { message = "Please enter a valid email address." });
@@ -47,7 +47,7 @@ public sealed class AuthController : ControllerBase
         var user = new User
         {
             UserId = GenerateUserId(),
-            Email = email
+            Email = email.ToLowerInvariant()
         };
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password!);
 
@@ -81,8 +81,12 @@ public sealed class AuthController : ControllerBase
         var email = request.Email?.Trim() ?? string.Empty;
         if (email.Length == 0 || string.IsNullOrEmpty(request.Password))
             return BadRequest(new { message = "Email and password are required." });
+        if (email.Length > 30)
+            return BadRequest(new { message = "Email address cannot exceed 30 characters." });
+        if (request.Password.Length > 20)
+            return BadRequest(new { message = "Password cannot exceed 20 characters." });
 
-        var user = await _db.Users.SingleOrDefaultAsync(x => x.Email == email);
+        var user = await _db.Users.SingleOrDefaultAsync(x => x.Email == email.ToLowerInvariant());
 
         if (user is null)
             return Unauthorized(new { message = "Invalid account or password." });
