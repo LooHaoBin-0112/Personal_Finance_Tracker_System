@@ -1695,17 +1695,6 @@
   height: 32px;
   min-height: 32px;
 }
-.finance-module-transactions .transaction-record-table .transaction-header-filter-spacer {
-  display: block;
-  height: 32px;
-  margin-top: 4px;
-}
-.finance-module-transactions .transaction-record-table th:nth-child(5)::after {
-  content: '';
-  display: block;
-  height: 32px;
-  margin-top: 4px;
-}
 .transaction-field-hint {
   display: block;
   margin-top: 1px;
