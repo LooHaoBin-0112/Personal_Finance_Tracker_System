@@ -274,7 +274,7 @@ public sealed class FinanceController : ControllerBase
     }
 
     [HttpPost("budgets")]
-    public async Task<IActionResult> CreateBudget(Budget input)
+    public async Task<IActionResult> CreateBudget(Budget input, [FromQuery] bool replaceOverlapping = false)
     {
         input.UserId = CurrentUserId;
         if (input.AllocatedAmount <= 0 || input.EndDate < input.StartDate)
@@ -288,10 +288,21 @@ public sealed class FinanceController : ControllerBase
         if (category is null)
             return BadRequest(new { message = "A budget must use one of your active expense categories." });
 
-        if (input.Status == "Active" && await _db.Budgets.AnyAsync(x =>
-            x.UserId == input.UserId && x.CategoryId == input.CategoryId && x.Status == "Active" &&
-            x.StartDate <= input.EndDate && input.StartDate <= x.EndDate))
-            return Conflict(new { message = "An active budget for this category already overlaps the selected date range." });
+        if (input.Status == "Active")
+        {
+            var overlappingBudgets = await _db.Budgets.Where(x =>
+                x.UserId == input.UserId && x.CategoryId == input.CategoryId && x.Status == "Active" &&
+                x.StartDate <= input.EndDate && input.StartDate <= x.EndDate).ToListAsync();
+
+            if (overlappingBudgets.Count > 0 && !replaceOverlapping)
+                return Conflict(new { message = "An active budget for this category already overlaps the selected date range." });
+
+            if (replaceOverlapping)
+            {
+                foreach (var overlappingBudget in overlappingBudgets)
+                    overlappingBudget.Status = "Inactive";
+            }
+        }
 
         input.BudgetId = await NextIdAsync(_db.Budgets, nameof(Budget.BudgetId), "BUD", 7);
         input.Status = "Active";
