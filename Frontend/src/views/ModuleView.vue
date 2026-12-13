@@ -453,17 +453,6 @@ async function deleteTransaction(item) {
     successMessage.value = 'Transaction deleted.'
   } catch (error) { fail(error) } finally { saving.value = false }
 }
-async function deleteEditingTransaction() {
-  if (!editingTransactionId.value) return
-  saving.value = true
-  try {
-    await api('/api/finance/transactions/' + encodeURIComponent(editingTransactionId.value), { method: 'DELETE' })
-    editingTransactionId.value = ''
-    showForm.value = false
-    await loadModule()
-    successMessage.value = 'Transaction deleted.'
-  } catch (error) { fail(error) } finally { saving.value = false }
-}
 function setTransactionDateTime() {
   const now = new Date()
   const localDate = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
@@ -597,9 +586,11 @@ function closeTransactionForm() {
               <td>{{ categoryName(item.categoryId) }}</td>
               <td>{{ item.paymentMethodId ? paymentName(item.paymentMethodId) : '—' }}</td>
               <td class="finance-align-right transaction-amount-cell" :class="item.transactionType === 'Income' ? 'transaction-amount-income' : 'transaction-amount-expense'"><b>{{ item.transactionType === 'Income' ? '+' : '−' }} {{ money(item.amount) }}</b></td>
-              <td class="finance-align-right transaction-row-actions">
-                <button type="button" class="finance-secondary-button transaction-edit-button" @click="openEdit(item)">Edit</button>
-                <button type="button" class="transaction-row-delete" aria-label="Delete transaction" title="Delete transaction" :disabled="saving" @click="deleteTransaction(item)">×</button>
+              <td class="finance-align-right">
+                <span class="transaction-row-actions">
+                  <button type="button" class="finance-secondary-button transaction-edit-button" @click="openEdit(item)">Edit</button>
+                  <button type="button" class="transaction-row-delete" aria-label="Delete transaction" title="Delete transaction" :disabled="saving" @click="deleteTransaction(item)">×</button>
+                </span>
               </td>
             </tr></tbody>
           </table>
