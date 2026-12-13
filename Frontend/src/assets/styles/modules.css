@@ -1649,3 +1649,77 @@
     grid-template-rows: auto auto;
   }
 }
+
+
+/* Stable summary tiles; records occupy the flexible remaining page height. */
+.finance-module-transactions,
+.finance-module-budgets {
+  min-height: calc(100vh - 104px);
+  align-content: stretch;
+}
+.finance-module-transactions .transaction-summary-row,
+.finance-module-budgets .budget-summary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+.finance-module-transactions .transaction-summary-row .finance-stat-card,
+.finance-module-budgets .budget-summary-grid .finance-stat-card {
+  height: 88px;
+  min-height: 88px;
+  max-height: 88px;
+  align-content: center;
+  overflow: hidden;
+}
+.finance-module-transactions > section.finance-panel,
+.finance-module-budgets .budget-records-panel {
+  min-height: 0;
+  height: 100%;
+}
+.finance-module-budgets .budget-records-panel .budget-card-grid {
+  flex: 0 0 auto;
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-items: start;
+}
+.finance-module-budgets .budget-record-card {
+  height: auto;
+  align-self: start;
+}
+.finance-module-transactions .transaction-record-table th:nth-child(2) .transaction-header-filter,
+.finance-module-transactions .transaction-record-table th:nth-child(3) .transaction-table-filter-trigger,
+.finance-module-transactions .transaction-record-table th:nth-child(4) .transaction-table-filter-trigger {
+  width: 100%;
+  max-width: none;
+  height: 32px;
+  min-height: 32px;
+}
+.finance-module-transactions .transaction-record-table .transaction-header-filter-spacer {
+  display: block;
+  height: 32px;
+  margin-top: 4px;
+}
+.finance-module-transactions .transaction-record-table th:nth-child(5)::after {
+  content: '';
+  display: block;
+  height: 32px;
+  margin-top: 4px;
+}
+.transaction-field-hint {
+  display: block;
+  margin-top: 1px;
+  color: #8a94a5;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+@media (max-width: 700px) {
+  .finance-module-transactions,
+  .finance-module-budgets { min-height: auto; }
+  .finance-module-transactions .transaction-summary-row .finance-stat-card,
+  .finance-module-budgets .budget-summary-grid .finance-stat-card {
+    height: auto;
+    min-height: 82px;
+    max-height: none;
+  }
+  .finance-module-budgets .budget-records-panel { height: auto; }
+}
