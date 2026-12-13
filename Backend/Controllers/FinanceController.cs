@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Claims;
 using System.Text;
 using Backend.Data;
@@ -5,6 +6,7 @@ using Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Backend.Controllers;
 
@@ -20,6 +22,10 @@ public sealed class FinanceController : ControllerBase
     private string CurrentUserId =>
         User.FindFirstValue(ClaimTypes.NameIdentifier)
         ?? throw new UnauthorizedAccessException("Authentication is required.");
+
+    private static bool IsSerializationFailure(Exception exception) =>
+        exception.GetBaseException() is PostgresException postgresException &&
+        postgresException.SqlState == "40001";
 
     private static bool IsValidBudgetAmount(decimal amount)
     {
@@ -226,29 +232,38 @@ public sealed class FinanceController : ControllerBase
         if (category.CategoryType != input.TransactionType)
             return BadRequest(new { message = "Transaction type must match the selected category type." });
 
-        var balances = await (from row in _db.Transactions
-                              join cat in _db.Categories on new { row.UserId, row.CategoryId } equals new { cat.UserId, cat.CategoryId }
-                              where row.UserId == userId
-                              group row by cat.CategoryType into g
-                              select new { Type = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
-        var income = balances.Where(x => x.Type == "Income").Sum(x => x.Total);
-        var expense = balances.Where(x => x.Type == "Expense").Sum(x => x.Total);
-        if (input.TransactionType == "Expense" && input.Amount!.Value > income - expense)
-            return BadRequest(new { message = "Expense cannot exceed your available income balance." });
-
-        var transaction = new FinanceTransaction
+        await using var transactionScope = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        try
         {
-            TransactionId = await NextIdAsync(_db.Transactions, nameof(FinanceTransaction.TransactionId), "TRN", 6),
-            Amount = input.Amount.Value,
-            TransactionDateTime = input.TransactionDate.Value.ToDateTime(input.TransactionTime.Value),
-            Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim(),
-            UserId = userId,
-            CategoryId = input.CategoryId!,
-            PaymentMethodId = input.PaymentMethodId!,
-        };
-        _db.Transactions.Add(transaction);
-        await _db.SaveChangesAsync();
-        return Ok(new { transaction.TransactionId, transaction.Amount, input.TransactionDate, input.TransactionTime, input.TransactionType, transaction.Description, transaction.UserId, transaction.CategoryId, transaction.PaymentMethodId });
+            var balances = await (from row in _db.Transactions
+                                  join cat in _db.Categories on new { row.UserId, row.CategoryId } equals new { cat.UserId, cat.CategoryId }
+                                  where row.UserId == userId
+                                  group row by cat.CategoryType into g
+                                  select new { Type = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
+            var income = balances.Where(x => x.Type == "Income").Sum(x => x.Total);
+            var expense = balances.Where(x => x.Type == "Expense").Sum(x => x.Total);
+            if (input.TransactionType == "Expense" && input.Amount!.Value > income - expense)
+                return BadRequest(new { message = "Expense cannot exceed your available income balance." });
+
+            var transaction = new FinanceTransaction
+            {
+                TransactionId = await NextIdAsync(_db.Transactions, nameof(FinanceTransaction.TransactionId), "TRN", 6),
+                Amount = input.Amount.Value,
+                TransactionDateTime = input.TransactionDate.Value.ToDateTime(input.TransactionTime.Value),
+                Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim(),
+                UserId = userId,
+                CategoryId = input.CategoryId!,
+                PaymentMethodId = input.PaymentMethodId!,
+            };
+            _db.Transactions.Add(transaction);
+            await _db.SaveChangesAsync();
+            await transactionScope.CommitAsync();
+            return Ok(new { transaction.TransactionId, transaction.Amount, input.TransactionDate, input.TransactionTime, input.TransactionType, transaction.Description, transaction.UserId, transaction.CategoryId, transaction.PaymentMethodId });
+        }
+        catch (Exception exception) when (IsSerializationFailure(exception))
+        {
+            return Conflict(new { message = "Another transaction was saved at the same time. Refresh the records and try again." });
+        }
     }
 
     [HttpPut("transactions/{id}")]
@@ -280,23 +295,32 @@ public sealed class FinanceController : ControllerBase
             !await _db.PaymentMethods.AnyAsync(x => x.PaymentMethodId == input.PaymentMethodId && x.UserId == userId && x.Status == "Active"))
             return BadRequest(new { message = "Choose an active payment method from your account." });
 
-        var totals = await (from row in _db.Transactions
-                            join cat in _db.Categories on new { row.UserId, row.CategoryId } equals new { cat.UserId, cat.CategoryId }
-                            where row.UserId == userId && row.TransactionId != id
-                            group row by cat.CategoryType into g
-                            select new { Type = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
-        var income = totals.Where(x => x.Type == "Income").Sum(x => x.Total);
-        var expense = totals.Where(x => x.Type == "Expense").Sum(x => x.Total);
-        if (input.TransactionType == "Expense" && input.Amount!.Value > income - expense)
-            return BadRequest(new { message = "Expense cannot exceed your available income balance." });
+        await using var transactionScope = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        try
+        {
+            var totals = await (from row in _db.Transactions
+                                join cat in _db.Categories on new { row.UserId, row.CategoryId } equals new { cat.UserId, cat.CategoryId }
+                                where row.UserId == userId && row.TransactionId != id
+                                group row by cat.CategoryType into g
+                                select new { Type = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
+            var income = totals.Where(x => x.Type == "Income").Sum(x => x.Total);
+            var expense = totals.Where(x => x.Type == "Expense").Sum(x => x.Total);
+            if (input.TransactionType == "Expense" && input.Amount!.Value > income - expense)
+                return BadRequest(new { message = "Expense cannot exceed your available income balance." });
 
-        existing.Amount = input.Amount.Value;
-        existing.TransactionDateTime = input.TransactionDate.Value.ToDateTime(input.TransactionTime.Value);
-        existing.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
-        existing.CategoryId = input.CategoryId!;
-        existing.PaymentMethodId = input.PaymentMethodId!;
-        await _db.SaveChangesAsync();
-        return Ok(new { message = "Transaction updated." });
+            existing.Amount = input.Amount.Value;
+            existing.TransactionDateTime = input.TransactionDate.Value.ToDateTime(input.TransactionTime.Value);
+            existing.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
+            existing.CategoryId = input.CategoryId!;
+            existing.PaymentMethodId = input.PaymentMethodId!;
+            await _db.SaveChangesAsync();
+            await transactionScope.CommitAsync();
+            return Ok(new { message = "Transaction updated." });
+        }
+        catch (Exception exception) when (IsSerializationFailure(exception))
+        {
+            return Conflict(new { message = "Another transaction changed the available balance at the same time. Refresh and try again." });
+        }
     }
 
     [HttpDelete("transactions/{id}")]
@@ -331,25 +355,32 @@ public sealed class FinanceController : ControllerBase
         if (category is null)
             return BadRequest(new { message = "A budget must use one of your active expense categories." });
 
-        var overlappingBudgets = existing.Status == "Active"
-            ? await _db.Budgets.Where(x =>
+        await using var transactionScope = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        try
+        {
+            var overlappingBudgets = await _db.Budgets.Where(x =>
                 x.BudgetId != id && x.UserId == userId && x.CategoryId == input.CategoryId &&
-                x.Status == "Active" && x.StartDate <= input.EndDate && input.StartDate <= x.EndDate).ToListAsync()
-            : new List<Budget>();
+                x.Status == "Active" && x.StartDate <= input.EndDate && input.StartDate <= x.EndDate).ToListAsync();
 
-        if (overlappingBudgets.Count > 0 && !replaceOverlapping)
-            return Conflict(new { message = "One or more active budgets for this category overlap the selected date range." });
+            if (overlappingBudgets.Count > 0 && !replaceOverlapping)
+                return Conflict(new { message = "One or more active budgets for this category overlap the selected date range." });
 
-        foreach (var overlappingBudget in overlappingBudgets)
-            overlappingBudget.Status = "Inactive";
+            foreach (var overlappingBudget in overlappingBudgets)
+                overlappingBudget.Status = "Inactive";
 
-        existing.AllocatedAmount = input.AllocatedAmount;
-        existing.PeriodType = input.PeriodType;
-        existing.StartDate = input.StartDate;
-        existing.EndDate = input.EndDate;
-        existing.CategoryId = input.CategoryId;
-        await _db.SaveChangesAsync();
-        return Ok(existing);
+            existing.AllocatedAmount = input.AllocatedAmount;
+            existing.PeriodType = input.PeriodType;
+            existing.StartDate = input.StartDate;
+            existing.EndDate = input.EndDate;
+            existing.CategoryId = input.CategoryId;
+            await _db.SaveChangesAsync();
+            await transactionScope.CommitAsync();
+            return Ok(existing);
+        }
+        catch (Exception exception) when (IsSerializationFailure(exception))
+        {
+            return Conflict(new { message = "Another budget was changed at the same time. Refresh Budget Records and try again." });
+        }
     }
 
     [HttpDelete("budgets/{id}")]
@@ -377,20 +408,29 @@ public sealed class FinanceController : ControllerBase
         if (category is null)
             return BadRequest(new { message = "A budget must use one of your active expense categories." });
 
-        var overlappingBudgets = await _db.Budgets.Where(x =>
-            x.UserId == input.UserId && x.CategoryId == input.CategoryId && x.Status == "Active" &&
-            x.StartDate <= input.EndDate && input.StartDate <= x.EndDate).ToListAsync();
+        await using var transactionScope = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        try
+        {
+            var overlappingBudgets = await _db.Budgets.Where(x =>
+                x.UserId == input.UserId && x.CategoryId == input.CategoryId && x.Status == "Active" &&
+                x.StartDate <= input.EndDate && input.StartDate <= x.EndDate).ToListAsync();
 
-        if (overlappingBudgets.Count > 0 && !replaceOverlapping)
-            return Conflict(new { message = "One or more active budgets for this category overlap the selected date range." });
+            if (overlappingBudgets.Count > 0 && !replaceOverlapping)
+                return Conflict(new { message = "One or more active budgets for this category overlap the selected date range." });
 
-        foreach (var overlappingBudget in overlappingBudgets)
-            overlappingBudget.Status = "Inactive";
+            foreach (var overlappingBudget in overlappingBudgets)
+                overlappingBudget.Status = "Inactive";
 
-        input.BudgetId = await NextIdAsync(_db.Budgets, nameof(Budget.BudgetId), "BUD", 7);
-        input.Status = "Active";
-        _db.Budgets.Add(input);
-        await _db.SaveChangesAsync();
-        return Ok(input);
+            input.BudgetId = await NextIdAsync(_db.Budgets, nameof(Budget.BudgetId), "BUD", 7);
+            input.Status = "Active";
+            _db.Budgets.Add(input);
+            await _db.SaveChangesAsync();
+            await transactionScope.CommitAsync();
+            return Ok(input);
+        }
+        catch (Exception exception) when (IsSerializationFailure(exception))
+        {
+            return Conflict(new { message = "Another budget was created at the same time. Refresh Budget Records and try again." });
+        }
     }
 }
