@@ -114,8 +114,8 @@ function renderCharts() {
       labels: ['Income', 'Expenses'],
       datasets: [{
         data: hasActivity ? [income.value, expense.value] : [1],
-        backgroundColor: hasActivity ? ['#16a34a', '#5276c8'] : ['#ffffff'],
-        borderColor: hasActivity ? ['#16a34a', '#5276c8'] : ['#ffffff'],
+        backgroundColor: hasActivity ? ['#16a34a', '#5276c8'] : ['#e5e7eb'],
+        borderColor: hasActivity ? ['#16a34a', '#5276c8'] : ['#e5e7eb'],
         borderWidth: 0,
         hoverOffset: 4
       }]
