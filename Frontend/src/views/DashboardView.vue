@@ -86,6 +86,7 @@ const trendData = computed(() => {
   })
   return buckets
 })
+// Load transaction and budget data together so every dashboard metric uses the same refresh cycle.
 async function loadDashboard() {
   loading.value = true
   loadError.value = ''
