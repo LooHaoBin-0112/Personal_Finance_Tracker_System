@@ -1,3 +1,4 @@
+// Vue Router module: define public and protected routes and enforce authentication before navigation.
 import { createRouter, createWebHistory } from 'vue-router'
 import { loadCurrentUser, getCurrentUser } from '../api'
 import AppLayout from '../layouts/AppLayout.vue'
@@ -33,6 +34,7 @@ const router = createRouter({
   ],
 })
 
+// Resolve the server-side browser session before entering protected pages; incomplete profiles remain restricted.
 router.beforeEach(async to => {
   let user = getCurrentUser()
   // Only protected routes need to resolve the server session.
