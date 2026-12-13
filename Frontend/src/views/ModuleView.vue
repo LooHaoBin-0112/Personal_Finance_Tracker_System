@@ -284,7 +284,6 @@ async function submitBudget() {
     const payload = { ...budgetDraft, allocatedAmount: Number(budgetDraft.allocatedAmount), status: 'Active', userId }
     const path = editingBudgetId.value ? '/api/finance/budgets/' + encodeURIComponent(editingBudgetId.value) : '/api/finance/budgets'
     await api(path, { method: editingBudgetId.value ? 'PUT' : 'POST', body: JSON.stringify(payload) })
-    const wasEditing = Boolean(editingBudgetId.value)
     closeBudgetForm()
     await refreshBudgets()
   } catch (error) { fail(error) } finally { saving.value = false }
