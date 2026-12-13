@@ -27,6 +27,10 @@ public sealed class FinanceController : ControllerBase
         exception.GetBaseException() is PostgresException postgresException &&
         postgresException.SqlState == "40001";
 
+    private static bool IsUniqueConstraintViolation(Exception exception) =>
+        exception.GetBaseException() is PostgresException postgresException &&
+        postgresException.SqlState == "23505";
+
     private static bool IsValidBudgetAmount(decimal amount)
     {
         var decimalPlaces = (decimal.GetBits(amount)[3] >> 16) & 0x7F;
@@ -271,6 +275,10 @@ public sealed class FinanceController : ControllerBase
         {
             return Conflict(new { message = "Another transaction was saved at the same time. Refresh the records and try again." });
         }
+        catch (Exception exception) when (IsUniqueConstraintViolation(exception))
+        {
+            return Conflict(new { message = "Another transaction was recorded at the same time. Refresh the records before submitting again." });
+        }
     }
 
     [HttpPut("transactions/{id}")]
@@ -442,6 +450,10 @@ public sealed class FinanceController : ControllerBase
         catch (Exception exception) when (IsSerializationFailure(exception))
         {
             return Conflict(new { message = "Another budget was created at the same time. Refresh Budget Records and try again." });
+        }
+        catch (Exception exception) when (IsUniqueConstraintViolation(exception))
+        {
+            return Conflict(new { message = "Another budget was created at the same time. Refresh Budget Records before submitting again." });
         }
     }
 }
