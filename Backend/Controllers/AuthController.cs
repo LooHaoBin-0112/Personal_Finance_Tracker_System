@@ -13,6 +13,8 @@ using Npgsql;
 
 namespace Backend.Controllers;
 
+// Authentication module: registration, browser-session login/logout, profile maintenance, and password changes.
+
 [ApiController]
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
@@ -21,6 +23,7 @@ public sealed class AuthController : ControllerBase
     private readonly ApplicationDbContext _db;
     private readonly IPasswordHasher<User> _passwordHasher;
 
+    // Inject persistence and the framework password hasher; passwords are never stored in plain text.
     public AuthController(ApplicationDbContext db, IPasswordHasher<User> passwordHasher)
     {
         _db = db;
@@ -29,19 +32,23 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("register")]
     [AllowAnonymous]
+    // Register a new account after validating the email, password, and confirmation.
     public async Task<IActionResult> Register(RegisterRequest request)
     {
         var email = request.Email ?? string.Empty;
 
+        // Signup email validation: 1–20 ASCII letters/digits followed by @gmail.com; spaces and symbols are rejected.
         if (!EmailPattern.IsMatch(email))
             return BadRequest(new { message = "Please enter a valid email address." });
 
         if (await _db.Users.AnyAsync(x => x.Email.ToLower() == email.ToLowerInvariant()))
             return Conflict(new { message = "Email is already registered." });
 
+        // Password validation: allow 6–20 characters, including spaces and special characters.
         if (!IsValidPassword(request.Password))
             return BadRequest(new { message = "Password must be 6–20 characters." });
 
+        // Confirmation must exactly match the submitted password.
         if (!string.Equals(request.Password, request.ConfirmPassword, StringComparison.Ordinal))
             return BadRequest(new { message = "Passwords do not match." });
 
@@ -79,13 +86,17 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("login")]
     [AllowAnonymous]
+    // Authenticate credentials and issue a non-persistent cookie that expires with the browser session.
     public async Task<IActionResult> Login(LoginRequest request)
     {
         var email = request.Email?.Trim() ?? string.Empty;
+        // Login validation intentionally checks only required fields and storage limits, not the Signup Gmail format.
         if (email.Length == 0 || string.IsNullOrEmpty(request.Password))
             return BadRequest(new { message = "Email and password are required." });
+        // Enforce the database email column limit before querying.
         if (email.Length > 30)
             return BadRequest(new { message = "Email address cannot exceed 30 characters." });
+        // Enforce the agreed maximum password length for login.
         if (request.Password.Length > 20)
             return BadRequest(new { message = "Password cannot exceed 20 characters." });
 
@@ -95,9 +106,11 @@ public sealed class AuthController : ControllerBase
             return Unauthorized(new { message = "Invalid account or password." });
 
         var utcNow = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+        // Reject authentication while the account's temporary lockout is active.
         if (user.LockoutUntil.HasValue && user.LockoutUntil.Value > utcNow)
             return StatusCode(423, new { message = "Account temporarily locked. Please try again later." });
 
+        // Verify the password hash; failed attempts are counted and trigger a temporary lockout.
         if (_passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password)
             == PasswordVerificationResult.Failed)
         {
@@ -128,7 +141,8 @@ public sealed class AuthController : ControllerBase
             new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)),
             new AuthenticationProperties
             {
-                IsPersistent = request.RememberMe,
+                // IsPersistent=false deliberately omits a persistent Expires attribute: closing the browser ends this login.
+                IsPersistent = false,
                 AllowRefresh = true
             });
 
@@ -144,6 +158,7 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("logout")]
     [Authorize]
+    // Revoke the current browser-session authentication cookie.
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -152,6 +167,7 @@ public sealed class AuthController : ControllerBase
 
     [HttpGet("me")]
     [Authorize]
+    // Return the authenticated user's current profile details.
     public async Task<IActionResult> Me()
     {
         var user = await GetCurrentUser();
@@ -172,6 +188,7 @@ public sealed class AuthController : ControllerBase
 
     [HttpPut("profile")]
     [Authorize]
+    // Validate and save required profile fields after the first successful login.
     public async Task<IActionResult> UpdateProfile(ProfileRequest request)
     {
         var user = await GetCurrentUser();
@@ -181,12 +198,15 @@ public sealed class AuthController : ControllerBase
         var firstName = request.FirstName?.Trim() ?? string.Empty;
         var lastName = request.LastName?.Trim() ?? string.Empty;
 
+        // Name validation: both names must contain 1–30 characters after trimming.
         if (firstName.Length is < 1 or > 30 || lastName.Length is < 1 or > 30)
             return BadRequest(new { message = "First and last name must each contain 1–30 characters." });
 
+        // Gender validation: accept only the two values supported by the database design.
         if (request.Gender is not ("Male" or "Female"))
             return BadRequest(new { message = "Select Male or Female." });
 
+        // Date-of-birth validation: require a date that is not in the future.
         if (!request.DateOfBirth.HasValue
             || request.DateOfBirth.Value > DateOnly.FromDateTime(DateTime.UtcNow))
             return BadRequest(new { message = "Enter a valid date of birth." });
@@ -203,6 +223,7 @@ public sealed class AuthController : ControllerBase
 
     [HttpPut("change-password")]
     [Authorize]
+    // Change the password only after verifying the current password and validating the replacement.
     public async Task<IActionResult> ChangePassword(PasswordRequest request)
     {
         var user = await GetCurrentUser();
@@ -216,9 +237,11 @@ public sealed class AuthController : ControllerBase
                 == PasswordVerificationResult.Failed)
             return BadRequest(new { message = "Current password is incorrect." });
 
+        // New password validation follows the same 6–20 character policy as registration.
         if (!IsValidPassword(request.NewPassword))
             return BadRequest(new { message = "New password must be 6–20 characters." });
 
+        // Require an exact confirmation match before saving the new hash.
         if (!string.Equals(request.NewPassword, request.ConfirmPassword, StringComparison.Ordinal))
             return BadRequest(new { message = "New passwords do not match." });
 
@@ -234,6 +257,7 @@ public sealed class AuthController : ControllerBase
         return Ok(new { message = "Password changed successfully." });
     }
 
+    // Resolve the current user from the authenticated identity claim, never from client-supplied IDs.
     private Task<User?> GetCurrentUser()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -242,19 +266,23 @@ public sealed class AuthController : ControllerBase
             : _db.Users.SingleOrDefaultAsync(user => user.UserId == userId);
     }
 
+    // Generate a CUS-prefixed seven-digit identifier for a new account.
     private static string GenerateUserId() =>
         $"CUS{RandomNumberGenerator.GetInt32(0, 10_000_000):D7}";
 
+    // Determine whether all required profile fields have been completed.
     private static bool IsProfileComplete(User user) =>
         !string.IsNullOrWhiteSpace(user.FirstName)
         && !string.IsNullOrWhiteSpace(user.LastName)
         && !string.IsNullOrWhiteSpace(user.Gender)
         && user.DateOfBirth.HasValue;
 
+    // Central password rule: 6–20 characters; spaces and symbols remain valid characters.
     private static bool IsValidPassword(string? password) =>
         password is { Length: >= 6 and <= 20 };
 }
 
+// Request DTO for account registration.
 public sealed class RegisterRequest
 {
     public string? Email { get; set; }
@@ -262,13 +290,14 @@ public sealed class RegisterRequest
     public string? ConfirmPassword { get; set; }
 }
 
+// Request DTO for login; no Remember Me option is accepted.
 public sealed class LoginRequest
 {
     public string? Email { get; set; }
     public string? Password { get; set; }
-    public bool RememberMe { get; set; }
 }
 
+// Request DTO for first-login profile completion and later profile updates.
 public sealed class ProfileRequest
 {
     public string? FirstName { get; set; }
@@ -277,6 +306,7 @@ public sealed class ProfileRequest
     public DateOnly? DateOfBirth { get; set; }
 }
 
+// Request DTO for authenticated password changes.
 public sealed class PasswordRequest
 {
     public string? CurrentPassword { get; set; }
