@@ -1513,7 +1513,9 @@
 .finance-module-transactions .transaction-record-table {
   width: 100%;
   min-width: 760px;
-  height: 100%;
+  height: auto;
+  flex: 0 0 auto;
+  align-self: flex-start;
   table-layout: fixed;
 }
 .finance-module-transactions .transaction-record-table .transaction-col-time { width: 25%; }
