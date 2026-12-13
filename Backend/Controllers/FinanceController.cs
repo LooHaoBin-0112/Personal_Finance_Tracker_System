@@ -217,7 +217,7 @@ public sealed class FinanceController : ControllerBase
     {
         var userId = CurrentUserId;
         if (!IsValidTransactionAmount(input.Amount))
-            return BadRequest(new { message = "Transaction amount must be between RM 0.01 and RM 99,999,999.99, with no more than 2 decimal places." });
+            return BadRequest(new { message = "Enter a valid amount greater than zero with no more than 2 decimal places." });
         if (input.TransactionType is not ("Income" or "Expense"))
             return BadRequest(new { message = "Transaction type must be Income or Expense." });
         if (!input.TransactionDate.HasValue || input.TransactionDate.Value == default)
@@ -246,16 +246,6 @@ public sealed class FinanceController : ControllerBase
         await using var transactionScope = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
-            var balances = await (from row in _db.Transactions
-                                  join cat in _db.Categories on new { row.UserId, row.CategoryId } equals new { cat.UserId, cat.CategoryId }
-                                  where row.UserId == userId
-                                  group row by cat.CategoryType into g
-                                  select new { Type = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
-            var income = balances.Where(x => x.Type == "Income").Sum(x => x.Total);
-            var expense = balances.Where(x => x.Type == "Expense").Sum(x => x.Total);
-            if (input.TransactionType == "Expense" && input.Amount!.Value > income - expense)
-                return BadRequest(new { message = "Expense cannot exceed your available income balance." });
-
             var transaction = new FinanceTransaction
             {
                 TransactionId = await NextIdAsync(_db.Transactions, nameof(FinanceTransaction.TransactionId), "TRN", 6),
@@ -313,16 +303,6 @@ public sealed class FinanceController : ControllerBase
         await using var transactionScope = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
-            var totals = await (from row in _db.Transactions
-                                join cat in _db.Categories on new { row.UserId, row.CategoryId } equals new { cat.UserId, cat.CategoryId }
-                                where row.UserId == userId && row.TransactionId != id
-                                group row by cat.CategoryType into g
-                                select new { Type = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
-            var income = totals.Where(x => x.Type == "Income").Sum(x => x.Total);
-            var expense = totals.Where(x => x.Type == "Expense").Sum(x => x.Total);
-            if (input.TransactionType == "Expense" && input.Amount!.Value > income - expense)
-                return BadRequest(new { message = "Expense cannot exceed your available income balance." });
-
             existing.Amount = input.Amount.Value;
             existing.TransactionDateTime = input.TransactionDate.Value.ToDateTime(input.TransactionTime.Value);
             existing.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
