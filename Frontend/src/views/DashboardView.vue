@@ -212,9 +212,12 @@ onBeforeUnmount(() => { doughnutChart?.destroy(); trendChart?.destroy() })
       <div v-if="loadError" class="dashboard-load-error" role="alert">{{ loadError }} <button type="button" @click="loadDashboard">Retry</button></div>
       <div v-else-if="loading" class="dashboard-loading">Loading financial data…</div>
       <div v-else class="metrics-grid dashboard-metrics-grid">
-        <RouterLink v-for="metric in metrics" :key="metric.label" :to="metric.to" class="dashboard-metric-link">
-          <FinancialMetric :metric="metric" :show-amount="props.showAmounts" :class="{ 'metric-placeholder': metric.placeholder }" />
-        </RouterLink>
+        <template v-for="metric in metrics" :key="metric.label">
+          <div v-if="metric.placeholder" class="dashboard-metric-link dashboard-metric-empty" aria-hidden="true"></div>
+          <RouterLink v-else :to="metric.to" class="dashboard-metric-link">
+            <FinancialMetric :metric="metric" :show-amount="props.showAmounts" />
+          </RouterLink>
+        </template>
       </div>
     </section>
 
