@@ -28,7 +28,6 @@ const filterType = ref('All')
 const dateFilter = ref('')
 const categoryFilter = ref('All')
 const paymentFilter = ref('All')
-const chartSlide = ref(0)
 const transactions = ref([])
 const categories = ref([])
 const paymentMethods = ref([])
@@ -96,13 +95,7 @@ const filteredTransactions = computed(() => transactions.value.filter(x =>
 ))
 const totalIncome = computed(() => transactions.value.filter(x => x.transactionType === 'Income').reduce((s, x) => s + Number(x.amount), 0))
 const totalExpense = computed(() => transactions.value.filter(x => x.transactionType === 'Expense').reduce((s, x) => s + Number(x.amount), 0))
-const availableIncomeBalance = computed(() => {
-  const editing = transactions.value.find(x => x.transactionId === editingTransactionId.value)
-  const balance = totalIncome.value - totalExpense.value
-  if (editing?.transactionType === 'Expense') return balance + Number(editing.amount)
-  if (editing?.transactionType === 'Income') return balance - Number(editing.amount)
-  return balance
-})
+
 const expenseCategoryBreakdown = computed(() => {
   const totals = new Map()
   transactions.value.filter(x => x.transactionType === 'Expense').forEach(x => {
@@ -825,7 +818,8 @@ function closeTransactionForm() {
               <TransactionOptionDropdown label="Category" v-model="budgetDraft.categoryId" :options="expenseCategories" id-key="categoryId" name-key="categoryName" placeholder="Select category" add-label="" :invalid="Boolean(budgetErrors.category)" :error="budgetErrors.category" @clear-error="budgetErrors.category = ''" />
             </div>
             <label class="transaction-field"><span class="transaction-field-label">Allocated Amount (RM) <b class="required-star">*</b></span>
-              <input v-model="budgetDraft.allocatedAmount" :class="{ 'is-invalid': budgetErrors.amount }" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" placeholder="0.00" @input="budgetErrors.amount = ''" />
+              <input v-model="budgetDraft.allocatedAmount" :class="{ 'is-invalid': budgetErrors.amount }" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" @input="budgetErrors.amount = ''" />
+              <small class="transaction-field-hint">Enter the amount you plan to allocate.</small>
               <small v-if="budgetErrors.amount" class="transaction-field-error">{{ budgetErrors.amount }}</small>
             </label>
             <div class="budget-period-field finance-full-field">
