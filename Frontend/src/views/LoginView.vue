@@ -24,6 +24,7 @@ function clearPasswordError() {
 }
 
 async function submit() {
+  if (busy.value) return
   error.value = ''
   emailInvalid.value = false
   passwordInvalid.value = false
@@ -34,9 +35,19 @@ async function submit() {
     error.value = 'Enter your email address.'
     return
   }
+  if (email.length > 30) {
+    emailInvalid.value = true
+    error.value = 'Email address cannot exceed 30 characters.'
+    return
+  }
   if (!form.password) {
     passwordInvalid.value = true
     error.value = 'Enter your password.'
+    return
+  }
+  if (form.password.length > 20) {
+    passwordInvalid.value = true
+    error.value = 'Password cannot exceed 20 characters.'
     return
   }
 
