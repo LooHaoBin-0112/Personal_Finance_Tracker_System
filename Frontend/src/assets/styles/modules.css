@@ -1265,11 +1265,11 @@
   color: #111827 !important;
 }
 .transaction-row-actions {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: flex-end;
   gap: 5px;
-  overflow: visible !important;
+  white-space: nowrap;
 }
 .transaction-row-actions .transaction-edit-button {
   min-height: 27px;
@@ -1341,7 +1341,6 @@
   border: 0;
   box-shadow: none;
 }
-.budget-period-icon { display: none !important; }
 .budget-form-grid .transaction-field > .transaction-field-label .required-star {
   display: inline;
   margin-left: 2px;
