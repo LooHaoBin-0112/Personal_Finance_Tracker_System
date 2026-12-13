@@ -71,6 +71,7 @@ const repaymentDraft = reactive({ amount: '', repaymentDate: today, description:
 const activeCategories = computed(() => categories.value.filter(x => x.status === 'Active' && x.categoryType === transactionDraft.transactionType))
 const activePaymentMethods = computed(() => paymentMethods.value.filter(x => x.status === 'Active'))
 const expenseCategories = computed(() => categories.value.filter(x => x.status === 'Active' && x.categoryType === 'Expense'))
+const activeBudgets = computed(() => budgets.value.filter(x => x.status === 'Active'))
 const filteredTransactions = computed(() => transactions.value.filter(x =>
   (filterType.value === 'All' || x.transactionType === filterType.value) &&
   (!dateFilter.value || String(x.transactionDate).slice(0, 10) === dateFilter.value) &&
@@ -696,14 +697,14 @@ function closeTransactionForm() {
 
     <template v-else-if="pageKey === 'budgets'">
       <div class="finance-stat-grid budget-summary-grid">
-        <article class="finance-stat-card"><span>Active Budgets</span><strong>{{ budgets.filter(x => x.status === 'Active').length }}</strong><small>Currently tracking</small></article>
-        <article class="finance-stat-card"><span>Total Allocated</span><strong>{{ money(budgets.filter(x => x.status === 'Active').reduce((sum,x)=>sum+Number(x.allocatedAmount),0)) }}</strong><small>Across active budgets</small></article>
-        <article class="finance-stat-card"><span>Total Spent</span><strong>{{ money(budgets.filter(x => x.status === 'Active').reduce((sum,x)=>sum+budgetSpent(x),0)) }}</strong><small>Within active periods</small></article>
+        <article class="finance-stat-card"><span>Active Budgets</span><strong>{{ activeBudgets.length }}</strong><small>Currently tracking</small></article>
+        <article class="finance-stat-card"><span>Total Allocated</span><strong>{{ money(activeBudgets.reduce((sum,x)=>sum+Number(x.allocatedAmount),0)) }}</strong><small>Across active budgets</small></article>
+        <article class="finance-stat-card"><span>Total Spent</span><strong>{{ money(activeBudgets.reduce((sum,x)=>sum+budgetSpent(x),0)) }}</strong><small>Within active periods</small></article>
       </div>
       <section class="finance-panel budget-records-panel">
-        <div class="finance-panel-heading"><div><h2>Budget Records</h2><p>{{ budgets.length }} budgets</p></div></div>
-        <div v-if="budgets.length" class="finance-budget-grid budget-card-grid">
-          <article v-for="item in budgets" :key="item.budgetId" class="finance-budget-card budget-record-card">
+        <div class="finance-panel-heading"><div><h2>Budget Records</h2><p>{{ activeBudgets.length }} active budgets</p></div></div>
+        <div v-if="activeBudgets.length" class="finance-budget-grid budget-card-grid">
+          <article v-for="item in activeBudgets" :key="item.budgetId" class="finance-budget-card budget-record-card">
             <div class="finance-budget-top"><span class="finance-pill" :class="item.status === 'Active' ? 'pill-income' : 'pill-neutral'">{{ item.status }}</span><span>{{ item.periodType }}</span></div>
             <h3>{{ categoryName(item.categoryId) }}</h3>
             <p>{{ dateLabel(item.startDate) }} – {{ dateLabel(item.endDate) }}</p>
@@ -714,7 +715,7 @@ function closeTransactionForm() {
             <div v-if="item.status === 'Active'" class="budget-card-actions"><button type="button" class="finance-secondary-button" @click="openEditBudget(item)">Edit</button></div>
           </article>
         </div>
-        <div v-else class="finance-empty"><span>▤</span><b>No budgets created</b><p>Create a budget to track spending by category and period.</p><button class="finance-primary-button" type="button" @click="openCreate">Create Budget</button></div>
+        <div v-else class="finance-empty"><span>▤</span><b>No active budgets</b><p>Create a budget to start tracking spending by category and period.</p><button class="finance-primary-button" type="button" @click="openCreate">Create Budget</button></div>
       </section>
       <div v-if="budgetOverlapTarget" class="finance-form-backdrop budget-delete-backdrop" @click.self="budgetOverlapTarget = null">
         <section class="finance-panel transaction-confirm-dialog" role="alertdialog" aria-modal="true">
