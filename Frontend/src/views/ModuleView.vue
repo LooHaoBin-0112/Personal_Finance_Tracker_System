@@ -375,11 +375,13 @@ function selectBudgetPeriod(period) {
   budgetDraft.periodType = period
   if (period !== 'Custom') budgetDraft.endDate = periodEnd(budgetDraft.startDate || today, period)
   else if (!budgetDraft.endDate || budgetDraft.endDate < budgetDraft.startDate) budgetDraft.endDate = budgetDraft.startDate
+  budgetErrors.endDate = ''
 }
 function onBudgetStartDateChange() {
   budgetDraft.periodType = 'Custom'
   if (!budgetDraft.endDate || budgetDraft.endDate < budgetDraft.startDate) budgetDraft.endDate = budgetDraft.startDate
   budgetErrors.startDate = ''
+  budgetErrors.endDate = ''
 }
 function resetBudgetDraft() {
   Object.assign(budgetDraft, { allocatedAmount: '', periodType: 'Weekly', startDate: today, endDate: periodEnd(today, 'Weekly'), categoryId: '' })
