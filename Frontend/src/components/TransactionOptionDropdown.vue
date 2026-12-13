@@ -37,14 +37,14 @@ function selectOption(item) {
 }
 function selectAll() {
   emit('update:modelValue', 'All')
-  isOpen.value = false
+  closeMenu()
 }
 function addOption() {
-  isOpen.value = false
+  closeMenu()
   emit('add')
 }
 function removeOption(item) {
-  isOpen.value = false
+  closeMenu()
   emit('remove', item)
 }
 </script>
@@ -70,7 +70,7 @@ function removeOption(item) {
   </div>
   <div v-else class="transaction-field transaction-select-field">
     <label>{{ props.label }}<b class="required-star">*</b></label>
-    <button class="transaction-category-trigger" type="button" :class="{ 'is-invalid': props.invalid }" :aria-expanded="isOpen" @click="isOpen = !isOpen">
+    <button class="transaction-category-trigger" type="button" :class="{ 'is-invalid': props.invalid }" :aria-expanded="isOpen" @click="toggleMenu">
       <span>{{ props.options.find(item => item[props.idKey] === props.modelValue)?.[props.nameKey] || props.placeholder }}</span>
       <span class="transaction-select-chevron" aria-hidden="true"></span>
     </button>
@@ -80,7 +80,7 @@ function removeOption(item) {
           <button type="button" @click="selectOption(item)">{{ item[props.nameKey] }}</button>
           <button type="button" class="transaction-category-remove" :aria-label="'Delete ' + props.label.toLowerCase()" @click="removeOption(item)">×</button>
         </div>
-        <p v-if="!props.options.length" class="transaction-option-empty">No {{ props.label.toLowerCase() }} available.</p>
+        <p v-if="!props.options.length" class="transaction-option-empty">{{ props.label === "Payment Method" ? "No payment methods." : `No ${props.label.toLowerCase()}s.` }}</p>
       </div>
       <button type="button" class="transaction-category-add" @click="addOption">{{ props.addLabel }}</button>
     </div>
