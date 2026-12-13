@@ -382,7 +382,9 @@ async function submitBudget() {
     const payload = { ...budgetDraft, allocatedAmount: amount, status: 'Active', userId }
     const path = editingBudgetId.value ? '/api/finance/budgets/' + encodeURIComponent(editingBudgetId.value) : '/api/finance/budgets'
     await api(path, { method: editingBudgetId.value ? 'PUT' : 'POST', body: JSON.stringify(payload) })
-    closeBudgetForm()
+    // Close and reset directly: closeBudgetForm() intentionally blocks while saving is true.
+    showForm.value = false
+    resetBudgetDraft()
     await refreshBudgets()
   } catch (error) {
     if (error.status === 410) {
@@ -417,7 +419,9 @@ async function confirmReplaceBudget() {
       : '/api/finance/budgets?replaceOverlapping=true'
     await api(path, { method: isEditing ? 'PUT' : 'POST', body: JSON.stringify(payload) })
     budgetOverlapTarget.value = null
-    closeBudgetForm()
+    // Close and reset directly: closeBudgetForm() intentionally blocks while saving is true.
+    showForm.value = false
+    resetBudgetDraft()
     await refreshBudgets()
   } catch (error) {
     if (error.status === 409) await refreshBudgets()
