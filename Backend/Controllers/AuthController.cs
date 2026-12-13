@@ -69,7 +69,8 @@ public sealed class AuthController : ControllerBase
         }
         catch (DbUpdateException exception)
         {
-            if (exception.InnerException is PostgresException postgresException
+            // If the database reports the unique email constraint, return a clear duplicate-account validation error.
+        if (exception.InnerException is PostgresException postgresException
                 && postgresException.ConstraintName == "UQ_User_Email")
                 return Conflict(new { message = "Email is already registered." });
 
@@ -102,6 +103,7 @@ public sealed class AuthController : ControllerBase
 
         var user = await _db.Users.SingleOrDefaultAsync(x => x.Email == email.ToLowerInvariant());
 
+        // A missing email match is a credential failure; do not reveal whether an account exists.
         if (user is null)
             return Unauthorized(new { message = "Invalid account or password." });
 
@@ -171,6 +173,7 @@ public sealed class AuthController : ControllerBase
     public async Task<IActionResult> Me()
     {
         var user = await GetCurrentUser();
+        // Require a valid authenticated user record before reading or updating profile data.
         if (user is null)
             return Unauthorized();
 
