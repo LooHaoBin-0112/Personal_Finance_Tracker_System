@@ -1438,10 +1438,19 @@
   margin: 0;
   -webkit-appearance: none;
 }
-.budget-form-grid input.is-invalid,
+.budget-form-grid input.is-invalid {
+  border: 1.5px solid #d9303e !important;
+  background: #fffafa;
+  box-shadow: 0 0 0 3px #d9303e14;
+}
+.budget-form-grid input.is-invalid:focus {
+  border-color: #d9303e !important;
+  box-shadow: 0 0 0 3px #d9303e20;
+}
 .budget-form-grid .transaction-category-trigger.is-invalid {
-  border-color: #dc2626 !important;
-  box-shadow: 0 0 0 1px rgba(220, 38, 38, .08);
+  border: 1.5px solid #d9303e !important;
+  background: #fffafa;
+  box-shadow: 0 0 0 3px #d9303e14;
 }
 .budget-form-grid .transaction-field-error {
   display: block;
