@@ -15,7 +15,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'add', 'remove', 'clearError'])
 const isOpen = ref(false)
 function selectOption(item) {
-  emit('update:modelValue', item)
+  emit('update:modelValue', item[props.idKey])
   emit('clearError')
   isOpen.value = false
 }
@@ -46,6 +46,6 @@ function removeOption(item) {
       </div>
       <button type="button" class="transaction-category-add" @click="addOption">{{ props.addLabel }}</button>
     </div>
-    <small v-if="error" class="transaction-field-error">{{ error }}</small>
+    <small v-if="props.error" class="transaction-field-error">{{ props.error }}</small>
   </div>
 </template>
