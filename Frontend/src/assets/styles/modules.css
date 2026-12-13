@@ -1149,3 +1149,212 @@
   font-weight: 650;
   line-height: 15px;
 }
+
+
+/* Final transaction table and dropdown alignment */
+.transaction-category-remove,
+.transaction-category-remove:hover,
+.transaction-category-remove:focus-visible {
+  color: #111827;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+.transaction-category-remove:hover,
+.transaction-category-remove:focus-visible {
+  color: #000;
+  background: #f1f3f5;
+}
+.transaction-category-remove {
+  width: 24px;
+  height: 26px;
+  flex: 0 0 24px;
+  margin-right: 3px;
+  font-size: 19px;
+  font-weight: 500;
+}
+.transaction-table-filter-dropdown {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 7px;
+}
+.transaction-table-filter-trigger {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 7px;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 500;
+}
+.transaction-table-filter-trigger > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.transaction-table-filter-menu {
+  top: calc(100% + 4px);
+  left: 0;
+  right: auto;
+  width: max(100%, 180px);
+  max-width: min(260px, 75vw);
+  max-height: 210px;
+  z-index: 90;
+}
+.transaction-table-filter-menu .transaction-option-list {
+  max-height: 198px;
+}
+.transaction-table-filter-menu .transaction-category-option > button:first-child {
+  font-size: 11px;
+}
+.transaction-record-table {
+  width: 100%;
+  min-width: 760px;
+  table-layout: fixed;
+}
+.transaction-record-table .transaction-col-time { width: 19%; }
+.transaction-record-table .transaction-col-type { width: 10%; }
+.transaction-record-table .transaction-col-category { width: 17%; }
+.transaction-record-table .transaction-col-payment { width: 20%; }
+.transaction-record-table .transaction-col-amount { width: 20%; }
+.transaction-record-table .transaction-col-actions { width: 14%; }
+.transaction-record-table th {
+  padding: 11px 7px 9px;
+  overflow: visible;
+}
+.transaction-record-table td {
+  padding: 7px 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.transaction-record-table .transaction-date-filter {
+  width: 70%;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 5px;
+  font-size: 10px;
+}
+.transaction-record-table th:nth-child(3) .transaction-table-filter-trigger {
+  width: 80%;
+}
+.transaction-record-table th:nth-child(4) .transaction-table-filter-trigger {
+  width: 100%;
+}
+.transaction-record-table .transaction-time-cell {
+  font-size: 10px;
+  letter-spacing: -.1px;
+}
+.transaction-record-table .transaction-amount-cell {
+  overflow: visible;
+  white-space: nowrap;
+}
+.transaction-record-table .transaction-amount-cell b {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.transaction-record-table .transaction-amount-income,
+.transaction-record-table .transaction-amount-income b {
+  color: #15803d !important;
+}
+.transaction-record-table .transaction-amount-expense,
+.transaction-record-table .transaction-amount-expense b {
+  color: #111827 !important;
+}
+.transaction-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  overflow: visible !important;
+}
+.transaction-row-actions .transaction-edit-button {
+  min-height: 27px;
+  padding: 0 8px;
+  font-size: 10px;
+}
+.transaction-row-delete {
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  place-items: center;
+  padding: 0;
+  color: #111827;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+.transaction-row-delete:hover,
+.transaction-row-delete:focus-visible {
+  color: #000;
+  background: #f1f3f5;
+}
+.transaction-row-delete:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Budget period selector: one outlined horizontal group, text-only options. */
+.budget-form-grid .transaction-field-label,
+.budget-form-grid .transaction-field > .transaction-field-label {
+  display: block;
+  min-height: 15px;
+  margin: 0;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 15px;
+}
+.budget-period-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  min-height: 45px;
+  padding: 4px;
+  border: 1px solid #dce2ed;
+  border-radius: 8px;
+  background: #fff;
+}
+.budget-period-options button {
+  display: flex;
+  min-width: 0;
+  min-height: 35px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7px;
+  color: #586174;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.budget-period-options button.active {
+  color: #fff;
+  background: #3b67d9;
+  border: 0;
+  box-shadow: none;
+}
+.budget-period-icon { display: none !important; }
+.budget-form-grid .transaction-field > .transaction-field-label .required-star {
+  display: inline;
+  margin-left: 2px;
+  vertical-align: baseline;
+}
+@media (max-width: 640px) {
+  .transaction-record-table { min-width: 760px; }
+  .transaction-record-table .transaction-col-time { width: 19%; }
+  .transaction-record-table .transaction-col-type { width: 10%; }
+  .transaction-record-table .transaction-col-category { width: 17%; }
+  .transaction-record-table .transaction-col-payment { width: 20%; }
+  .transaction-record-table .transaction-col-amount { width: 20%; }
+  .transaction-record-table .transaction-col-actions { width: 14%; }
+  .budget-period-options { gap: 0; }
+  .budget-period-options button { min-height: 35px; font-size: 11px; }
+}
