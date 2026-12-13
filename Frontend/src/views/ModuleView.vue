@@ -792,8 +792,8 @@ function closeTransactionForm() {
             <p>{{ dateLabel(item.startDate) }} – {{ dateLabel(item.endDate) }}</p>
             <div class="budget-amount-line"><span>Allocated</span><b>{{ money(item.allocatedAmount) }}</b></div>
             <div class="budget-amount-line"><span>Spent</span><b>{{ money(budgetSpent(item)) }}</b></div>
-            <div class="finance-progress"><i :class="budgetSpent(item) > item.allocatedAmount ? 'progress-over' : ''" :style="{ width: percentage(budgetSpent(item), item.allocatedAmount) + '%' }"></i></div>
-            <div class="budget-progress-caption"><b>{{ percentage(budgetSpent(item), item.allocatedAmount) }}% used</b><span>{{ money(Number(item.allocatedAmount)-budgetSpent(item)) }} remaining</span></div>
+            <div class="finance-progress"><i :class="{ 'progress-over': budgetSpent(item) > item.allocatedAmount, 'progress-no-spend': budgetSpent(item) <= 0 }" :style="{ width: percentage(budgetSpent(item), item.allocatedAmount) + '%' }"></i></div>
+            <div class="budget-progress-caption" :class="{ 'budget-progress-empty': budgetSpent(item) <= 0 }"><b>{{ percentage(budgetSpent(item), item.allocatedAmount) }}% used</b><span>{{ money(Number(item.allocatedAmount)-budgetSpent(item)) }} remaining</span></div>
             <div v-if="item.status === 'Active'" class="budget-card-actions"><button type="button" class="finance-secondary-button" @click="openEditBudget(item)">Edit</button></div>
           </article>
         </div>
