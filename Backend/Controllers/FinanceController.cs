@@ -20,8 +20,11 @@ public sealed class FinanceController : ControllerBase
         User.FindFirstValue(ClaimTypes.NameIdentifier)
         ?? throw new UnauthorizedAccessException("Authentication is required.");
 
-    private static bool IsValidBudgetAmount(decimal amount) =>
-        amount > 0m && amount <= 99999999.99m && decimal.Round(amount, 2) == amount;
+    private static bool IsValidBudgetAmount(decimal amount)
+    {
+        var decimalPlaces = (decimal.GetBits(amount)[3] >> 16) & 0x7F;
+        return amount > 0m && amount <= 99999999.99m && decimalPlaces <= 2;
+    }
 
     private static bool IsValidBudgetDates(string periodType, DateOnly startDate, DateOnly endDate)
     {
