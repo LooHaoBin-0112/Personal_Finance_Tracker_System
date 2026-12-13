@@ -66,7 +66,7 @@ async function submit() {
 <template>
   <main class="auth-page">
     <section class="auth-shell auth-register">
-      <aside class="auth-promo" aria-hidden="true"></aside>
+      <aside class="auth-promo" aria-label="EasyFin brand"><div class="auth-brand"><span class="auth-brand-mark">E</span><span class="auth-brand-name">EasyFin</span></div></aside>
 
       <section class="auth-panel">
         <div class="auth-content">
