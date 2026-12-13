@@ -227,6 +227,15 @@ watch(() => route.query.action, action => {
 watch(() => transactionDraft.transactionType, () => {
   if (!activeCategories.value.some(item => item.categoryId === transactionDraft.categoryId)) transactionDraft.categoryId = ''
 })
+watch(categories, () => {
+  if (transactionDraft.categoryId && !activeCategories.value.some(item => item.categoryId === transactionDraft.categoryId)) transactionDraft.categoryId = ''
+  if (categoryFilter.value !== 'All' && !categories.value.some(item => item.categoryId === categoryFilter.value && item.status === 'Active')) categoryFilter.value = 'All'
+  if (budgetDraft.categoryId && !expenseCategories.value.some(item => item.categoryId === budgetDraft.categoryId)) budgetDraft.categoryId = ''
+})
+watch(paymentMethods, () => {
+  if (transactionDraft.paymentMethodId && !activePaymentMethods.value.some(item => item.paymentMethodId === transactionDraft.paymentMethodId)) transactionDraft.paymentMethodId = ''
+  if (paymentFilter.value !== 'All' && !activePaymentMethods.value.some(item => item.paymentMethodId === paymentFilter.value)) paymentFilter.value = 'All'
+})
 watch(selectedGoalId, async () => {
   if (pageKey.value === 'savings' && selectedGoalId.value) {
     try { await loadContributions() } catch (error) { fail(error) }
@@ -341,7 +350,7 @@ async function submitBudget() {
       parsed.getDate() === Number(value.slice(8, 10))
   }
 
-  budgetErrors.category = !budgetDraft.categoryId ? 'Please select a category.' : ''
+  budgetErrors.category = !expenseCategories.value.some(item => item.categoryId === budgetDraft.categoryId) ? 'Please select an active expense category.' : ''
   if (!rawAmount) budgetErrors.amount = 'Please enter an allocated amount.'
   else if (!/^\d+(?:\.\d{1,2})?$/.test(rawAmount)) budgetErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
   else if (!Number.isFinite(amount) || amount <= 0) budgetErrors.amount = 'Amount must be greater than RM 0.00.'
@@ -371,7 +380,12 @@ async function submitBudget() {
     closeBudgetForm()
     await refreshBudgets()
   } catch (error) {
-    if (error.status === 409) {
+    if (error.status === 410) {
+      fail(error)
+      showForm.value = false
+      editingBudgetId.value = ''
+      await refreshBudgets()
+    } else if (error.status === 409) {
       budgetOverlapTarget.value = { ...budgetDraft, editingBudgetId: editingBudgetId.value }
     } else if (error.status === 400 && /amount/i.test(error.message)) {
       budgetErrors.amount = error.message
@@ -565,7 +579,7 @@ function openEdit(item) {
   resetMessages()
   editingTransactionId.value = item.transactionId
   Object.assign(transactionDraft, { amount: String(item.amount), transactionType: item.transactionType, transactionDate: item.transactionDate, transactionTime: String(item.transactionTime || '00:00:00').slice(0,5), description: item.description || '', categoryId: item.categoryId, paymentMethodId: item.paymentMethodId || '' })
-  Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
+  Object.assign(transactionErrors, { amount: '', date: '', time: '', category: '', paymentMethod: '', description: '', categoryName: '', paymentMethodName: '' })
   showCategoryForm.value = false
   showPaymentForm.value = false
   showForm.value = true
@@ -580,7 +594,13 @@ async function confirmDeleteTransaction() {
     await api('/api/finance/transactions/' + encodeURIComponent(transactionDeleteTarget.value.transactionId), { method: 'DELETE' })
     transactionDeleteTarget.value = null
     await refreshTransactions()
-  } catch (error) { fail(error) } finally { saving.value = false }
+  } catch (error) {
+    if (error.status === 404) {
+      transactionDeleteTarget.value = null
+      await refreshTransactions()
+      fail(new Error('This transaction was already deleted. The records have been refreshed.'))
+    } else fail(error)
+  } finally { saving.value = false }
 }
 async function refreshTransactions() {
   transactions.value = await api(query('/api/finance/transactions'))
@@ -609,7 +629,7 @@ function openCreate() {
   if (pageKey.value === 'transactions') {
     Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
     setTransactionDateTime()
-    Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
+    Object.assign(transactionErrors, { amount: '', date: '', time: '', category: '', paymentMethod: '', description: '', categoryName: '', paymentMethodName: '' })
     showCategoryForm.value = false
     showPaymentForm.value = false
   }
@@ -621,7 +641,7 @@ function closeTransactionForm() {
   editingTransactionId.value = ''
   Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
   setTransactionDateTime()
-  Object.assign(transactionErrors, { amount: '', date: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
+  Object.assign(transactionErrors, { amount: '', date: '', time: '', category: '', paymentMethod: '', description: '', categoryName: '', paymentMethodName: '' })
   showCategoryForm.value = false
   showPaymentForm.value = false
 }
