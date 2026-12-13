@@ -18,11 +18,9 @@ const now = new Date()
 const customStart = ref([now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), '01'].join('-'))
 const customEnd = ref([now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-'))
 const doughnutCanvas = ref(null)
-const incomeCanvas = ref(null)
-const expenseCanvas = ref(null)
+const trendCanvas = ref(null)
 let doughnutChart
-let incomeChart
-let expenseChart
+let trendChart
 const currentYear = new Date().getFullYear()
 const months = [{ value: '01', label: 'Jan' }, { value: '02', label: 'Feb' }, { value: '03', label: 'Mar' }, { value: '04', label: 'Apr' }, { value: '05', label: 'May' }, { value: '06', label: 'Jun' }, { value: '07', label: 'Jul' }, { value: '08', label: 'Aug' }, { value: '09', label: 'Sep' }, { value: '10', label: 'Oct' }, { value: '11', label: 'Nov' }, { value: '12', label: 'Dec' }]
 // Format a local calendar date without converting it to UTC.
@@ -104,43 +102,93 @@ async function loadDashboard() {
     if (!loadError.value) renderCharts()
   }
 }
-// Draw doughnut and two tall monthly bar charts; destroy old instances before recreating them.
+// Render one distribution doughnut and one grouped monthly chart; dispose previous instances first.
 function renderCharts() {
-  if (!doughnutCanvas.value || !incomeCanvas.value || !expenseCanvas.value) return
+  if (!doughnutCanvas.value || !trendCanvas.value) return
   doughnutChart?.destroy()
-  incomeChart?.destroy()
-  expenseChart?.destroy()
+  trendChart?.destroy()
+  const hasActivity = totalActivity.value > 0
   doughnutChart = new Chart(doughnutCanvas.value, {
     type: 'doughnut',
-    data: { labels: ['Income', 'Expenses'], datasets: [{ data: totalActivity.value > 0 ? [income.value, expense.value] : [1], backgroundColor: totalActivity.value > 0 ? ['#16a34a', '#5276c8'] : ['#ffffff'], borderWidth: 0, hoverOffset: 4 }] },
-    options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false }, tooltip: { enabled: totalActivity.value > 0, callbacks: { label: context => context.label + ': ' + money(context.raw) } } } }
+    data: {
+      labels: ['Income', 'Expenses'],
+      datasets: [{
+        data: hasActivity ? [income.value, expense.value] : [1],
+        backgroundColor: hasActivity ? ['#16a34a', '#5276c8'] : ['#ffffff'],
+        borderColor: hasActivity ? ['#16a34a', '#5276c8'] : ['#ffffff'],
+        borderWidth: 0,
+        hoverOffset: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '72%',
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: hasActivity, callbacks: { label: context => context.label + ': ' + money(context.raw) } }
+      }
+    }
   })
-  const labels = trendData.value.map(x => x.label)
-  // Draw readable monetary values above each visible monthly bar.
-  const amountLabelPlugin = { id: 'amountLabels', afterDatasetsDraw(chartInstance) {
-    const ctx = chartInstance.ctx
-    ctx.save()
-    ctx.fillStyle = '#111827'
-    ctx.font = '600 10px Inter, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'bottom'
-    chartInstance.data.datasets.forEach((dataset, datasetIndex) => {
-      const meta = chartInstance.getDatasetMeta(datasetIndex)
-      meta.data.forEach((bar, index) => {
-        const value = dataset.data[index]
-        if (value > 0) ctx.fillText(props.showAmounts ? Number(value).toLocaleString('en-MY', { maximumFractionDigits: 0 }) : '•••', bar.x, bar.y - 5)
+  const compactAmount = value => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 0 }).format(Number(value || 0))
+  // Keep each month's Income and Expense bars adjacent, in that order.
+  const amountLabelPlugin = {
+    id: 'monthlyAmountLabels',
+    afterDatasetsDraw(chartInstance) {
+      const ctx = chartInstance.ctx
+      ctx.save()
+      ctx.fillStyle = '#111827'
+      ctx.font = '600 10px Inter, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'bottom'
+      chartInstance.data.datasets.forEach((dataset, datasetIndex) => {
+        const meta = chartInstance.getDatasetMeta(datasetIndex)
+        meta.data.forEach((bar, index) => {
+          const value = dataset.data[index]
+          if (value > 0) ctx.fillText(props.showAmounts ? compactAmount(value) : '•••', bar.x, bar.y - 5)
+        })
       })
-    })
-    ctx.restore()
-  } }
-  const baseOptions = { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24, left: 4, right: 8, bottom: 2 } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => money(context.raw) } } }, scales: { x: { grid: { display: false }, ticks: { color: '#667085', font: { size: 10 } } }, y: { beginAtZero: true, grid: { color: '#edf0f4' }, ticks: { color: '#667085', font: { size: 9 }, callback: value => props.showAmounts ? Number(value).toLocaleString('en-MY') : '•••' } } } }
-  incomeChart = new Chart(incomeCanvas.value, { type: 'bar', data: { labels, datasets: [{ data: trendData.value.map(x => x.income), backgroundColor: '#16a34a', borderRadius: 5, maxBarThickness: 34 }] }, options: baseOptions, plugins: [amountLabelPlugin] })
-  expenseChart = new Chart(expenseCanvas.value, { type: 'bar', data: { labels, datasets: [{ data: trendData.value.map(x => x.expense), backgroundColor: '#5276c8', borderRadius: 5, maxBarThickness: 34 }] }, options: baseOptions, plugins: [amountLabelPlugin] })
+      ctx.restore()
+    }
+  }
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { top: 25, left: 5, right: 10, bottom: 2 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: context => context.dataset.label + ': ' + money(context.raw) } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#667085', font: { size: 10 } } },
+      y: {
+        beginAtZero: true,
+        grid: { color: '#edf0f4' },
+        ticks: {
+          color: '#667085',
+          font: { size: 9 },
+          callback: value => props.showAmounts ? compactAmount(value) : '•••'
+        }
+      }
+    }
+  }
+  trendChart = new Chart(trendCanvas.value, {
+    type: 'bar',
+    data: {
+      labels: trendData.value.map(item => item.label),
+      datasets: [
+        { label: 'Income', data: trendData.value.map(item => item.income), backgroundColor: '#16a34a', borderRadius: 4, maxBarThickness: 24, categoryPercentage: .72, barPercentage: .86 },
+        { label: 'Expenses', data: trendData.value.map(item => item.expense), backgroundColor: '#5276c8', borderRadius: 4, maxBarThickness: 24, categoryPercentage: .72, barPercentage: .86 }
+      ]
+    },
+    options: chartOptions,
+    plugins: [amountLabelPlugin]
+  })
 }
 watch([income, expense, incomePercent, expensePercent, trendData, () => props.showAmounts], async () => { await nextTick(); if (!loading.value && !loadError.value) renderCharts() })
 watch([period, selectedMonth, selectedYear], () => { if (!years.value.includes(Number(selectedYear.value))) selectedYear.value = currentYear })
 onMounted(loadDashboard)
-onBeforeUnmount(() => { doughnutChart?.destroy(); incomeChart?.destroy(); expenseChart?.destroy() })
+onBeforeUnmount(() => { doughnutChart?.destroy(); trendChart?.destroy() })
 </script>
 
 <template>
@@ -171,34 +219,31 @@ onBeforeUnmount(() => { doughnutChart?.destroy(); incomeChart?.destroy(); expens
     </section>
 
     <section class="analytics-section dashboard-analytics-section">
-      <div class="dashboard-analytics-heading">
-        <div><h2>Financial Analytics</h2><p>{{ range.label }} · Income and expense distribution</p></div>
-        <select class="dashboard-analytics-selector" aria-label="Chart type"><option>Income vs Expense</option></select>
-      </div>
-      <article class="chart-card dashboard-distribution-card">
-        <div v-if="!loading && !loadError" class="dashboard-distribution-content">
-          <div class="dashboard-doughnut-wrap">
-            <span class="dashboard-chart-percent dashboard-percent-income">{{ incomePercent.toFixed(1) }}%</span>
-            <div class="doughnut-canvas"><canvas ref="doughnutCanvas"></canvas></div>
-            <span class="dashboard-chart-percent dashboard-percent-expense">{{ expensePercent.toFixed(1) }}%</span>
+      <article class="chart-card dashboard-analytics-panel">
+        <div class="dashboard-analytics-heading">
+          <h2>Financial Analytics</h2>
+          <select class="dashboard-analytics-selector" aria-label="Chart type"><option>Income vs Expense</option></select>
+        </div>
+        <div class="dashboard-analytics-grid">
+          <div class="dashboard-distribution-card">
+            <div class="dashboard-distribution-content">
+              <div class="dashboard-doughnut-wrap">
+                <span v-if="totalActivity > 0" class="dashboard-chart-percent dashboard-percent-income">{{ Math.round(incomePercent) }}%</span>
+                <div class="doughnut-canvas"><canvas ref="doughnutCanvas"></canvas></div>
+                <span v-if="totalActivity > 0" class="dashboard-chart-percent dashboard-percent-expense">{{ Math.round(expensePercent) }}%</span>
+              </div>
+              <div class="dashboard-chart-legend">
+                <div><i class="income-square"></i><span>Income</span><b>{{ money(income) }}</b></div>
+                <div><i class="expense-square"></i><span>Expenses</span><b>{{ money(expense) }}</b></div>
+              </div>
+            </div>
           </div>
-          <div class="dashboard-chart-legend">
-            <div><i class="income-square"></i><span>Income</span><b>{{ money(income) }}</b></div>
-            <div><i class="expense-square"></i><span>Expenses</span><b>{{ money(expense) }}</b></div>
+          <div class="dashboard-trends-panel">
+            <div class="dashboard-trend-heading"><h3>Income &amp; Expense Trend</h3><div class="dashboard-trend-legend"><span><i class="income-square"></i>Income</span><span><i class="expense-square"></i>Expenses</span></div></div>
+            <div class="dashboard-trend-canvas"><canvas ref="trendCanvas"></canvas></div>
           </div>
         </div>
-        <div v-if="!loading && !loadError && totalActivity === 0" class="dashboard-chart-empty">No income or expense records in this period yet.</div>
       </article>
-      <div class="dashboard-trends-grid">
-        <article class="chart-card dashboard-trend-card">
-          <div class="dashboard-trend-heading"><h3>Income Trend</h3><span class="income-square"></span></div>
-          <div class="dashboard-trend-canvas"><canvas ref="incomeCanvas"></canvas></div>
-        </article>
-        <article class="chart-card dashboard-trend-card">
-          <div class="dashboard-trend-heading"><h3>Expense Trend</h3><span class="expense-square"></span></div>
-          <div class="dashboard-trend-canvas"><canvas ref="expenseCanvas"></canvas></div>
-        </article>
-      </div>
     </section>
   </div>
 </template>
