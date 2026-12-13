@@ -150,7 +150,8 @@ async function api(path, options = {}) {
   let data
   try { data = body ? JSON.parse(body) : null } catch { data = body }
   if (!response.ok) {
-    const message = typeof data === 'string' ? data : data?.title || data?.detail || data?.message
+    const validationDetails = data?.errors && typeof data.errors === 'object' ? Object.values(data.errors).flat().filter(Boolean).join(' ') : ''
+    const message = typeof data === 'string' ? data : data?.message || data?.detail || validationDetails || data?.title
     if (response.status === 401) {
       throw new Error(message || 'Your session has expired. Please log in again.')
     }
@@ -259,7 +260,7 @@ async function submitTransaction() {
   const description = String(transactionDraft.description ?? '').trim()
   if (!rawAmount) transactionErrors.amount = 'Please enter an amount.'
   else if (!/^\d+(?:\.\d{1,2})?$/.test(rawAmount)) transactionErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
-  else if (!isValidMoneyInput(rawAmount)) transactionErrors.amount = 'Amount must be between RM 0.01 and RM 99,999,999.99.'
+  else if (!isValidMoneyInput(rawAmount)) transactionErrors.amount = 'Enter an amount greater than RM 0.00 with no more than 2 decimal places.'
   if (!date || !isValidDateOnly(date)) transactionErrors.date = 'Please enter a valid transaction date.'
   else if (date > getLocalDate()) transactionErrors.date = 'Date cannot be later than today.'
   if (!time || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) transactionErrors.time = 'Please enter a valid transaction time.'
@@ -269,10 +270,6 @@ async function submitTransaction() {
   if (Array.from(description).length > 30) transactionErrors.description = 'Description cannot exceed 30 characters.'
   else if (hasControlCharacters(description)) transactionErrors.description = 'Description contains unsupported control characters.'
   if (Object.values(transactionErrors).some(Boolean)) return
-  if (transactionDraft.transactionType === 'Expense' && amount > availableIncomeBalance.value) {
-    transactionErrors.amount = 'Expense cannot exceed your available income balance.'
-    return
-  }
   saving.value = true
   try {
     const payload = { amount, transactionDate: date, transactionTime: time + ':00', transactionType: transactionDraft.transactionType, description: description || null, categoryId: transactionDraft.categoryId, paymentMethodId: transactionDraft.paymentMethodId }
@@ -287,7 +284,7 @@ async function submitTransaction() {
       showForm.value = false
       editingTransactionId.value = ''
       await refreshTransactions()
-    } else if (error.status === 400 && /amount|balance/i.test(error.message)) transactionErrors.amount = error.message
+    } else if (error.status === 400 && /amount|balance/i.test(error.message)) transactionErrors.amount = 'Please check the amount and try again.'
     else if (error.status === 400 && /date/i.test(error.message)) transactionErrors.date = error.message
     else if (error.status === 400 && /time/i.test(error.message)) transactionErrors.time = error.message
     else if (error.status === 400 && /category|type/i.test(error.message)) {
@@ -365,7 +362,7 @@ async function submitBudget() {
   if (!rawAmount) budgetErrors.amount = 'Please enter an allocated amount.'
   else if (!/^\d+(?:\.\d{1,2})?$/.test(rawAmount)) budgetErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
   else if (!Number.isFinite(amount) || amount <= 0) budgetErrors.amount = 'Amount must be greater than RM 0.00.'
-  else if (amount > maximumAmount) budgetErrors.amount = 'Amount cannot exceed RM 99,999,999.99.'
+  else if (amount > maximumAmount) budgetErrors.amount = 'This amount is outside the supported range. Please enter a smaller amount.'
 
   budgetErrors.startDate = !budgetDraft.startDate
     ? 'Please select a start date.'
@@ -399,7 +396,7 @@ async function submitBudget() {
     } else if (error.status === 409) {
       budgetOverlapTarget.value = { ...budgetDraft, editingBudgetId: editingBudgetId.value }
     } else if (error.status === 400 && /amount/i.test(error.message)) {
-      budgetErrors.amount = error.message
+      budgetErrors.amount = 'Please check the allocated amount and try again.'
     } else if (error.status === 400 && /category/i.test(error.message)) {
       budgetErrors.category = error.message
       await loadShared()
@@ -695,7 +692,8 @@ function closeTransactionForm() {
               </div>
             </div>
             <label class="transaction-field"><span>Amount (RM)<b class="required-star">*</b></span>
-              <input v-model="transactionDraft.amount" :class="{ 'is-invalid': transactionErrors.amount }" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" placeholder="0.00" @input="transactionErrors.amount = ''" />
+              <input v-model="transactionDraft.amount" :class="{ 'is-invalid': transactionErrors.amount }" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" @input="transactionErrors.amount = ''" />
+              <small class="transaction-field-hint">Enter the amount shown on your receipt or statement.</small>
               <small v-if="transactionErrors.amount" class="transaction-field-error">{{ transactionErrors.amount }}</small>
             </label>
             <label class="transaction-field"><span>Date<b class="required-star">*</b></span>
@@ -756,7 +754,7 @@ function closeTransactionForm() {
               <th>PAYMENT METHOD
                 <TransactionOptionDropdown label="Payment Method" v-model="paymentFilter" :options="activePaymentMethods" id-key="paymentMethodId" name-key="paymentMethodName" placeholder="All payment methods" add-label="" :filter-mode="true" all-label="All payment methods" @remove="paymentMethodToDelete = $event" />
               </th>
-              <th class="finance-align-right">AMOUNT</th><th aria-label="Actions"></th>
+              <th>AMOUNT<span class="transaction-header-filter-spacer" aria-hidden="true"></span></th><th aria-label="Actions"></th>
             </tr></thead>
             <tbody>
               <tr v-for="item in filteredTransactions" :key="item.transactionId">
