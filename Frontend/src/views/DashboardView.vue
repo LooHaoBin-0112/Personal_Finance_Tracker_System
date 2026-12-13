@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Chart, registerables } from 'chart.js'
 import FinancialMetric from '../components/dashboard/FinancialMetric.vue'
@@ -75,7 +75,11 @@ async function loadDashboard() {
     if (!years.value.includes(Number(selectedYear.value))) selectedYear.value = currentYear
   } catch (e) {
     loadError.value = e?.message || 'Unable to load your financial overview. Please refresh and try again.'
-  } finally { loading.value = false }
+  } finally {
+    loading.value = false
+    await nextTick()
+    if (!loadError.value) renderChart()
+  }
 }
 function renderChart() {
   if (!chartCanvas.value) return
@@ -108,7 +112,7 @@ function renderChart() {
 }
 watch([income, expense, centerLabel, () => props.showAmounts], renderChart)
 watch(period, () => { if (!years.value.includes(Number(selectedYear.value))) selectedYear.value = currentYear })
-onMounted(async () => { await loadDashboard(); renderChart() })
+onMounted(loadDashboard)
 onBeforeUnmount(() => chart?.destroy())
 </script>
 
