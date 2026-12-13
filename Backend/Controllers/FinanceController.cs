@@ -78,14 +78,21 @@ public sealed class FinanceController : ControllerBase
     private static DateTime MalaysiaNow() => DateTime.UtcNow.AddHours(8);
     private static DateOnly MalaysiaToday() => DateOnly.FromDateTime(MalaysiaNow());
 
+    private static int CountUnicodeScalars(string value)
+    {
+        var count = 0;
+        foreach (var rune in value.EnumerateRunes()) count++;
+        return count;
+    }
+
     private static bool IsValidDescription(string? value) =>
         string.IsNullOrWhiteSpace(value) ||
-        (!value.Any(char.IsControl) && value.Trim().EnumerateRunes().Count() <= 30);
+        (!value.Any(char.IsControl) && CountUnicodeScalars(value.Trim()) <= 30);
 
     private static bool IsValidOptionName(string? value) =>
         !string.IsNullOrWhiteSpace(value) &&
         !value.Any(char.IsControl) &&
-        value.Trim().EnumerateRunes().Count() is >= 1 and <= 30;
+        CountUnicodeScalars(value.Trim()) is >= 1 and <= 30;
 
     [HttpGet("health")]
     [AllowAnonymous]
