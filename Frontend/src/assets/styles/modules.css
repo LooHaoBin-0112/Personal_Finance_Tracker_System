@@ -377,6 +377,8 @@
 .finance-progress i,
 .finance-progress em { display: block; height: 100%; background: #6b7ee8; border-radius: inherit; }
 .finance-progress i.progress-over { background: #e36b73; }
+.finance-progress i.progress-no-spend { background: transparent; }
+.budget-progress-caption.budget-progress-empty b { color: #7d8797; }
 .finance-budget-card > small { display: block; margin-top: 7px; color: #929bad; font-size: 9px; }
 .finance-savings-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; gap: 14px; }
 .finance-goal-list,
