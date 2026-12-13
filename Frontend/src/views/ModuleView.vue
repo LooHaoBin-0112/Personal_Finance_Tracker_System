@@ -425,7 +425,10 @@ async function confirmReplaceBudget() {
     budgetOverlapTarget.value = null
     closeBudgetForm()
     await refreshBudgets()
-  } catch (error) { fail(error) } finally { saving.value = false }
+  } catch (error) {
+    if (error.status === 409) await refreshBudgets()
+    fail(error)
+  } finally { saving.value = false }
 }
 function dateOnlyPlusDays(dateValue, days) {
   const date = new Date(dateValue + 'T12:00:00')
