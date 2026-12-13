@@ -1,332 +1,159 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { Chart, registerables } from 'chart.js'
 import FinancialMetric from '../components/dashboard/FinancialMetric.vue'
+import { apiRequest } from '../api'
 
 Chart.register(...registerables)
-
-const props = defineProps({
-  showAmounts: {
-    type: Boolean,
-    default: true,
-  },
+const props = defineProps({ showAmounts: { type: Boolean, default: true } })
+const transactions = ref([])
+const budgets = ref([])
+const loading = ref(true)
+const loadError = ref('')
+const period = ref('Monthly')
+const selectedMonth = ref(String(new Date().getMonth() + 1).padStart(2, '0'))
+const selectedYear = ref(new Date().getFullYear())
+const now = new Date()
+const customStart = ref([now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), '01'].join('-'))
+const customEnd = ref([now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-'))
+const chartCanvas = ref(null)
+let chart
+const currentYear = new Date().getFullYear()
+function today() {
+  const d = new Date()
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+}
+const earliestYear = computed(() => {
+  const years = transactions.value.map(x => Number(String(x.transactionDate).slice(0, 4))).filter(Number.isFinite)
+  return years.length ? Math.min(currentYear, ...years) : currentYear
 })
-
-const incomeCanvas = ref(null)
-const trendCanvas = ref(null)
-const firstChoice = ref('Income vs Expenses')
-const secondChoice = ref('Spending Trend')
-
-let incomeChart
-let trendChart
-
-const metrics = [
-  {
-    label: 'Total Income',
-    amount: 'RM 5,240.00',
-    change: '+12.8%',
-    changeLabel: 'vs last month',
-    icon: '↗',
-    trend: 'positive',
-  },
-  {
-    label: 'Total Expenses',
-    amount: 'RM 2,180.00',
-    change: '+4.2%',
-    changeLabel: 'vs last month',
-    icon: '↘',
-    trend: 'negative',
-  },
-  {
-    label: 'Net Cash Flow',
-    amount: 'RM 3,060.00',
-    change: '+18.4%',
-    changeLabel: 'vs last month',
-    icon: '◈',
-    trend: 'positive',
-  },
-  {
-    label: 'Savings Contribution',
-    amount: 'RM 1,000.00',
-    change: '+8.5%',
-    changeLabel: 'vs last month',
-    icon: '◎',
-    trend: 'positive',
-  },
-  {
-    label: 'Budget Remaining',
-    amount: 'RM 820.00',
-    change: '68%',
-    changeLabel: 'budget used',
-    icon: '▤',
-    trend: 'neutral',
-  },
-  {
-    label: 'Outstanding Debt',
-    amount: 'RM 500.00',
-    change: '2',
-    changeLabel: 'active records',
-    icon: '⇄',
-    trend: 'neutral',
-  },
-]
-
-const recentTransactions = [
-  {
-    id: 'MS',
-    name: 'Monthly salary',
-    category: 'Salary',
-    date: 'Dec 04, 2026',
-    paymentMethod: 'Bank Transfer',
-    amount: '+ RM 4,800.00',
-    type: 'income',
-  },
-  {
-    id: 'GS',
-    name: 'Grocery shopping',
-    category: 'Groceries',
-    date: 'Dec 03, 2026',
-    paymentMethod: 'Touch ’n Go',
-    amount: '- RM 186.50',
-    type: 'expense',
-  },
-  {
-    id: 'EB',
-    name: 'Electricity bill',
-    category: 'Utilities',
-    date: 'Dec 02, 2026',
-    paymentMethod: 'Online Banking',
-    amount: '- RM 92.00',
-    type: 'expense',
-  },
-]
-
-function createIncomeChart() {
-  const showCategoryBreakdown = firstChoice.value === 'Category Breakdown'
-
-  incomeChart?.destroy()
-  incomeChart = new Chart(incomeCanvas.value, {
+const years = computed(() => Array.from({ length: currentYear - earliestYear.value + 1 }, (_, i) => currentYear - i))
+const months = [{ value: '01', label: 'January' }, { value: '02', label: 'February' }, { value: '03', label: 'March' }, { value: '04', label: 'April' }, { value: '05', label: 'May' }, { value: '06', label: 'June' }, { value: '07', label: 'July' }, { value: '08', label: 'August' }, { value: '09', label: 'September' }, { value: '10', label: 'October' }, { value: '11', label: 'November' }, { value: '12', label: 'December' }]
+const range = computed(() => {
+  if (period.value === 'Today') return { start: today(), end: today(), label: 'Today' }
+  if (period.value === 'Yearly') return { start: selectedYear.value + '-01-01', end: selectedYear.value + '-12-31', label: String(selectedYear.value) }
+  if (period.value === 'Custom') return { start: customStart.value, end: customEnd.value, label: 'Custom period' }
+  const start = selectedYear.value + '-' + selectedMonth.value + '-01'
+  const last = new Date(Number(selectedYear.value), Number(selectedMonth.value), 0)
+  const end = [last.getFullYear(), String(last.getMonth() + 1).padStart(2, '0'), String(last.getDate()).padStart(2, '0')].join('-')
+  return { start, end, label: months[Number(selectedMonth.value) - 1].label + ' ' + selectedYear.value }
+})
+const rows = computed(() => transactions.value.filter(x => {
+  const date = String(x.transactionDate).slice(0, 10)
+  return date >= range.value.start && date <= range.value.end
+}))
+const income = computed(() => rows.value.filter(x => x.transactionType === 'Income').reduce((s, x) => s + Number(x.amount), 0))
+const expense = computed(() => rows.value.filter(x => x.transactionType === 'Expense').reduce((s, x) => s + Number(x.amount), 0))
+const net = computed(() => income.value - expense.value)
+const budgetRemaining = computed(() => budgets.value.filter(b => b.status === 'Active' && b.startDate <= range.value.end && b.endDate >= range.value.start).reduce((sum, b) => {
+  const spent = transactions.value.filter(x => x.transactionType === 'Expense' && x.categoryId === b.categoryId && x.transactionDate >= b.startDate && x.transactionDate <= b.endDate && x.transactionDate >= range.value.start && x.transactionDate <= range.value.end).reduce((s, x) => s + Number(x.amount), 0)
+  return sum + Number(b.allocatedAmount) - spent
+}, 0))
+const incomePercent = computed(() => income.value + expense.value > 0 ? income.value / (income.value + expense.value) * 100 : 0)
+const money = value => props.showAmounts ? Number(value || 0).toLocaleString('en-MY', { style: 'currency', currency: 'MYR' }) : '••••••'
+const metrics = computed(() => [
+  { label: 'Budget Remaining', amount: money(budgetRemaining.value), change: budgets.value.filter(x => x.status === 'Active').length, changeLabel: 'active budgets', icon: '▤', trend: 'neutral', to: '/budget' },
+  { label: 'Savings', amount: '—', change: '—', changeLabel: 'Not available yet', icon: '◎', trend: 'neutral', to: '/savings', placeholder: true },
+  { label: 'Outstanding Bills', amount: '—', change: '—', changeLabel: 'Not available yet', icon: '↻', trend: 'neutral', to: '/recurring', placeholder: true },
+  { label: 'Total Income', amount: money(income.value), change: '', changeLabel: range.value.label, icon: '↗', trend: 'positive', to: '/transactions' },
+  { label: 'Total Expenses', amount: money(expense.value), change: '', changeLabel: range.value.label, icon: '↘', trend: 'neutral', to: '/transactions' },
+  { label: 'Net Cash Flow', amount: money(net.value), change: '', changeLabel: range.value.label, icon: '◈', trend: net.value >= 0 ? 'positive' : 'neutral', to: '/transactions' },
+])
+const centerLabel = computed(() => props.showAmounts ? incomePercent.value.toFixed(1) + '%' : '•••')
+async function loadDashboard() {
+  loading.value = true
+  loadError.value = ''
+  try {
+    const result = await Promise.all([apiRequest('/api/finance/transactions'), apiRequest('/api/finance/budgets')])
+    transactions.value = Array.isArray(result[0]) ? result[0] : []
+    budgets.value = Array.isArray(result[1]) ? result[1] : []
+    if (!years.value.includes(Number(selectedYear.value))) selectedYear.value = currentYear
+  } catch (e) {
+    loadError.value = e?.message || 'Unable to load your financial overview. Please refresh and try again.'
+  } finally { loading.value = false }
+}
+function renderChart() {
+  if (!chartCanvas.value) return
+  chart?.destroy()
+  chart = new Chart(chartCanvas.value, {
     type: 'doughnut',
-    data: {
-      labels: showCategoryBreakdown
-        ? ['Food', 'Transport', 'Bills', 'Other']
-        : ['Income', 'Expenses'],
-      datasets: [
-        {
-          data: showCategoryBreakdown ? [820, 420, 510, 430] : [5240, 2180],
-          backgroundColor: ['#5878e7', '#dce3f3', '#91a6ed', '#b9c7ee'],
-          borderWidth: 0,
-          hoverOffset: 5,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '72%',
-      plugins: {
-        legend: { display: false },
-      },
-    },
+    data: { labels: ['Income', 'Expenses'], datasets: [{ data: [income.value, expense.value], backgroundColor: ['#20a477', '#8793a8'], hoverBackgroundColor: ['#168a64', '#6f7c92'], borderWidth: 0, hoverOffset: 5 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '74%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.label + ': ' + money(c.raw) } } } },
+    plugins: [{
+      id: 'incomeShareCenter',
+      afterDraw(instance) {
+        const area = instance.chartArea
+        if (!area) return
+        const ctx = instance.ctx
+        const x = (area.left + area.right) / 2
+        const y = (area.top + area.bottom) / 2
+        ctx.save()
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = '#263248'
+        ctx.font = '700 22px Inter, sans-serif'
+        ctx.fillText(centerLabel.value, x, y - 5)
+        ctx.fillStyle = '#8993a4'
+        ctx.font = '500 10px Inter, sans-serif'
+        ctx.fillText('Income share', x, y + 16)
+        ctx.restore()
+      }
+    }]
   })
 }
-
-function createTrendChart() {
-  const showIncomeTrend = secondChoice.value === 'Income Trend'
-
-  trendChart?.destroy()
-  trendChart = new Chart(trendCanvas.value, {
-    type: 'line',
-    data: {
-      labels: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-      datasets: [
-        {
-          data: showIncomeTrend
-            ? [3100, 3600, 3400, 4200, 4500, 5240]
-            : [1800, 2100, 1950, 2350, 2050, 2180],
-          borderColor: '#5878e7',
-          backgroundColor: 'rgba(88, 120, 231, 0.10)',
-          fill: true,
-          tension: 0.38,
-          borderWidth: 2.5,
-          pointRadius: 3,
-          pointBackgroundColor: '#5878e7',
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          border: { display: false },
-          ticks: { color: '#9299a8', font: { size: 10 } },
-        },
-        y: {
-          grid: { color: '#eef0f4' },
-          border: { display: false },
-          ticks: {
-            color: '#9299a8',
-            font: { size: 10 },
-            callback: (value) => `RM ${Number(value).toLocaleString('en-MY')}`,
-          },
-        },
-      },
-    },
-  })
-}
-
-function updateCharts() {
-  if (!incomeCanvas.value || !trendCanvas.value) {
-    return
-  }
-
-  createIncomeChart()
-  createTrendChart()
-}
-
-onMounted(updateCharts)
-
-watch([firstChoice, secondChoice], updateCharts)
-
-onBeforeUnmount(() => {
-  incomeChart?.destroy()
-  trendChart?.destroy()
-})
+watch([income, expense, centerLabel, () => props.showAmounts], renderChart)
+watch(period, () => { if (!years.value.includes(Number(selectedYear.value))) selectedYear.value = currentYear })
+onMounted(async () => { await loadDashboard(); renderChart() })
+onBeforeUnmount(() => chart?.destroy())
 </script>
 
 <template>
-  <div class="page-heading">
-    <div>
-      <h1>Dashboard</h1>
-    </div>
+  <div class="dashboard-page">
+    <div class="page-heading"><div><h1>Dashboard</h1><p>Your financial position at a glance.</p></div></div>
+    <section class="overview-panel">
+      <div class="section-heading dashboard-overview-heading">
+        <div><h2>Financial Overview</h2><p>{{ range.label }}</p></div>
+        <div class="dashboard-period-controls">
+          <select v-model="period" aria-label="Choose dashboard period">
+            <option value="Today">Today</option><option value="Monthly">Monthly</option><option value="Yearly">Yearly</option><option value="Custom">Custom</option>
+          </select>
+          <select v-if="period === 'Monthly'" v-model="selectedMonth" aria-label="Choose month">
+            <option v-for="month in months" :key="month.value" :value="month.value">{{ month.label }}</option>
+          </select>
+          <select v-if="period === 'Monthly' || period === 'Yearly'" v-model.number="selectedYear" aria-label="Choose year">
+            <option v-for="year in years" :key="year" :value="year">{{ year }}</option>
+          </select>
+          <template v-if="period === 'Custom'">
+            <input v-model="customStart" type="date" :max="customEnd || today()" aria-label="Custom start date" />
+            <input v-model="customEnd" type="date" :min="customStart" :max="today()" aria-label="Custom end date" />
+          </template>
+        </div>
+      </div>
+      <div v-if="loadError" class="dashboard-load-error" role="alert">{{ loadError }} <button type="button" @click="loadDashboard">Retry</button></div>
+      <div v-else-if="loading" class="dashboard-loading">Loading your financial data…</div>
+      <div v-else class="metrics-grid">
+        <RouterLink v-for="(metric, index) in metrics" :key="metric.label" :to="metric.to" class="dashboard-metric-link">
+          <FinancialMetric :metric="metric" :show-amount="props.showAmounts" :class="{ 'right-divider': index % 3 !== 2, 'bottom-divider': index < 3, 'metric-placeholder': metric.placeholder }" />
+        </RouterLink>
+      </div>
+    </section>
+    <section class="analytics-section">
+      <div class="section-heading analytics-title"><div><h2>Financial Analytics</h2><p>Income and expenses for {{ range.label.toLowerCase() }}</p></div></div>
+      <article class="chart-card dashboard-income-expense-card">
+        <div class="chart-heading">
+          <div><h3>Income vs Expenses</h3><p>{{ range.label }}</p></div>
+          <select aria-label="Chart selection" disabled><option>Income vs Expenses</option></select>
+        </div>
+        <div v-if="!loading && !loadError" class="doughnut-content dashboard-doughnut-content">
+          <div class="doughnut-canvas"><canvas ref="chartCanvas"></canvas></div>
+          <div class="chart-legend dashboard-chart-legend">
+            <div><i class="income-dot"></i><span>Income</span><b>{{ money(income) }}</b><small>{{ incomePercent.toFixed(1) }}%</small></div>
+            <div><i class="expense-dot"></i><span>Expenses</span><b>{{ money(expense) }}</b><small>{{ (100 - incomePercent).toFixed(1) }}%</small></div>
+          </div>
+        </div>
+        <div v-if="!loading && !loadError && income + expense === 0" class="dashboard-chart-empty">No income or expense records in this period yet.</div>
+      </article>
+    </section>
   </div>
-
-  <section class="overview-panel">
-    <div class="section-heading">
-      <div>
-        <h2>Financial Overview</h2>
-        <p>December 2026</p>
-      </div>
-      <button class="date-control overview-date-control" type="button" aria-label="Selected period: December 2026">
-        <span class="calendar-icon" aria-hidden="true">▦</span>
-        <span>Dec 2026</span>
-        <span class="date-chevron" aria-hidden="true">⌄</span>
-      </button>
-    </div>
-
-    <div class="metrics-grid">
-      <FinancialMetric
-        v-for="(metric, index) in metrics"
-        :key="metric.label"
-        :metric="metric"
-        :show-amount="props.showAmounts"
-        :class="{
-          'right-divider': index % 3 !== 2,
-          'bottom-divider': index < 3,
-        }"
-      />
-    </div>
-  </section>
-
-  <section class="analytics-section">
-    <div class="section-heading analytics-title">
-      <div>
-        <h2>Financial Analytics</h2>
-        <p>Income and spending patterns</p>
-      </div>
-      <button class="link-button" type="button">Customize charts ↗</button>
-    </div>
-
-    <div class="charts-grid">
-      <article class="chart-card">
-        <div class="chart-heading">
-          <div>
-            <h3>{{ firstChoice }}</h3>
-            <p>December 2026</p>
-          </div>
-          <select v-model="firstChoice" aria-label="Choose first chart">
-            <option>Income vs Expenses</option>
-            <option>Category Breakdown</option>
-          </select>
-        </div>
-
-        <div class="doughnut-content">
-          <div class="doughnut-canvas">
-            <canvas ref="incomeCanvas"></canvas>
-          </div>
-          <div class="chart-legend">
-            <div>
-              <i class="blue-dot"></i>
-              <span>Income</span>
-              <b>RM 5,240</b>
-            </div>
-            <div>
-              <i class="pale-dot"></i>
-              <span>Expenses</span>
-              <b>RM 2,180</b>
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <article class="chart-card">
-        <div class="chart-heading">
-          <div>
-            <h3>{{ secondChoice }}</h3>
-            <p>Last 6 months</p>
-          </div>
-          <select v-model="secondChoice" aria-label="Choose second chart">
-            <option>Spending Trend</option>
-            <option>Income Trend</option>
-          </select>
-        </div>
-
-        <div class="trend-canvas">
-          <canvas ref="trendCanvas"></canvas>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <section class="recent-section">
-    <div class="section-heading">
-      <div>
-        <h2>Recent Transactions</h2>
-        <p>Your latest transactions</p>
-      </div>
-      <RouterLink class="link-button" to="/transactions">View all →</RouterLink>
-    </div>
-
-    <div class="transaction-table">
-      <div class="transaction-row table-head">
-        <span>TRANSACTION</span>
-        <span>CATEGORY</span>
-        <span>DATE</span>
-        <span>PAYMENT METHOD</span>
-        <span class="amount-col">AMOUNT</span>
-      </div>
-
-      <div
-        v-for="transaction in recentTransactions"
-        :key="transaction.id"
-        class="transaction-row"
-      >
-        <div class="transaction-name">
-          <i :class="transaction.type">{{ transaction.id }}</i>
-          <b>{{ transaction.name }}</b>
-        </div>
-        <span>{{ transaction.category }}</span>
-        <span>{{ transaction.date }}</span>
-        <span>{{ transaction.paymentMethod }}</span>
-        <b class="amount-col" :class="transaction.type">
-          {{ props.showAmounts ? transaction.amount : '••••••' }}
-        </b>
-      </div>
-    </div>
-  </section>
 </template>
