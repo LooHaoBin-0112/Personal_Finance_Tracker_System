@@ -54,11 +54,27 @@ const categoryToDelete = ref(null)
 const paymentMethodToDelete = ref(null)
 const categoryDraft = reactive({ categoryName: '', categoryType: 'Expense' })
 const paymentDraft = reactive({ paymentMethodName: '' })
-const transactionErrors = reactive({ amount: '', date: '', time: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
+const transactionErrors = reactive({ amount: '', date: '', time: '', category: '', paymentMethod: '', description: '', categoryName: '', paymentMethodName: '' })
 
-const currentDate = new Date()
-const today = [currentDate.getFullYear(), String(currentDate.getMonth() + 1).padStart(2, '0'), String(currentDate.getDate()).padStart(2, '0')].join('-')
-const nowTime = currentDate.toTimeString().slice(0, 5)
+function getLocalDate() {
+  const now = new Date()
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+}
+function getLocalTime() { return new Date().toTimeString().slice(0, 5) }
+function isValidDateOnly(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false
+  const parsed = new Date(value + 'T00:00:00')
+  return Number.isFinite(parsed.getTime()) && parsed.getFullYear() === Number(value.slice(0, 4)) && parsed.getMonth() + 1 === Number(value.slice(5, 7)) && parsed.getDate() === Number(value.slice(8, 10))
+}
+function isValidMoneyInput(value) {
+  const raw = String(value ?? '').trim()
+  if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) return false
+  const amount = Number(raw)
+  return Number.isFinite(amount) && amount > 0 && amount <= 99999999.99
+}
+function hasControlCharacters(value) { return /[\u0000-\u001F\u007F]/.test(value || '') }
+const today = getLocalDate()
+const nowTime = getLocalTime()
 const transactionDraft = reactive({ amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
 const budgetDraft = reactive({ allocatedAmount: '', periodType: 'Weekly', startDate: today, endDate: '', categoryId: '' })
 const goalDraft = reactive({ goalName: '', targetAmount: '', targetDate: '', description: '' })
@@ -82,7 +98,10 @@ const totalIncome = computed(() => transactions.value.filter(x => x.transactionT
 const totalExpense = computed(() => transactions.value.filter(x => x.transactionType === 'Expense').reduce((s, x) => s + Number(x.amount), 0))
 const availableIncomeBalance = computed(() => {
   const editing = transactions.value.find(x => x.transactionId === editingTransactionId.value)
-  return totalIncome.value - totalExpense.value + (editing?.transactionType === 'Expense' ? Number(editing.amount) : 0)
+  const balance = totalIncome.value - totalExpense.value
+  if (editing?.transactionType === 'Expense') return balance + Number(editing.amount)
+  if (editing?.transactionType === 'Income') return balance - Number(editing.amount)
+  return balance
 })
 const expenseCategoryBreakdown = computed(() => {
   const totals = new Map()
@@ -221,27 +240,55 @@ watch(selectedDebtId, async () => {
 onMounted(loadModule)
 
 async function submitTransaction() {
+  if (saving.value) return
   resetMessages()
-  Object.assign(transactionErrors, { amount: '', date: '', time: '', category: '', paymentMethod: '', categoryName: '', paymentMethodName: '' })
-  const amount = Number(transactionDraft.amount)
-  if (!transactionDraft.amount || !Number.isFinite(amount) || amount <= 0) transactionErrors.amount = 'Please enter an amount greater than RM 0.'
-  if (!transactionDraft.transactionDate || transactionDraft.transactionDate > today) transactionErrors.date = 'Date cannot be later than today.'
-  if (!transactionDraft.transactionTime) transactionErrors.time = 'Please select a transaction time.'
-  if (!transactionDraft.categoryId) transactionErrors.category = 'Please select a category.'
-  if (!transactionDraft.paymentMethodId) transactionErrors.paymentMethod = 'Please select a payment method.'
+  Object.assign(transactionErrors, { amount: '', date: '', time: '', category: '', paymentMethod: '', description: '', categoryName: '', paymentMethodName: '' })
+  const rawAmount = String(transactionDraft.amount ?? '').trim()
+  const amount = Number(rawAmount)
+  const date = transactionDraft.transactionDate
+  const time = transactionDraft.transactionTime
+  const description = String(transactionDraft.description ?? '').trim()
+  if (!rawAmount) transactionErrors.amount = 'Please enter an amount.'
+  else if (!/^\d+(?:\.\d{1,2})?$/.test(rawAmount)) transactionErrors.amount = 'Enter a valid amount with up to 2 decimal places.'
+  else if (!isValidMoneyInput(rawAmount)) transactionErrors.amount = 'Amount must be between RM 0.01 and RM 99,999,999.99.'
+  if (!date || !isValidDateOnly(date)) transactionErrors.date = 'Please enter a valid transaction date.'
+  else if (date > getLocalDate()) transactionErrors.date = 'Date cannot be later than today.'
+  if (!time || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) transactionErrors.time = 'Please enter a valid transaction time.'
+  if (!['Income', 'Expense'].includes(transactionDraft.transactionType)) transactionErrors.category = 'Please select a valid transaction type.'
+  if (!activeCategories.value.some(item => item.categoryId === transactionDraft.categoryId)) transactionErrors.category = 'Please select an active category for this transaction type.'
+  if (!activePaymentMethods.value.some(item => item.paymentMethodId === transactionDraft.paymentMethodId)) transactionErrors.paymentMethod = 'Please select an active payment method.'
+  if (Array.from(description).length > 30) transactionErrors.description = 'Description cannot exceed 30 characters.'
+  else if (hasControlCharacters(description)) transactionErrors.description = 'Description contains unsupported control characters.'
   if (Object.values(transactionErrors).some(Boolean)) return
+  if (transactionDraft.transactionType === 'Expense' && amount > availableIncomeBalance.value) {
+    transactionErrors.amount = 'Expense cannot exceed your available income balance.'
+    return
+  }
   saving.value = true
   try {
-    const payload = { ...transactionDraft, amount: Number(transactionDraft.amount), transactionTime: transactionDraft.transactionTime.length === 5 ? transactionDraft.transactionTime + ':00' : transactionDraft.transactionTime, paymentMethodId: transactionDraft.paymentMethodId, userId }
-    if (transactionDraft.transactionType === 'Expense' && Number(transactionDraft.amount) > availableIncomeBalance.value) { transactionErrors.amount = 'Expense cannot exceed your available income balance.'; return }
+    const payload = { amount, transactionDate: date, transactionTime: time + ':00', transactionType: transactionDraft.transactionType, description: description || null, categoryId: transactionDraft.categoryId, paymentMethodId: transactionDraft.paymentMethodId }
     await api(editingTransactionId.value ? '/api/finance/transactions/' + encodeURIComponent(editingTransactionId.value) : '/api/finance/transactions', { method: editingTransactionId.value ? 'PUT' : 'POST', body: JSON.stringify(payload) })
-    Object.assign(transactionDraft, { amount: '', transactionDate: today, transactionTime: nowTime, transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
+    Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
     editingTransactionId.value = ''
     showForm.value = false
     await refreshTransactions()
-  } catch (error) { fail(error) } finally { saving.value = false }
+  } catch (error) {
+    if (error.status === 404 && editingTransactionId.value) {
+      fail(new Error('This transaction was deleted or is no longer available. The records have been refreshed.'))
+      showForm.value = false
+      editingTransactionId.value = ''
+      await refreshTransactions()
+    } else if (error.status === 400 && /amount|balance/i.test(error.message)) transactionErrors.amount = error.message
+    else if (error.status === 400 && /date/i.test(error.message)) transactionErrors.date = error.message
+    else if (error.status === 400 && /time/i.test(error.message)) transactionErrors.time = error.message
+    else if (error.status === 400 && /category|type/i.test(error.message)) transactionErrors.category = error.message
+    else if (error.status === 400 && /payment/i.test(error.message)) transactionErrors.paymentMethod = error.message
+    else if (error.status === 400 && /description/i.test(error.message)) transactionErrors.description = error.message
+    else fail(error)
+  } finally { saving.value = false }
 }
 async function submitCategory() {
+  if (saving.value) return
   resetMessages()
   const name = categoryDraft.categoryName.trim()
   const type = transactionDraft.transactionType
@@ -260,6 +307,7 @@ async function submitCategory() {
   } catch (error) { fail(error) } finally { saving.value = false }
 }
 async function submitPaymentMethod() {
+  if (saving.value) return
   resetMessages()
   const name = paymentDraft.paymentMethodName.trim()
   if (!name) { transactionErrors.paymentMethodName = 'Please enter a payment method name.'; return }
@@ -277,6 +325,7 @@ async function submitPaymentMethod() {
   } catch (error) { fail(error) } finally { saving.value = false }
 }
 async function submitBudget() {
+  if (saving.value) return
   resetMessages()
   Object.assign(budgetErrors, { category: '', amount: '', startDate: '', endDate: '' })
 
@@ -336,7 +385,7 @@ async function submitBudget() {
   } finally { saving.value = false }
 }
 async function confirmReplaceBudget() {
-  if (!budgetOverlapTarget.value) return
+  if (saving.value || !budgetOverlapTarget.value) return
   saving.value = true
   try {
     const target = budgetOverlapTarget.value
@@ -402,13 +451,13 @@ function openEditBudget(item) {
   Object.assign(budgetErrors, { category: '', amount: '', startDate: '', endDate: '' })
   showForm.value = true
 }
-function closeBudgetForm() { showForm.value = false; resetBudgetDraft() }
+function closeBudgetForm() { if (saving.value) return; showForm.value = false; resetBudgetDraft() }
 function deleteEditingBudget() {
   if (!editingBudgetId.value) return
   budgetDeleteTarget.value = budgets.value.find(item => item.budgetId === editingBudgetId.value) || null
 }
 async function confirmDeleteBudget() {
-  if (!budgetDeleteTarget.value) return
+  if (saving.value || !budgetDeleteTarget.value) return
   saving.value = true
   try {
     await api('/api/finance/budgets/' + encodeURIComponent(budgetDeleteTarget.value.budgetId), { method: 'DELETE' })
@@ -525,7 +574,7 @@ function deleteTransaction(item) {
   if (item?.transactionId) transactionDeleteTarget.value = item
 }
 async function confirmDeleteTransaction() {
-  if (!transactionDeleteTarget.value) return
+  if (saving.value || !transactionDeleteTarget.value) return
   saving.value = true
   try {
     await api('/api/finance/transactions/' + encodeURIComponent(transactionDeleteTarget.value.transactionId), { method: 'DELETE' })
@@ -545,17 +594,17 @@ async function refreshBudgets() {
   transactions.value = txs
 }
 function setTransactionDateTime() {
-  const now = new Date()
-  const localDate = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
-  transactionDraft.transactionDate = localDate
-  transactionDraft.transactionTime = now.toTimeString().slice(0, 5)
+  transactionDraft.transactionDate = getLocalDate()
+  transactionDraft.transactionTime = getLocalTime()
 }
 function openCreate() {
+  if (saving.value) return
   resetMessages()
   editingTransactionId.value = ''
   if (pageKey.value === 'budgets') {
+    const currentDay = getLocalDate()
     resetBudgetDraft()
-    budgetDraft.endDate = periodEnd(today, 'Weekly')
+    Object.assign(budgetDraft, { startDate: currentDay, endDate: periodEnd(currentDay, 'Weekly') })
   }
   if (pageKey.value === 'transactions') {
     Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
@@ -567,6 +616,7 @@ function openCreate() {
   showForm.value = true
 }
 function closeTransactionForm() {
+  if (saving.value) return
   showForm.value = false
   editingTransactionId.value = ''
   Object.assign(transactionDraft, { amount: '', transactionType: 'Expense', description: '', categoryId: '', paymentMethodId: '' })
@@ -610,14 +660,14 @@ function closeTransactionForm() {
               </div>
             </div>
             <label class="transaction-field"><span>Amount (RM)<b class="required-star">*</b></span>
-              <input v-model="transactionDraft.amount" :class="{ 'is-invalid': transactionErrors.amount }" type="number" min="0.01" step="any" inputmode="decimal" placeholder="0.00" @input="budgetErrors.amount = ''" />
+              <input v-model="transactionDraft.amount" :class="{ 'is-invalid': transactionErrors.amount }" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" placeholder="0.00" @input="transactionErrors.amount = ''" />
               <small v-if="transactionErrors.amount" class="transaction-field-error">{{ transactionErrors.amount }}</small>
             </label>
             <label class="transaction-field"><span>Date<b class="required-star">*</b></span>
-              <input v-model="transactionDraft.transactionDate" :class="{ 'is-invalid': transactionErrors.date }" type="date" :max="today" />
+              <input v-model="transactionDraft.transactionDate" :class="{ 'is-invalid': transactionErrors.date }" type="date" :max="getLocalDate()" @change="transactionErrors.date = ''" />
               <small v-if="transactionErrors.date" class="transaction-field-error">{{ transactionErrors.date }}</small>
             </label>
-            <label class="transaction-field"><span>Time<b class="required-star">*</b></span><input v-model="transactionDraft.transactionTime" :class="{ 'is-invalid': transactionErrors.time }" type="time" /><small v-if="transactionErrors.time" class="transaction-field-error">{{ transactionErrors.time }}</small></label>
+            <label class="transaction-field"><span>Time<b class="required-star">*</b></span><input v-model="transactionDraft.transactionTime" :class="{ 'is-invalid': transactionErrors.time }" type="time" @change="transactionErrors.time = ''" /><small v-if="transactionErrors.time" class="transaction-field-error">{{ transactionErrors.time }}</small></label>
             <div class="transaction-field-group">
               <TransactionOptionDropdown label="Category" v-model="transactionDraft.categoryId" :options="activeCategories" id-key="categoryId" name-key="categoryName" placeholder="Select category" add-label="+ Add new category" :invalid="Boolean(transactionErrors.category)" :error="transactionErrors.category" @clear-error="transactionErrors.category = ''" @add="categoryDraft.categoryName = ''; categoryDraft.categoryType = transactionDraft.transactionType; transactionErrors.categoryName = ''; showCategoryForm = true" @remove="categoryToDelete = $event" />
               <div v-if="showCategoryForm" class="transaction-inline-create">
@@ -634,7 +684,8 @@ function closeTransactionForm() {
                 <div><button class="finance-primary-button" type="button" :disabled="saving" @click="submitPaymentMethod">Add payment method</button><button class="finance-secondary-button" type="button" @click="showPaymentForm = false; transactionErrors.paymentMethodName = ''">Cancel</button></div>
               </div>
             </div>
-            <label class="finance-full-field transaction-field"><span>Description</span><input v-model.trim="transactionDraft.description" maxlength="30" placeholder="What was this transaction for?" /></label>
+            <label class="finance-full-field transaction-field"><span>Description</span><input v-model="transactionDraft.description" :class="{ 'is-invalid': transactionErrors.description }" maxlength="30" placeholder="What was this transaction for?" @input="transactionErrors.description = ''" />
+              <small v-if="transactionErrors.description" class="transaction-field-error">{{ transactionErrors.description }}</small></label>
             <div class="finance-form-footer finance-full-field transaction-form-actions">
               <button class="finance-secondary-button" type="button" @click="closeTransactionForm">Cancel</button>
               <span class="transaction-form-action-right">
