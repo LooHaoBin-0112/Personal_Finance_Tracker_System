@@ -493,3 +493,59 @@
 
 .dashboard-chart-legend > div:first-child b { color: #168a64; }
 .dashboard-chart-legend > div:last-child b { color: #556274; }
+
+
+/* Compact dashboard layout: keep the six live metrics in a clean 3-by-2 grid. */
+.dashboard-page-compact { gap: 14px; }
+.dashboard-overview-panel { padding: 15px 18px 13px; }
+.dashboard-top-row { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.dashboard-overview-heading { align-items:center; }
+.dashboard-overview-heading h1 { margin:0 0 3px; color:#263248; font-size:19px; font-weight:730; letter-spacing:-.35px; }
+.dashboard-overview-heading h2 { color:#30394c; font-size:13px; }
+.dashboard-period-controls { flex-wrap:nowrap; gap:6px; }
+.dashboard-period-controls select,.dashboard-period-controls input { height:32px; min-height:32px; padding:0 9px; border-radius:7px; font-size:10px; }
+.dashboard-period-controls select:last-child { min-width:104px; }
+.dashboard-metrics-grid { grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:10px; gap:8px; }
+.dashboard-metrics-grid .dashboard-metric-link { min-height:88px; padding:0; border:1px solid #e8ebf1; border-radius:9px; background:#fff; }
+.dashboard-metrics-grid .dashboard-metric-link:hover { background:#f8fafc; border-color:#d8deea; }
+.dashboard-metrics-grid .metric-cell { height:100%; min-height:88px; padding:11px 13px; border:0 !important; display:flex; flex-direction:column; justify-content:center; gap:5px; }
+.dashboard-metrics-grid .metric-label { font-size:10px; color:#667085; }
+.dashboard-metrics-grid .metric-value-row { margin-top:2px; }
+.dashboard-metrics-grid .metric-value { color:#111827; font-size:17px; }
+.dashboard-metrics-grid .metric-description { margin-top:0; font-size:9px; }
+.dashboard-analytics-section { margin-top:0; }
+.dashboard-analytics-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 9px; }
+.dashboard-analytics-heading h2 { margin:0; color:#30394c; font-size:14px; font-weight:700; }
+.dashboard-analytics-heading p { margin:3px 0 0; color:#929aaa; font-size:10px; }
+.dashboard-analytics-selector { display:flex; align-items:center; height:32px; min-width:150px; justify-content:space-between; padding:0 10px; border:1px solid #e2e8f0; border-radius:7px; color:#475569; background:#fff; font-size:10px; font-weight:600; }
+.dashboard-distribution-card { min-height:195px; padding:10px 16px; }
+.dashboard-distribution-content { display:flex; min-height:170px; align-items:center; justify-content:center; gap:52px; }
+.dashboard-doughnut-wrap { position:relative; width:170px; height:170px; display:grid; place-items:center; }
+.dashboard-doughnut-wrap .doughnut-canvas { width:156px; height:156px; }
+.dashboard-chart-percent { position:absolute; z-index:1; color:#111827; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; }
+.dashboard-percent-income { top:13px; left:-5px; }
+.dashboard-percent-expense { right:-8px; bottom:13px; }
+.dashboard-chart-legend { min-width:235px; display:grid; gap:17px; }
+.dashboard-chart-legend > div { display:grid; grid-template-columns:12px 1fr auto; align-items:center; column-gap:11px; color:#344054; font-size:12px; }
+.dashboard-chart-legend i { width:10px; height:10px; border-radius:2px; }
+.dashboard-chart-legend .income-square { background:#16a34a; }
+.dashboard-chart-legend .expense-square { background:#5276c8; }
+.dashboard-chart-legend b { color:#111827; font-size:13px; font-weight:700; }
+.dashboard-trends-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px; }
+.dashboard-trend-card { min-height:310px; padding:15px 16px 12px; }
+.dashboard-trend-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.dashboard-trend-heading h3 { margin:0; color:#30394c; font-size:13px; font-weight:700; }
+.dashboard-trend-heading .income-square,.dashboard-trend-heading .expense-square { width:11px; height:11px; border-radius:2px; }
+.dashboard-trend-heading .income-square { background:#16a34a; }
+.dashboard-trend-heading .expense-square { background:#5276c8; }
+.dashboard-trend-canvas { position:relative; height:255px; margin-top:12px; }
+.dashboard-chart-empty { padding:4px 0 10px; color:#667085; }
+@media(max-width:760px) {
+ .dashboard-top-row { align-items:flex-start; flex-direction:column; }
+ .dashboard-period-controls { width:100%; flex-wrap:wrap; justify-content:flex-start; }
+ .dashboard-metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .dashboard-distribution-content { gap:16px; flex-wrap:wrap; }
+ .dashboard-trends-grid { grid-template-columns:1fr; }
+ .dashboard-trend-card { min-height:280px; }
+ .dashboard-trend-canvas { height:225px; }
+}
