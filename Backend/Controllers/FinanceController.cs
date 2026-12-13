@@ -328,6 +328,10 @@ public sealed class FinanceController : ControllerBase
         {
             return Conflict(new { message = "Another transaction changed the available balance at the same time. Refresh and try again." });
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            return NotFound(new { message = "This transaction was deleted in another tab. Refresh the records." });
+        }
     }
 
     [HttpDelete("transactions/{id}")]
