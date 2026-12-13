@@ -1,28 +1,32 @@
 <script setup>
+// Login page module: validate credentials, create a browser-session cookie, and route the user.
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { apiRequest, setCurrentUser } from '../api'
 
 const router = useRouter()
-const form = reactive({ email: '', password: '', rememberMe: false })
+const form = reactive({ email: '', password: '' })
 const showPassword = ref(false)
 const busy = ref(false)
 const error = ref('')
 const emailInvalid = ref(false)
 const passwordInvalid = ref(false)
 
+// Clear validation feedback when the email field changes.
 function clearEmailError() {
   emailInvalid.value = false
   passwordInvalid.value = false
   error.value = ''
 }
 
+// Clear validation feedback when the password field changes.
 function clearPasswordError() {
   passwordInvalid.value = false
   emailInvalid.value = false
   error.value = ''
 }
 
+// Validate the login form and submit credentials without allowing duplicate requests.
 async function submit() {
   if (busy.value) return
   error.value = ''
@@ -57,8 +61,7 @@ async function submit() {
       method: 'POST',
       body: JSON.stringify({
         email,
-        password: form.password,
-        rememberMe: form.rememberMe
+        password: form.password
       })
     })
     setCurrentUser(user)
@@ -133,11 +136,6 @@ async function submit() {
                   </svg>
                 </button>
               </div>
-            </label>
-
-            <label class="remember">
-              <input v-model="form.rememberMe" type="checkbox" />
-              Remember me
             </label>
 
             <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
