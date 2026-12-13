@@ -1779,3 +1779,25 @@
   padding:5px 9px 6px;
   line-height:1.25;
 }
+
+/* Budget form: make the Category selector and Allocated Amount field identical in size. */
+.finance-module-budgets .budget-form-grid > .budget-category-field,
+.finance-module-budgets .budget-form-grid > label.transaction-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.finance-module-budgets .budget-category-field .transaction-select-field > label,
+.finance-module-budgets .budget-form-grid > label.transaction-field > .transaction-field-label {
+  display: block;
+  min-height: 16px;
+  margin: 0 0 6px;
+  line-height: 16px;
+}
+.finance-module-budgets .budget-category-field .transaction-category-trigger,
+.finance-module-budgets .budget-form-grid > label.transaction-field > input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+}
