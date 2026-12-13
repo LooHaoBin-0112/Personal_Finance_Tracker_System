@@ -29,6 +29,10 @@ const earliestYear = computed(() => {
   return years.length ? Math.min(currentYear, ...years) : currentYear
 })
 const years = computed(() => Array.from({ length: currentYear - earliestYear.value + 1 }, (_, i) => currentYear - i))
+const earliestTransactionDate = computed(() => {
+  const dates = transactions.value.map(x => String(x.transactionDate).slice(0, 10)).filter(x => /^\\d{4}-\\d{2}-\\d{2}$/.test(x))
+  return dates.length ? dates.sort()[0] : currentYear + '-01-01'
+})
 const months = [{ value: '01', label: 'January' }, { value: '02', label: 'February' }, { value: '03', label: 'March' }, { value: '04', label: 'April' }, { value: '05', label: 'May' }, { value: '06', label: 'June' }, { value: '07', label: 'July' }, { value: '08', label: 'August' }, { value: '09', label: 'September' }, { value: '10', label: 'October' }, { value: '11', label: 'November' }, { value: '12', label: 'December' }]
 const range = computed(() => {
   if (period.value === 'Today') return { start: today(), end: today(), label: 'Today' }
@@ -125,8 +129,8 @@ onBeforeUnmount(() => chart?.destroy())
             <option v-for="year in years" :key="year" :value="year">{{ year }}</option>
           </select>
           <template v-if="period === 'Custom'">
-            <input v-model="customStart" type="date" :max="customEnd || today()" aria-label="Custom start date" />
-            <input v-model="customEnd" type="date" :min="customStart" :max="today()" aria-label="Custom end date" />
+            <input v-model="customStart" type="date" :min="earliestTransactionDate" :max="customEnd || today()" aria-label="Custom start date" />
+            <input v-model="customEnd" type="date" :min="customStart > earliestTransactionDate ? customStart : earliestTransactionDate" :max="today()" aria-label="Custom end date" />
           </template>
         </div>
       </div>
@@ -143,7 +147,7 @@ onBeforeUnmount(() => chart?.destroy())
       <article class="chart-card dashboard-income-expense-card">
         <div class="chart-heading">
           <div><h3>Income vs Expenses</h3><p>{{ range.label }}</p></div>
-          <select aria-label="Chart selection" disabled><option>Income vs Expenses</option></select>
+          <select aria-label="Chart selection"><option>Income vs Expenses</option></select>
         </div>
         <div v-if="!loading && !loadError" class="doughnut-content dashboard-doughnut-content">
           <div class="doughnut-canvas"><canvas ref="chartCanvas"></canvas></div>
