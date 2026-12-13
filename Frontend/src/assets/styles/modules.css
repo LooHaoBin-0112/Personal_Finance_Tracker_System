@@ -1130,3 +1130,22 @@
   .transaction-form-actions { flex-direction: row !important; align-items: center !important; }
   .transaction-form-action-right { margin-left: auto; }
 }
+
+.transaction-field-group > .transaction-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+}
+.transaction-field-group .transaction-select-field { position: relative; align-self: start; }
+.transaction-field-group .transaction-select-field > label {
+  display: block;
+  min-height: 15px;
+  margin: 0;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 15px;
+}
