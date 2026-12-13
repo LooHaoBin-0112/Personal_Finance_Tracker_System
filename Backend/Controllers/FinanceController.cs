@@ -76,6 +76,11 @@ public sealed class FinanceController : ControllerBase
         string.IsNullOrWhiteSpace(value) ||
         (!value.Any(char.IsControl) && value.Trim().EnumerateRunes().Count() <= 30);
 
+    private static bool IsValidOptionName(string? value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        !value.Any(char.IsControl) &&
+        value.Trim().EnumerateRunes().Count() is >= 1 and <= 30;
+
     [HttpGet("health")]
     [AllowAnonymous]
     public async Task<IActionResult> GetHealth()
@@ -100,8 +105,8 @@ public sealed class FinanceController : ControllerBase
     {
         input.UserId = CurrentUserId;
         input.CategoryName = input.CategoryName?.Trim() ?? string.Empty;
-        if (input.CategoryName.Length is < 1 or > 30 || input.CategoryType is not ("Income" or "Expense"))
-            return BadRequest(new { message = "Enter a category name (1–30 characters) and a valid type." });
+        if (!IsValidOptionName(input.CategoryName) || input.CategoryType is not ("Income" or "Expense"))
+            return BadRequest(new { message = "Enter a category name (1–30 characters, no control characters) and a valid type." });
         var existing = await _db.Categories.FirstOrDefaultAsync(x => x.UserId == input.UserId && x.CategoryName.ToLower() == input.CategoryName.ToLower() && x.CategoryType == input.CategoryType);
         if (existing is not null)
         {
@@ -146,10 +151,16 @@ public sealed class FinanceController : ControllerBase
     {
         input.UserId = CurrentUserId;
         input.PaymentMethodName = input.PaymentMethodName?.Trim() ?? string.Empty;
-        if (input.PaymentMethodName.Length is < 1 or > 30)
-            return BadRequest(new { message = "Payment method name must contain 1–30 characters." });
-        if (await _db.PaymentMethods.AnyAsync(x => x.UserId == input.UserId && x.PaymentMethodName == input.PaymentMethodName))
-            return Conflict(new { message = "This payment method already exists." });
+        if (!IsValidOptionName(input.PaymentMethodName))
+            return BadRequest(new { message = "Payment method name must contain 1–30 characters and no control characters." });
+        var existingMethod = await _db.PaymentMethods.FirstOrDefaultAsync(x =>
+            x.UserId == input.UserId && x.PaymentMethodName.ToLower() == input.PaymentMethodName.ToLower());
+        if (existingMethod is not null)
+        {
+            existingMethod.Status = "Active";
+            await _db.SaveChangesAsync();
+            return Ok(existingMethod);
+        }
 
         input.PaymentMethodId = await NextIdAsync(_db.PaymentMethods, nameof(PaymentMethod.PaymentMethodId), "PMT", 7);
         input.Status = "Active";
