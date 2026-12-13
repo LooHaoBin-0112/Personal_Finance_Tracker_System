@@ -290,10 +290,17 @@ async function submitTransaction() {
     } else if (error.status === 400 && /amount|balance/i.test(error.message)) transactionErrors.amount = error.message
     else if (error.status === 400 && /date/i.test(error.message)) transactionErrors.date = error.message
     else if (error.status === 400 && /time/i.test(error.message)) transactionErrors.time = error.message
-    else if (error.status === 400 && /category|type/i.test(error.message)) transactionErrors.category = error.message
-    else if (error.status === 400 && /payment/i.test(error.message)) transactionErrors.paymentMethod = error.message
-    else if (error.status === 400 && /description/i.test(error.message)) transactionErrors.description = error.message
-    else fail(error)
+    else if (error.status === 400 && /category|type/i.test(error.message)) {
+      transactionErrors.category = error.message
+      await loadShared()
+    } else if (error.status === 400 && /payment/i.test(error.message)) {
+      transactionErrors.paymentMethod = error.message
+      await loadShared()
+    } else if (error.status === 400 && /description/i.test(error.message)) transactionErrors.description = error.message
+    else if (error.status === 409) {
+      await refreshTransactions()
+      fail(error)
+    } else fail(error)
   } finally { saving.value = false }
 }
 async function submitCategory() {
@@ -391,6 +398,7 @@ async function submitBudget() {
       budgetErrors.amount = error.message
     } else if (error.status === 400 && /category/i.test(error.message)) {
       budgetErrors.category = error.message
+      await loadShared()
     } else if (error.status === 400 && /(date|period|range)/i.test(error.message)) {
       budgetErrors.endDate = error.message
     } else {
