@@ -1,5 +1,7 @@
+// Frontend API module: centralize authenticated HTTP requests and in-memory current-user state.
 const base = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5012').replace(/\/$/, '')
 
+// Send an API request with the browser-session cookie and normalize JSON or text responses.
 export async function apiRequest(path, options = {}) {
   const response = await fetch(base + path, {
     ...options,
@@ -35,22 +37,25 @@ let currentUserChecked = false
 let currentUserRequest = null
 const currentUserListeners = new Set()
 
+// Update the in-memory authenticated user and notify subscribed UI components.
 export function setCurrentUser(user) {
   currentUser = user
   currentUserChecked = true
   currentUserListeners.forEach(listener => listener(user))
 }
 
+// Subscribe to current-user changes; return an unsubscribe function for component cleanup.
 export function subscribeCurrentUser(listener) {
   currentUserListeners.add(listener)
   return () => currentUserListeners.delete(listener)
 }
 
+// Return the current user cached in this page's memory.
 export function getCurrentUser() {
   return currentUser
 }
 
-// Reuse the in-flight request and cache an unauthenticated result.
+// Resolve the server-side session once, reuse any in-flight request, and cache an unauthenticated result.
 // This prevents repeated /api/auth/me calls during route transitions.
 export async function loadCurrentUser() {
   if (currentUserChecked) return currentUser
