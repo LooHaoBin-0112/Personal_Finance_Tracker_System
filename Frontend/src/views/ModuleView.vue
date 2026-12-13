@@ -1,6 +1,6 @@
 <script setup>
 // Finance module view: coordinate Transaction, Budget, Savings, Recurring, and Debt module screens.
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TransactionOptionDropdown from '../components/TransactionOptionDropdown.vue'
 
@@ -19,6 +19,9 @@ const pageKey = computed(() => ({
 const pageTitle = computed(() => route.meta.title || 'Transactions')
 const pageDescription = computed(() => route.meta.description || '')
 
+// Coordinate all custom selectors in this view; opening one closes the previously expanded selector.
+const openFinanceDropdown = ref('')
+provide('financeOpenDropdown', openFinanceDropdown)
 const loading = ref(false)
 const saving = ref(false)
 const errorMessage = ref('')
@@ -687,7 +690,6 @@ function closeTransactionForm() {
             </div>
             <label class="transaction-field"><span>Amount (RM)<b class="required-star">*</b></span>
               <input v-model="transactionDraft.amount" :class="{ 'is-invalid': transactionErrors.amount }" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" @input="transactionErrors.amount = ''" />
-              <small class="transaction-field-hint">Enter the amount shown on your receipt or statement.</small>
               <small v-if="transactionErrors.amount" class="transaction-field-error">{{ transactionErrors.amount }}</small>
             </label>
             <label class="transaction-field"><span>Date<b class="required-star">*</b></span>
@@ -778,11 +780,11 @@ function closeTransactionForm() {
     <template v-else-if="pageKey === 'budgets'">
       <div class="finance-stat-grid budget-summary-grid">
         <article class="finance-stat-card"><span>Active Budgets</span><strong>{{ activeBudgets.length }}</strong></article>
-        <article class="finance-stat-card"><span>Total Allocated</span><strong>{{ money(activeBudgets.reduce((sum,x)=>sum+Number(x.allocatedAmount),0)) }}</strong><small>Across active budgets</small></article>
-        <article class="finance-stat-card"><span>Total Spent</span><strong>{{ money(activeBudgets.reduce((sum,x)=>sum+budgetSpent(x),0)) }}</strong><small>Within active periods</small></article>
+        <article class="finance-stat-card"><span>Total Allocated</span><strong>{{ money(activeBudgets.reduce((sum,x)=>sum+Number(x.allocatedAmount),0)) }}</strong></article>
+        <article class="finance-stat-card"><span>Total Spent</span><strong>{{ money(activeBudgets.reduce((sum,x)=>sum+budgetSpent(x),0)) }}</strong></article>
       </div>
       <section class="finance-panel budget-records-panel">
-        <div class="finance-panel-heading"><div><h2>Budget Records</h2><p>{{ activeBudgets.length }} active budgets</p></div></div>
+        <div class="finance-panel-heading"><div><h2>Budget Records</h2></div></div>
         <div v-if="activeBudgets.length" class="finance-budget-grid budget-card-grid">
           <article v-for="item in activeBudgets" :key="item.budgetId" class="finance-budget-card budget-record-card">
             <div class="finance-budget-top"><span class="finance-pill" :class="item.status === 'Active' ? 'pill-income' : 'pill-neutral'">{{ item.status }}</span><span>{{ item.periodType }}</span></div>
@@ -820,7 +822,6 @@ function closeTransactionForm() {
             </div>
             <label class="transaction-field"><span class="transaction-field-label">Allocated Amount (RM) <b class="required-star">*</b></span>
               <input v-model="budgetDraft.allocatedAmount" :class="{ 'is-invalid': budgetErrors.amount }" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" @input="budgetErrors.amount = ''" />
-              <small class="transaction-field-hint">Enter the amount you plan to allocate.</small>
               <small v-if="budgetErrors.amount" class="transaction-field-error">{{ budgetErrors.amount }}</small>
             </label>
             <div class="budget-period-field finance-full-field">
