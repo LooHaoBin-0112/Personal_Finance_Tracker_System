@@ -489,7 +489,9 @@ async function confirmDeleteBudget() {
   try {
     await api('/api/finance/budgets/' + encodeURIComponent(budgetDeleteTarget.value.budgetId), { method: 'DELETE' })
     budgetDeleteTarget.value = null
-    closeBudgetForm()
+    // Return to the Budget Records view after deletion; closeBudgetForm() is guarded while saving.
+    showForm.value = false
+    resetBudgetDraft()
     await refreshBudgets()
   } catch (error) { fail(error) } finally { saving.value = false }
 }
