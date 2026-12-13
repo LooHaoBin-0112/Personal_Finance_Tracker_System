@@ -28,7 +28,7 @@ function localDate(date = new Date()) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 }
 const earliestTransactionDate = computed(() => {
-  const dates = transactions.value.map(x => String(x.transactionDate).slice(0, 10)).filter(x => /^\\d{4}-\\d{2}-\\d{2}$/.test(x))
+  const dates = transactions.value.map(x => String(x.transactionDate).slice(0, 10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x))
   return dates.length ? dates.sort()[0] : localDate(new Date(currentYear, 0, 1))
 })
 const earliestYear = computed(() => Number(earliestTransactionDate.value.slice(0, 4)))
