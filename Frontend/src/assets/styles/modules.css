@@ -1233,12 +1233,19 @@
 .transaction-record-table .transaction-date-filter {
   width: 70%;
   min-width: 0;
-  max-width: 100%;
+  max-width: 102px;
   padding-inline: 5px;
+  font-size: 10px;
+}
+.transaction-record-table th:nth-child(2) .transaction-header-filter {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 4px;
   font-size: 10px;
 }
 .transaction-record-table th:nth-child(3) .transaction-table-filter-trigger {
   width: 80%;
+  max-width: 84px;
 }
 .transaction-record-table th:nth-child(4) .transaction-table-filter-trigger {
   width: 100%;
